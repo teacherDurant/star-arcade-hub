@@ -1,9 +1,9 @@
-
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星艦學園 Arcade Hub — 學生遊戲平台與 GAS 串接中心</title>
+  <title>LAPS遊戲平台 — 學生遊戲平台與 GAS 串接中心</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,16 +80,17 @@
   <!-- 行動版頂部列 -->
   <header class="lg:hidden sticky top-0 z-30 bg-slatebase/90 backdrop-blur-md border-b border-hairline px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
-      <div class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
-        <!-- 星艦 SVG 圖示 -->
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+      <div id="mobileLogoContainer" class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-300 overflow-hidden shrink-0">
+        <img id="mobileLogoImg" src="./assets/longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
+        <!-- 星艦 SVG fallback 圖示 -->
+        <svg id="mobileLogoFallback" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
           <circle cx="12" cy="12" r="2.2" fill="currentColor" />
         </svg>
       </div>
       <div>
-        <div class="text-sm font-bold tracking-wide text-white">星艦學園 Arcade Hub</div>
-        <div class="text-[11px] text-slate-400">學生遊戲與學習歷程中心</div>
+        <div class="text-sm font-bold tracking-wide text-white">LAPS遊戲平台</div>
+        <div class="text-[11px] text-slate-400">龍安學生遊戲與學習歷程中心</div>
       </div>
     </div>
     <button id="mobileMenuBtn" type="button" class="p-2.5 rounded-xl bg-cardbg border border-hairline text-slate-200 hover:bg-cardelev transition" aria-label="開啟選單">
@@ -105,17 +106,25 @@
     <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slatebase/95 lg:bg-slatebase/75 backdrop-blur-xl border-r border-hairline flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0">
       <div class="p-5 space-y-6 overflow-y-auto">
         <!-- 品牌標題 -->
-        <div class="hidden lg:flex items-center gap-3 pb-4 border-b border-hairline">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400/20 to-teal-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300 shadow-inner">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
-              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+        <div class="hidden lg:flex items-center justify-between gap-2 pb-4 border-b border-hairline">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="desktopLogoContainer" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400/20 to-teal-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300 shadow-inner overflow-hidden shrink-0">
+              <img id="desktopLogoImg" src="./assets/longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
+              <svg id="desktopLogoFallback" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
+                <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base font-bold tracking-wide text-white leading-tight truncate">LAPS遊戲平台</h1>
+              <p class="text-xs font-mono text-amber-300/90 truncate">LONGAN · ARCADE HUB</p>
+            </div>
+          </div>
+          <button id="openLogoConfigBtn" type="button" title="設定龍安 LOGO 路徑" class="p-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-slate-300 hover:text-amber-300 transition shrink-0" aria-label="設定龍安 LOGO 路徑">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
-          </div>
-          <div>
-            <h1 class="text-base font-bold tracking-wide text-white leading-tight">星艦學園</h1>
-            <p class="text-xs font-mono text-amber-300/90">ARCADE HUB · EDU</p>
-          </div>
+          </button>
         </div>
 
         <!-- 學生檔案卡片 -->
@@ -195,7 +204,7 @@
       <!-- 頂部狀態列（桌機） -->
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-hairline">
         <div>
-          <p class="text-xs font-mono uppercase tracking-wider text-teal-300/90">STARFLEET ACADEMY · LEARNING ARCADE</p>
+          <p class="text-xs font-mono uppercase tracking-wider text-teal-300/90">LONGAN ELEMENTARY · LAPS ARCADE HUB</p>
           <h2 id="pageHeading" class="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5">遊戲大廳</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
@@ -427,10 +436,10 @@
           <div id="githubDeployGuideCard" class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
             <h4 class="text-base font-bold text-white">GitHub Pages 上傳與部署步驟</h4>
             <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed">
-              <li>登入 GitHub 並建立新的 <span class="text-amber-300 font-medium">Repository</span>（例如 <code class="font-mono text-xs text-teal-300">starfleet-arcade</code>，建議設為 Public 以便免費啟用 GitHub Pages）。</li>
+              <li>登入 GitHub 並建立新的 <span class="text-amber-300 font-medium">Repository</span>（例如 <code class="font-mono text-xs text-teal-300">star-arcade-hub</code>，描述可填 <code class="font-mono text-xs text-slate-200">LAPS遊戲平台</code>，建議設為 Public 以便免費啟用 GitHub Pages）。</li>
               <li>點擊上方「下載 index.html」取得最新單檔，或直接於 Repository 點選「Add file」→「Upload files」上傳 <code class="font-mono text-xs text-white">index.html</code> 至根目錄並 Commit。</li>
               <li>前往 Repository 的 <span class="text-teal-300 font-medium">Settings → Pages</span>，在 Build and deployment 的 Branch 選擇 <code class="font-mono text-xs text-amber-300">main</code> 與 <code class="font-mono text-xs text-amber-300">/ (root)</code>，按 Save。</li>
-              <li>等待約 1～2 分鐘部署完成，即可透過 <code class="font-mono text-xs text-slate-200">https://你的帳號.github.io/starfleet-arcade/</code> 讓學生連線遊玩。</li>
+              <li>等待約 1～2 分鐘部署完成，即可透過 <code class="font-mono text-xs text-slate-200">https://teacherdurant.github.io/star-arcade-hub/</code> 讓學生連線遊玩。</li>
             </ol>
             <div class="rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 text-xs text-amber-100 leading-relaxed space-y-1">
               <div class="font-bold text-amber-300">HTTPS × GAS 跨來源（CORS）與重新導向提醒</div>
@@ -743,7 +752,17 @@ function jsonResponse_(obj) {
         DEMO_MODE: 'starfleet_hub_demo_mode_v1',
         HISTORY: 'starfleet_hub_history_v1',
         SLOTS: 'starfleet_hub_slots_v1',
+        LOGO_PATH: 'laps_hub_logo_path_v1',
       };
+
+      const DEFAULT_LOGO_PATH = './assets/longan-logo.png';
+      const COMMON_LOGO_CANDIDATES = [
+        './assets/longan-logo.png',
+        './assets/longan-logo.svg',
+        './assets/longan-logo.jpg',
+        './assets/logo.png',
+        './longan-logo.png',
+      ];
 
       const DEFAULT_PROFILE = {
         name: '林子晴',
@@ -755,29 +774,34 @@ function jsonResponse_(obj) {
         {
           id: 'logic-grid',
           title: '邏輯數陣',
-          subtitle: '推理與矩陣運算插槽',
-          status: 'reserved',
+          tag: '思維訓練',
           url: '',
           embedMode: 'iframe',
-          description: '預留給您的邏輯或數理挑戰遊戲網。填入網址後可直接在館內開啟或另開視窗。',
+          description: '填入您的邏輯或數學小遊戲網址，開啟後自動帶入學員資料。',
         },
         {
           id: 'word-dash',
           title: '單字星際衝刺',
-          subtitle: '語文詞彙反應插槽',
-          status: 'reserved',
+          tag: '語文挑戰',
           url: '',
           embedMode: 'iframe',
-          description: '預留給單字、成語或雙語拼字小遊戲。支援接收 postMessage 回傳分數。',
+          description: '串接外部單字或問答遊戲，支援 postMessage 回傳成績。',
         },
         {
           id: 'reflex-rail',
           title: '反應力光軌',
-          subtitle: '專注與節奏訓練插槽',
-          status: 'reserved',
+          tag: '專注敏捷',
           url: '',
           embedMode: 'iframe',
-          description: '預留給反應速度或節奏類網頁遊戲，可隨時替換為您手邊已完成的遊戲連結。',
+          description: '預留外部遊戲插槽，可選擇館內內嵌或另開新分頁遊玩。',
+        },
+        {
+          id: 'custom-slot-4',
+          title: '自訂遊戲插槽 #4',
+          tag: '自由擴充',
+          url: '',
+          embedMode: 'iframe',
+          description: '點選設定即可填入您手邊任何學生遊戲網址。',
         },
       ];
 
@@ -834,16 +858,19 @@ function jsonResponse_(obj) {
         demoMode: localStorage.getItem(STORAGE_KEYS.DEMO_MODE) !== 'false',
         history: loadJson(STORAGE_KEYS.HISTORY, SEED_DEMO_RECORDS),
         slots: loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS),
+        logoPath: localStorage.getItem(STORAGE_KEYS.LOGO_PATH) || DEFAULT_LOGO_PATH,
         activeTab: 'lobby',
       };
 
       function loadJson(key, fallback) {
         try {
           const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed ?? fallback;
         } catch (err) {
-          console.warn('讀取本機儲存失敗:', key, err);
-          return JSON.parse(JSON.stringify(fallback));
+          console.warn('讀取本機資料失敗:', key, err);
+          return fallback;
         }
       }
 
@@ -851,65 +878,53 @@ function jsonResponse_(obj) {
         try {
           localStorage.setItem(key, JSON.stringify(value));
         } catch (err) {
-          console.warn('寫入本機儲存失敗:', key, err);
+          console.warn('儲存本機資料失敗:', key, err);
         }
       }
 
-      // 訊息提示框（不依賴 alert）
-      function showToast(message, tone = 'info') {
+      function showToast(message, type = 'info') {
         const container = document.getElementById('toastContainer');
         if (!container) return;
-        const toneClasses = {
-          info: 'bg-cardelev border-teal-400/35 text-teal-100',
-          success: 'bg-cardelev border-emerald-400/40 text-emerald-100',
-          warn: 'bg-cardelev border-amber-400/40 text-amber-100',
-          error: 'bg-cardelev border-rose-500/40 text-rose-100',
+        const styleMap = {
+          success: 'bg-emerald-950/95 border-emerald-400/40 text-emerald-100',
+          warn: 'bg-amber-950/95 border-amber-400/40 text-amber-100',
+          info: 'bg-cardelev/95 border-teal-400/35 text-slate-100',
         };
-        const el = document.createElement('div');
-        el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-xl transition-all duration-200 ${toneClasses[tone] || toneClasses.info}`;
-        el.textContent = message;
-        container.appendChild(el);
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm shadow-xl transition-all duration-200 ${styleMap[type] || styleMap.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
 
         setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transform = 'translateY(8px)';
-          setTimeout(() => el.remove(), 220);
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 220);
         }, 3200);
       }
 
-      // =====================================================================
-      // 2. 導覽分頁、側邊欄與學員資料控制
-      // =====================================================================
-      const tabTitles = {
-        lobby: '遊戲大廳',
-        history: '歷史紀錄與排行榜',
-        gas: 'GAS 串接設定',
-      };
-
       function switchTab(tabName) {
-        state.activeTab = tabName;
-        document.getElementById('pageHeading').textContent = tabTitles[tabName] || '星艦學園';
+        const validTabs = ['lobby', 'history', 'gas'];
+        const targetTab = validTabs.includes(tabName) ? tabName : 'lobby';
+        state.activeTab = targetTab;
+
+        const headingMap = {
+          lobby: '遊戲大廳',
+          history: '歷史紀錄與排行榜',
+          gas: 'GAS 串接設定',
+        };
+        document.getElementById('pageHeading').textContent = headingMap[targetTab];
 
         document.querySelectorAll('.tab-panel').forEach((panel) => {
-          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+          panel.classList.toggle('hidden', panel.id !== `tab-${targetTab}`);
         });
 
         document.querySelectorAll('.nav-tab').forEach((btn) => {
-          const active = btn.dataset.tab === tabName;
-          btn.className = active
+          const isActive = btn.dataset.tab === targetTab;
+          btn.className = isActive
             ? 'nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-amber-400/15 text-amber-200 border border-amber-400/30 transition'
             : 'nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-cardbg border border-transparent transition';
         });
 
-        // 行動版關閉側邊欄
         closeMobileSidebar();
-
-        if (tabName === 'history') {
-          renderHistoryAndLeaderboard();
-          if (!state.demoMode && state.gasUrl) {
-            fetchRecordsFromGas(true);
-          }
-        }
       }
 
       function openMobileSidebar() {
@@ -923,54 +938,61 @@ function jsonResponse_(obj) {
       }
 
       function syncProfileAndModeUI() {
-        const { name, seat, id } = state.profile;
-        document.getElementById('avatarBadge').textContent = seat || '00';
-        document.getElementById('displayStudentName').textContent = name || '未命名學員';
-        document.getElementById('displayStudentSeat').textContent = seat || '--';
-        document.getElementById('displayStudentId').textContent = id || '--';
+        const seatText = String(state.profile.seat || '00').padStart(2, '0');
+        document.getElementById('avatarBadge').textContent = seatText;
+        document.getElementById('displayStudentName').textContent = state.profile.name;
+        document.getElementById('displayStudentSeat').textContent = state.profile.seat;
+        document.getElementById('displayStudentId').textContent = state.profile.id;
+        document.getElementById('gasUrlInput').value = state.gasUrl;
 
         const toggleBtn = document.getElementById('demoModeToggle');
         const knob = document.getElementById('demoModeKnob');
-        const badge = document.getElementById('sidebarConnectionBadge');
-        const statGas = document.getElementById('statGasStatus');
-
         toggleBtn.setAttribute('aria-checked', String(state.demoMode));
         if (state.demoMode) {
-          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors duration-200 ease-in-out';
-          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition duration-200 ease-in-out';
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium';
-          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>模擬展示模式';
-          if (statGas) statGas.textContent = '模擬展示模式';
+          toggleBtn.className =
+            'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors duration-200 ease-in-out focus:outline-none';
+          knob.className =
+            'pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition duration-200 ease-in-out';
         } else {
-          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-slate-700 transition-colors duration-200 ease-in-out';
-          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-0.5 transform rounded-full bg-white shadow transition duration-200 ease-in-out';
-          if (state.gasUrl) {
-            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-400/15 text-teal-300 border border-teal-400/25 font-medium';
-            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-300"></span>已設定 GAS';
-            if (statGas) statGas.textContent = 'GAS 正式連線';
-          } else {
-            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/25 font-medium';
-            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>未填寫網址';
-            if (statGas) statGas.textContent = '尚未設定 GAS';
+          toggleBtn.className =
+            'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-slate-700 transition-colors duration-200 ease-in-out focus:outline-none';
+          knob.className =
+            'pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow transition duration-200 ease-in-out';
+        }
+
+        const badge = document.getElementById('sidebarConnectionBadge');
+        const gasStatusCard = document.getElementById('statGasStatus');
+        if (state.demoMode || !state.gasUrl) {
+          badge.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>模擬展示模式';
+          if (gasStatusCard) {
+            gasStatusCard.textContent = state.demoMode ? '模擬模式' : '尚未設定 GAS';
+            gasStatusCard.className = 'text-lg font-bold text-amber-300 mt-1';
+          }
+        } else {
+          badge.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>GAS 已就緒';
+          if (gasStatusCard) {
+            gasStatusCard.textContent = 'GAS 已連線設定';
+            gasStatusCard.className = 'text-lg font-bold text-emerald-300 mt-1';
           }
         }
 
-        document.getElementById('gasUrlInput').value = state.gasUrl;
         updateHeroMetrics();
       }
 
       function updateHeroMetrics() {
-        const myRecords = state.history.filter(
-          (r) => r.studentId === state.profile.id || r.studentName === state.profile.name
+        const blasterRecords = state.history.filter((r) => r.gameId === 'particle-blaster');
+        const bestScore = blasterRecords.reduce(
+          (max, r) => Math.max(max, Number(r.score || 0)),
+          0
         );
-        const bestScore = myRecords.reduce((max, r) => Math.max(max, Number(r.score || 0)), 0);
         document.getElementById('heroBestScore').textContent = bestScore.toLocaleString();
-        document.getElementById('heroPlayCount').textContent = String(myRecords.length);
+        document.getElementById('heroPlayCount').textContent = String(blasterRecords.length);
       }
 
-      // =====================================================================
-      // 3. 遊戲大廳插槽渲染與自訂遊戲連結管理
-      // =====================================================================
       function renderGameSlots() {
         const grid = document.getElementById('gameSlotsGrid');
         if (!grid) return;
@@ -979,32 +1001,37 @@ function jsonResponse_(obj) {
           .map((slot) => {
             const hasUrl = Boolean(slot.url && slot.url.trim());
             return `
-              <div class="rounded-2xl bg-cardbg border border-hairline p-5 flex flex-col justify-between gap-4 hover:border-slate-500/40 transition">
+              <div class="rounded-2xl bg-cardbg border border-hairline p-5 flex flex-col justify-between gap-4 hover:border-amber-400/30 transition">
                 <div class="space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono ${
-                      hasUrl
-                        ? 'bg-teal-400/15 text-teal-300 border border-teal-400/30'
-                        : 'bg-slate-800 text-slate-400 border border-hairline'
-                    }">
-                      ${hasUrl ? '已連結遊戲' : '預留插槽'}
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-teal-400/10 text-teal-300 border border-teal-400/25">
+                      ${escapeHtml(slot.tag || '擴充插槽')}
                     </span>
-                    <button data-config-slot="${slot.id}" type="button" class="text-xs text-amber-300 hover:text-amber-200 font-medium">
-                      設定網址
-                    </button>
+                    <span class="text-[11px] font-mono ${hasUrl ? 'text-emerald-300' : 'text-slate-500'}">
+                      ${hasUrl ? '已連結' : '待設定網址'}
+                    </span>
                   </div>
                   <h4 class="text-base font-bold text-white">${escapeHtml(slot.title)}</h4>
-                  <p class="text-xs text-slate-400">${escapeHtml(slot.subtitle)}</p>
-                  <p class="text-xs text-slate-300/90 leading-relaxed">${escapeHtml(slot.description)}</p>
-                </div>
-                <div class="pt-2 border-t border-hairline flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-mono text-slate-500 truncate">${hasUrl ? escapeHtml(slot.url) : '尚未填入外部遊戲網址'}</span>
-                  <button data-launch-slot="${slot.id}" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${
+                  <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(slot.description || '')}</p>
+                  ${
                     hasUrl
-                      ? 'bg-teal-400/20 hover:bg-teal-400/30 text-teal-200 border border-teal-400/35'
-                      : 'bg-cardelev hover:bg-slate-700 text-slate-300 border border-hairline'
+                      ? `<div class="text-[11px] font-mono text-slate-400 truncate bg-obsidian/70 px-2.5 py-1.5 rounded-lg border border-hairline">${escapeHtml(slot.url)}</div>`
+                      : ''
+                  }
+                </div>
+
+                <div class="flex items-center gap-2 pt-2 border-t border-hairline">
+                  <button type="button" data-play-slot="${escapeAttr(slot.id)}" ${
+                    hasUrl ? '' : 'disabled'
+                  } class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition ${
+                    hasUrl
+                      ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
+                      : 'bg-obsidian/60 text-slate-500 cursor-not-allowed'
                   }">
-                    ${hasUrl ? '啟動遊戲' : '填入連結'}
+                    ${hasUrl ? '開啟遊戲' : '尚未設定'}
+                  </button>
+                  <button type="button" data-config-slot="${escapeAttr(slot.id)}" class="py-2 px-3 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-xs font-medium transition">
+                    設定
                   </button>
                 </div>
               </div>
@@ -1015,15 +1042,109 @@ function jsonResponse_(obj) {
         grid.querySelectorAll('[data-config-slot]').forEach((btn) => {
           btn.addEventListener('click', () => openSlotConfigModal(btn.dataset.configSlot));
         });
-        grid.querySelectorAll('[data-launch-slot]').forEach((btn) => {
+
+        grid.querySelectorAll('[data-play-slot]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const slot = state.slots.find((s) => s.id === btn.dataset.launchSlot);
-            if (slot && slot.url && slot.url.trim()) {
-              openSlotPlayModal(slot);
-            } else {
-              openSlotConfigModal(btn.dataset.launchSlot);
-            }
+            const slot = state.slots.find((s) => s.id === btn.dataset.playSlot);
+            if (slot && slot.url) openSlotPlayModal(slot);
           });
+        });
+      }
+
+      // 載入龍安 LOGO 並提供安全退回原本徽章圖示的機制
+      function applyBrandLogo(customPath, notifyOnSuccess = false) {
+        const targetPath = (customPath || DEFAULT_LOGO_PATH).trim() || DEFAULT_LOGO_PATH;
+        state.logoPath = targetPath;
+        try {
+          localStorage.setItem(STORAGE_KEYS.LOGO_PATH, targetPath);
+        } catch (err) {
+          console.warn('儲存 LOGO 路徑失敗:', err);
+        }
+
+        const imgs = [
+          document.getElementById('desktopLogoImg'),
+          document.getElementById('mobileLogoImg'),
+        ].filter(Boolean);
+
+        const fallbacks = [
+          document.getElementById('desktopLogoFallback'),
+          document.getElementById('mobileLogoFallback'),
+        ].filter(Boolean);
+
+        if (imgs.length === 0) return;
+
+        // 每次嘗試載入前先隱藏圖片、顯示退回徽章，避免破圖圖示閃現
+        imgs.forEach((img) => {
+          img.classList.add('hidden');
+          img.removeAttribute('src');
+        });
+        fallbacks.forEach((fb) => fb.classList.remove('hidden'));
+
+        const probe = new Image();
+        probe.onload = () => {
+          imgs.forEach((img) => {
+            img.src = targetPath;
+            img.classList.remove('hidden');
+          });
+          fallbacks.forEach((fb) => fb.classList.add('hidden'));
+          if (notifyOnSuccess) {
+            showToast(`已載入龍安 LOGO（${targetPath}）`, 'success');
+          }
+        };
+        probe.onerror = () => {
+          imgs.forEach((img) => img.classList.add('hidden'));
+          fallbacks.forEach((fb) => fb.classList.remove('hidden'));
+          if (notifyOnSuccess) {
+            showToast(`找不到圖片「${targetPath}」，已安全退回預設徽章`, 'warn');
+          }
+        };
+        probe.src = targetPath;
+      }
+
+      function openLogoConfigModal() {
+        document.getElementById('slotModalTitle').textContent = '龍安 LOGO 圖片路徑設定';
+        const candidateChips = COMMON_LOGO_CANDIDATES.map(
+          (path) => `<button type="button" data-logo-preset="${escapeAttr(path)}" class="px-2.5 py-1 rounded-lg bg-obsidian hover:bg-slate-800 border border-hairline text-xs font-mono text-teal-300 transition">${escapeHtml(path)}</button>`
+        ).join('');
+
+        document.getElementById('slotModalBody').innerHTML = `
+          <form id="logoConfigForm" class="space-y-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">龍安 LOGO 圖片路徑（建議使用相對路徑 ./assets/...）</label>
+              <input id="logoPathInput" name="logoPath" type="text" value="${escapeAttr(state.logoPath)}" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white focus:outline-none focus:border-amber-400/60" />
+            </div>
+            <div class="space-y-1.5">
+              <div class="text-xs text-slate-400">快速套用常見路徑：</div>
+              <div class="flex flex-wrap gap-2">${candidateChips}</div>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              若您上傳的檔名或資料夾與預設 <code class="font-mono text-amber-300">./assets/longan-logo.png</code> 不同，可在此直接輸入或點選常見路徑測試；若圖片載入失敗，系統會自動保留原本徽章圖示且不會出現破圖。
+            </p>
+            <div class="flex justify-end gap-2.5 pt-2">
+              <button type="button" id="resetLogoBtn" class="px-4 py-2 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-sm">重設預設</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold">套用 LOGO</button>
+            </div>
+          </form>
+        `;
+        document.getElementById('slotModal').classList.remove('hidden');
+
+        document.querySelectorAll('[data-logo-preset]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.getElementById('logoPathInput').value = btn.dataset.logoPreset;
+          });
+        });
+
+        document.getElementById('resetLogoBtn').addEventListener('click', () => {
+          document.getElementById('logoPathInput').value = DEFAULT_LOGO_PATH;
+          applyBrandLogo(DEFAULT_LOGO_PATH, true);
+          closeSlotModal();
+        });
+
+        document.getElementById('logoConfigForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const chosen = document.getElementById('logoPathInput').value.trim() || DEFAULT_LOGO_PATH;
+          applyBrandLogo(chosen, true);
+          closeSlotModal();
         });
       }
 
@@ -1219,16 +1340,16 @@ function jsonResponse_(obj) {
             diag.textContent = `連線成功！回應：${data.message}（${data.timestamp || ''}）`;
             showToast('GAS 連線測試成功', 'success');
           } else {
-            diag.textContent = `已收到回應，但狀態非 ok：${JSON.stringify(data)}`;
-            showToast('GAS 連線有回應，請檢查回傳內容', 'warn');
+            diag.textContent = `已收到回應，但未看到 ok:true：${JSON.stringify(data)}`;
+            showToast('GAS 連線有回應，請確認 Code.gs 內容', 'warn');
           }
         } catch (err) {
-          diag.textContent = `連線測試提示：${err.message || err}。若您的 GAS 尚未部署或權限非「所有人」，瀏覽器可能阻擋讀取；但 POST 寫入仍可嘗試。`;
-          showToast('無法取得 Ping JSON，請檢查 GAS 部署設定', 'warn');
+          console.error('GAS ping 失敗:', err);
+          diag.textContent = `測試失敗：${err.message || err}。請確認 GAS 部署權限是否設為「所有人」，且網址結尾為 /exec。`;
+          showToast('GAS 連線測試失敗', 'warn');
         }
       }
 
-      // =====================================================================
       // 5. 歷史紀錄與排行榜渲染
       // =====================================================================
       function renderHistoryAndLeaderboard() {
@@ -1824,19 +1945,19 @@ function jsonResponse_(obj) {
           badgeEl.className = 'text-xs font-mono font-semibold text-emerald-300';
           badgeEl.textContent = 'GITHUB PAGES 線上託管中';
           adviceEl.textContent =
-            '目前運作於 GitHub Pages（HTTPS）。外部遊戲插槽建議使用同儲存庫相對路徑（如 ./my-game/index.html）或支援 HTTPS 的網址；串接 GAS 時請確保「誰可以存取」為「所有人」。';
+            '目前運作於 LAPS遊戲平台 GitHub Pages（HTTPS）。外部遊戲插槽建議使用同儲存庫相對路徑（如 ./my-game/index.html）或支援 HTTPS 的網址；串接 GAS 時請確保「誰可以存取」為「所有人」。';
         } else if (protocol === 'file:' || host === 'localhost' || host === '127.0.0.1') {
           dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0';
           badgeEl.className = 'text-xs font-mono font-semibold text-amber-300';
           badgeEl.textContent = '本機開發 / 預覽環境';
           adviceEl.textContent =
-            '目前為本機預覽或檔案模式。準備發布給學生時，可一鍵下載 index.html 上傳至 GitHub Repository 並啟用 Settings → Pages（main / root）。';
+            '目前為 LAPS遊戲平台 本機預覽或檔案模式。準備發布給學生時，可一鍵下載 index.html 上傳至 teacherdurant/star-arcade-hub 並啟用 Settings → Pages（main / root）。';
         } else {
           dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-teal-300 shrink-0';
           badgeEl.className = 'text-xs font-mono font-semibold text-teal-300';
           badgeEl.textContent = `靜態網頁託管（${protocol.replace(':', '').toUpperCase()}）`;
           adviceEl.textContent =
-            '此單檔已針對靜態網站託管最佳化，所有狀態皆可於瀏覽器運作，並可搭配 Google Apps Script Web App 彙整學生遊玩紀錄。';
+            'LAPS遊戲平台 單檔已針對靜態網站託管最佳化，所有狀態皆可於瀏覽器運作，並可搭配 Google Apps Script Web App 彙整學生遊玩紀錄。';
         }
       }
 
@@ -1869,6 +1990,7 @@ function jsonResponse_(obj) {
 
         document.getElementById('quickGasModalBtn').addEventListener('click', () => switchTab('gas'));
         document.getElementById('heroHowToEmbedBtn').addEventListener('click', () => switchTab('gas'));
+        document.getElementById('openLogoConfigBtn').addEventListener('click', openLogoConfigModal);
         document.getElementById('openGhGuideBtn').addEventListener('click', () => {
           switchTab('gas');
           setTimeout(() => {
@@ -1988,6 +2110,7 @@ function jsonResponse_(obj) {
       // 初始化啟動
       bindEvents();
       detectHostingEnvironment();
+      applyBrandLogo(state.logoPath, false);
       syncProfileAndModeUI();
       renderGameSlots();
       renderHistoryAndLeaderboard();
