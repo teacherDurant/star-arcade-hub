@@ -121,7 +121,7 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function level(){return levels[levelIndex]}
 function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1500)}
 function updateHud(){$('score').textContent=String(score).padStart(4,'0');$('level').textContent=String(levelIndex+1).padStart(2,'0')+' / 08';$('ink').textContent=Math.round(ink)+'%';$('mission').textContent=level().mission;$('dots').innerHTML=levels.map((_,i)=>`<i class="${i<=levelIndex?'done':''}"></i>`).join('')}
-function reset(){sim=false;won=false;failed=false;submitted=false;drawing=false;lines=[];currentLine=null;particles=[];elapsed=0;ink=level().ink;ball={x:level().start[0],y:level().start[1],vx:0,vy:0,r:17};movingHazard={x:500,y:305,r:24,dir:1};$('launchBtn').textContent='▶ 開始模擬';$('resultOverlay').classList.add('hidden');updateHud();draw()}
+function reset(){sim=false;won=false;failed=false;submitted=false;drawing=false;lines=[];currentLine=null;particles=[];elapsed=0;ink=level().ink;ball={x:level().start[0],y:level().start[1],vx:0,vy:0,r:17,angle:0,spin:0};movingHazard={x:500,y:305,r:24,dir:1};$('launchBtn').textContent='▶ 開始模擬';$('resultOverlay').classList.add('hidden');updateHud();draw()}
 function start(){ $('startOverlay').classList.add('hidden');reset();toast('畫出你的救援路線！')}
 function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));canvas.style.cursor=t==='erase'?'cell':'crosshair'}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{if(sim)return;setTool(b.dataset.tool)});
@@ -135,18 +135,35 @@ function pointerUp(){drawing=false;currentLine=null}
 function eraseAt(p){for(let i=lines.length-1;i>=0;i--){const l=lines[i];if(l.some((q,j)=>j&&pointSeg(p,q,l[j-1])<22)){lines.splice(i,1);ink=Math.min(level().ink,ink+12);break}}}
 canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
 function pointSeg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
-function lineCollision(x,y,r){for(const l of lines){for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i];const d=pointSeg({x,y},a,b);if(d<r+3){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;let nx=-dy/len,ny=dx/len;if((ball.vx*nx+ball.vy*ny)>0){nx=-nx;ny=-ny}const dot=ball.vx*nx+ball.vy*ny;ball.vx-=1.55*dot*nx;ball.vy-=1.55*dot*ny;ball.x+=nx*(r+4-d);ball.y+=ny*(r+4-d);return true}}}return false}
+function lineCollision(x,y,r,dt){
+ let touched=false;
+ for(const l of lines){for(let i=1;i<l.length;i++){
+  const a=l[i-1],b=l[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<2)continue;
+  const t=clamp(((ball.x-a.x)*dx+(ball.y-a.y)*dy)/(len*len),0,1),qx=a.x+t*dx,qy=a.y+t*dy;
+  let nx=ball.x-qx,ny=ball.y-qy,dist=Math.hypot(nx,ny);if(dist>=r+1)continue;
+  if(dist<.001){nx=dy/len;ny=-dx/len;dist=1}else{nx/=dist;ny/=dist}
+  // 斜面法線朝向球體所在側；上方接觸時維持朝上支撐面。
+  if(ny>0 && Math.abs(ny)>.18){nx=-nx;ny=-ny}
+  const vn=ball.vx*nx+ball.vy*ny;
+  ball.x+=nx*(r-dist+.8);ball.y+=ny*(r-dist+.8);
+  if(vn<80){const restitution=.035;ball.vx-=(1+restitution)*vn*nx;ball.vy-=(1+restitution)*vn*ny;
+   const tx=-ny,ty=nx,vt=ball.vx*tx+ball.vy*ty,friction=Math.max(0,1-.10*dt*60);
+   ball.vx-=vt*(1-friction)*tx;ball.vy-=vt*(1-friction)*ty;ball.spin=vt/ball.r;
+  }touched=true;
+ }}return touched;
+}
 function circleRect(x,y,r,rect){const cx=clamp(x,rect[0],rect[2]),cy=clamp(y,rect[1],rect[3]);return Math.hypot(x-cx,y-cy)<r}
 function burst(x,y,color){for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,s=50+Math.random()*180;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.6,max:.9,color,size:2+Math.random()*4})}}
 function finish(success){if(won||failed)return;sim=false;won=success;failed=!success;const bonus=success?Math.max(0,Math.round(500-elapsed*12)+Math.round(ink*3)):0;const earned=success?Math.max(100,500+bonus):Math.max(0,Math.round(ink*2));score+=earned;const stars=success?(ink>65&&elapsed<18?3:ink>35?2:1):0;$('resultEyebrow').textContent=success?'MISSION COMPLETE':'TRY AGAIN';$('resultTitle').textContent=success?'救援成功！':'再試一次！';$('resultText').textContent=success?`星星安全抵達光之基地！本關耗時 ${elapsed.toFixed(1)} 秒。`:'星星碰上危險或掉出畫面了。調整線條，再試一次吧！';$('resultScore').textContent=`本關 +${earned} 分`;$('resultStars').textContent=success?'★'.repeat(stars)+'☆'.repeat(3-stars):'—';$('nextBtn').textContent=success?(levelIndex===levels.length-1?'完成冒險':'下一關　→'):'重新挑戰';$('nextBtn').onclick=()=>{if(!success){reset();return}if(levelIndex<levels.length-1){levelIndex++;reset()}else{submitScore();$('resultTitle').textContent='冒險全通關！';$('resultText').textContent=`恭喜完成全部八道關卡！總分 ${score}。`; $('nextBtn').textContent='返回首頁';$('nextBtn').onclick=backHub}};$('resultOverlay').classList.remove('hidden');$('launchBtn').textContent='▶ 開始模擬';if(!success||(success&&levelIndex===levels.length-1))submitScore()}
 function submitScore(){if(submitted)return;submitted=true;const record={timestamp:new Date().toISOString(),studentId:student.id,studentName:student.name,gameId:'draw-to-rescue',gameName:'星光救援',score:Number(score||0),wave:levelIndex+1,durationSec:Math.max(1,Math.round(elapsed)),status:demoMode||!gasUrl?'本機紀錄':'已送出至 GAS'};try{const arr=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');arr.unshift(record);localStorage.setItem(HISTORY_KEY,JSON.stringify(arr.slice(0,100)))}catch(e){}try{if(parent&&parent!==window)parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},'*')}catch(e){}if(!demoMode&&gasUrl){fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(record)}).catch(()=>{})}}
-function update(dt){if(!sim)return;elapsed+=dt;const b=ball;b.vy+=620*dt;b.vy=clamp(b.vy,-650,700);b.vx*=Math.pow(.995,dt*60);b.x+=b.vx*dt;b.y+=b.vy*dt;
- // arena boundaries
- if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)*.45}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)*.45}
- if(b.y<20){b.y=20;b.vy=Math.abs(b.vy)*.4}
- // obstacle collision
- for(const w of level().walls){if(circleRect(b.x,b.y,b.r,w)){const cx=clamp(b.x,w[0],w[2]),cy=clamp(b.y,w[1],w[3]),dx=b.x-cx,dy=b.y-cy,len=Math.hypot(dx,dy)||1;b.x=cx+dx/len*(b.r+2);b.y=cy+dy/len*(b.r+2);if(Math.abs(dx)>Math.abs(dy))b.vx=-b.vx*.55;else b.vy=-b.vy*.45}}
- lineCollision(b.x,b.y,b.r);
+function update(dt){
+ if(!sim)return;elapsed+=dt;const b=ball,steps=5,step=dt/steps;
+ for(let k=0;k<steps;k++){
+  b.vy+=620*step;b.vy=clamp(b.vy,-700,850);b.vx*=Math.pow(.999,step*60);b.x+=b.vx*step;b.y+=b.vy*step;
+  if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)*.25}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)*.25}if(b.y<20){b.y=20;b.vy=Math.abs(b.vy)*.2}
+  for(const w of level().walls){if(circleRect(b.x,b.y,b.r,w)){const cx=clamp(b.x,w[0],w[2]),cy=clamp(b.y,w[1],w[3]),dx=b.x-cx,dy=b.y-cy,len=Math.hypot(dx,dy)||1;b.x=cx+dx/len*(b.r+1);b.y=cy+dy/len*(b.r+1);const vn=b.vx*dx/len+b.vy*dy/len;if(vn<0){b.vx-=1.15*vn*dx/len;b.vy-=1.15*vn*dy/len}}}
+  lineCollision(b.x,b.y,b.r,step);b.angle+=(b.spin||0)*step;
+ }
  if(level().moving){movingHazard.x+=movingHazard.dir*90*dt;if(movingHazard.x>650||movingHazard.x<390)movingHazard.dir*=-1}
  for(const h of level().hazards){if(circleRect(b.x,b.y,b.r,h)){burst(b.x,b.y,'#ff5f86');finish(false);return}}
  if(level().moving&&Math.hypot(b.x-movingHazard.x,b.y-movingHazard.y)<b.r+movingHazard.r){burst(b.x,b.y,'#ff5f86');finish(false);return}
@@ -174,7 +191,7 @@ function draw(){
  // user drawn lines
  for(const l of lines){if(l.length<2)continue;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#62e6e0';ctx.shadowBlur=13;ctx.strokeStyle='#62e6e0';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(l[0].x,l[0].y);for(let i=1;i<l.length;i++)ctx.lineTo(l[i].x,l[i].y);ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#d8fffa';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
  // ball
- if(ball){ctx.save();ctx.translate(ball.x,ball.y);ctx.shadowColor='#ffe28a';ctx.shadowBlur=25;const gr=ctx.createRadialGradient(-6,-7,2,0,0,ball.r+4);gr.addColorStop(0,'#fffde8');gr.addColorStop(.35,'#ffe68d');gr.addColorStop(1,'#f29d42');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,ball.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff4c7';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(-6,-7,4,0,Math.PI*2);ctx.fill();ctx.restore()}
+ if(ball){ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(ball.angle||0);ctx.shadowColor='#ffe28a';ctx.shadowBlur=25;const gr=ctx.createRadialGradient(-6,-7,2,0,0,ball.r+4);gr.addColorStop(0,'#fffde8');gr.addColorStop(.35,'#ffe68d');gr.addColorStop(1,'#f29d42');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,ball.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff4c7';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='#fff8d8aa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,ball.r*.62,-.7,1.5);ctx.stroke();ctx.fillStyle='#fff';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(-6,-7,4,0,Math.PI*2);ctx.fill();ctx.restore()}
  // particles
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
  // labels
