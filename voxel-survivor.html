@@ -1694,12 +1694,12 @@
 
             const syncRes = await submitRecordToGasAndHub(payload);
             if (syncRes.synced) {
-                document.getElementById('result-sync-msg').textContent = '成績已送出至 Google Apps Script 試算表，並更新本機排行榜。';
+                document.getElementById('result-sync-msg').textContent = '成績已送出至 GAS 端點，請至試算表 GameLogs 分頁確認或回首頁重新同步。';
                 setTimeout(fetchGasLeaderboard, 900);
             } else if (syncRes.reason === 'no_url') {
                 document.getElementById('result-sync-msg').textContent = '尚未設定 GAS 網址，本局成績已儲存至本機排行榜。';
             } else {
-                document.getElementById('result-sync-msg').textContent = 'GAS 連線逾時或受限，成績已安全保留於本機排行榜。';
+                document.getElementById('result-sync-msg').textContent = `GAS 寫入未確認（${syncRes.reason}），請檢查部署權限是否為「所有人」，成績已保留於本機。`;
             }
         }
 
