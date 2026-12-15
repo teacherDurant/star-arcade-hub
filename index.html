@@ -53,12 +53,14 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
+  <!-- 左側側邊欄：品牌 LOGO、登入學員資訊、子分頁切換、教師工具 -->
   <aside class="w-full lg:w-72 shrink-0 bg-slate-950/90 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col justify-between p-4 lg:p-5">
     <div class="space-y-5">
+      <!-- 品牌 LOGO -->
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-teal-400 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0 overflow-hidden">
-          <img src="./longan-logo.png" alt="龍安國小 Logo" class="w-full h-full object-contain p-1" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
-          <svg class="hidden w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div id="brandLogoBox" class="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0 overflow-hidden">
+          <img id="brandLogoImg" src="./longan-logo.png" alt="LAPS遊戲平台 LOGO" class="w-full h-full object-contain p-1" />
+          <svg id="brandLogoFallbackSvg" class="hidden w-6 h-6 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
           </svg>
         </div>
@@ -68,6 +70,7 @@
         </div>
       </div>
 
+      <!-- 學員登入資訊卡 -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-slate-400">目前登入學員</span>
@@ -86,6 +89,7 @@
         </div>
       </div>
 
+      <!-- 獨立子分頁導覽 -->
       <nav class="space-y-1.5" aria-label="主要子分頁">
         <button type="button" data-tab="games" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 cursor-pointer">
           <span class="flex items-center gap-2.5">
@@ -112,6 +116,7 @@
         </button>
       </nav>
 
+      <!-- 教師專用工具入口 -->
       <div class="pt-3 border-t border-slate-800/90 space-y-1.5">
         <div class="px-1 text-[11px] font-bold text-slate-500">教師工具</div>
         <a href="./quest-importer.html" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition">
@@ -124,6 +129,7 @@
       </div>
     </div>
 
+    <!-- 側邊欄底部狀態 -->
     <div class="pt-5 mt-5 border-t border-slate-800/90 space-y-2 text-xs">
       <div class="flex items-center justify-between">
         <span class="text-slate-400">紀錄狀態</span>
@@ -138,6 +144,7 @@
     </div>
   </aside>
 
+  <!-- 右側主舞台 -->
   <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="space-y-2.5">
@@ -177,10 +184,12 @@
       </div>
     </header>
 
+    <!-- 同步進度條 -->
     <div id="progressBarWrap" class="hidden w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
       <div id="progressBarFill" class="h-full w-1/3 bg-gradient-to-r from-indigo-500 via-teal-400 to-amber-300 transition-all duration-300"></div>
     </div>
 
+    <!-- 子分頁一：遊戲選擇 -->
     <section id="panel-games" class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -194,6 +203,7 @@
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
+    <!-- 子分頁二：排行榜 -->
     <section id="panel-leaderboard" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -207,6 +217,7 @@
       <div id="leaderboardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
+    <!-- 子分頁三：完整紀錄明細 -->
     <section id="panel-history" class="hidden space-y-4">
       <div class="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -239,6 +250,7 @@
     </section>
   </main>
 
+  <!-- 學員資料編輯視窗 -->
   <div id="profileModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -317,12 +329,15 @@
         started: false
       };
 
-      function buildGameHref(baseHref) {
-        const sep = baseHref.indexOf('?') >= 0 ? '&' : '?';
-        const sid = encodeURIComponent(state.profile.id || 'GUEST');
-        const sname = encodeURIComponent(state.profile.name || '訪客學員');
-        const gurl = encodeURIComponent(state.gasUrl || DEFAULT_GAS_URL);
-        return baseHref + sep + 'studentId=' + sid + '&studentName=' + sname + '&gasUrl=' + gurl + '&returnUrl=' + encodeURIComponent('./index.html');
+      function initBrandLogo() {
+        const imgEl = document.getElementById('brandLogoImg');
+        const svgEl = document.getElementById('brandLogoFallbackSvg');
+        if (!imgEl || !svgEl) return;
+
+        imgEl.onerror = function () {
+          imgEl.classList.add('hidden');
+          svgEl.classList.remove('hidden');
+        };
       }
 
       function normalizeGameId(record) {
@@ -339,6 +354,14 @@
         if (rawName.indexOf('邏輯數陣') >= 0) return 'logic-grid';
         if (rawName.indexOf('反應力光軌') >= 0) return 'reflex-rail';
         return 'voxel-survivor';
+      }
+
+      function buildGameHref(baseHref) {
+        const sep = baseHref.indexOf('?') >= 0 ? '&' : '?';
+        const sid = encodeURIComponent(state.profile.id || 'GUEST');
+        const sname = encodeURIComponent(state.profile.name || '訪客學員');
+        const gurl = encodeURIComponent(state.gasUrl || DEFAULT_GAS_URL);
+        return baseHref + sep + 'studentId=' + sid + '&studentName=' + sname + '&gasUrl=' + gurl + '&returnUrl=' + encodeURIComponent('./index.html');
       }
 
       function loadProfile() {
@@ -358,6 +381,27 @@
         document.getElementById('sidebarSeatBadge').textContent = seatText;
         document.getElementById('sidebarStudentName').textContent = state.profile.name || '訪客學員';
         document.getElementById('sidebarStudentMeta').textContent = '座號 ' + seatText + ' · 學號 ' + (state.profile.id || 'GUEST');
+      }
+
+      function hasSavedStudentProfile() {
+        try {
+          const raw = safeGet(window.localStorage, HUB_PROFILE_KEY);
+          if (!raw) return false;
+
+          const profile = JSON.parse(raw);
+          if (!profile || typeof profile !== 'object') return false;
+
+          const name = String(profile.name || '').trim();
+          const id = String(profile.id || '').trim();
+
+          // Treat a real name or student ID as a completed profile.
+          return (
+            (name !== '' && name !== '訪客學員') ||
+            (id !== '' && id !== 'GUEST')
+          );
+        } catch (e) {
+          return false;
+        }
       }
 
       function loadLocalHistory() {
@@ -662,11 +706,14 @@
         const initialTab = savedTab && ['games', 'leaderboard', 'history'].indexOf(savedTab) >= 0 ? savedTab : 'games';
 
         switchTab(initialTab);
+        initBrandLogo();
         loadProfile();
         renderAll();
         syncAllData();
 
-        if (!state.hasPrompted) {
+        // 只有第一次使用、尚未儲存學生資料時才自動開啟登入視窗。
+        // 已有資料時直接載入，不再於每次重新整理或返回頁面時重複跳出。
+        if (!state.hasPrompted && !hasSavedStudentProfile()) {
           state.hasPrompted = true;
           openProfileModal();
         }
