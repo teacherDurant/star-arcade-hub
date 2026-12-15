@@ -441,17 +441,39 @@
       }
 
       function mergeRecords(localList, remoteList) {
-        const map = new Map();
+        // 合併 GAS、本機快取與遊戲 postMessage 紀錄。
+        // 舊遊戲常先寫入一筆缺少學生資料的 localStorage 紀錄，隨後再送出完整 postMessage；
+        // 以「遊戲 + 分數 + 同秒時間」辨識同一場結算，並優先保留學生資料較完整的版本。
+        const records = [];
         const all = (Array.isArray(remoteList) ? remoteList : []).concat(Array.isArray(localList) ? localList : []);
-        all.forEach(function (item, idx) {
+        function gameKey(r) { return String(r.gameId || r.gameName || '').trim().toLowerCase(); }
+        function timeKey(r) {
+          const raw = r.timestamp || r.time || '';
+          const ms = Date.parse(raw);
+          return Number.isFinite(ms) ? String(Math.floor(ms / 1000)) : String(raw).trim();
+        }
+        function scoreKey(r) { return String(Number(r.score || 0)); }
+        function studentKey(r) { return String(r.studentId || '').trim().toLowerCase(); }
+        function completeness(r) {
+          return (r.studentId ? 4 : 0) + (r.studentName ? 3 : 0) + (r.seat ? 1 : 0) + (r.clientRecordId ? 1 : 0);
+        }
+        all.forEach(function (item) {
           if (!item || typeof item !== 'object') return;
-          const key = item.clientRecordId
-            ? 'id:' + item.clientRecordId
-            : 'row:' + (item.timestamp || '') + '|' + (item.studentId || '') + '|' + (item.gameId || item.gameName || '') + '|' + (item.score || 0) + '|' + idx;
-          if (!map.has(key)) map.set(key, item);
+          if (item.clientRecordId) {
+            const exact = records.findIndex(x => x.clientRecordId && String(x.clientRecordId) === String(item.clientRecordId));
+            if (exact >= 0) { if (completeness(item) > completeness(records[exact])) records[exact] = item; return; }
+          }
+          const candidate = records.findIndex(function (x) {
+            if (gameKey(x) !== gameKey(item) || scoreKey(x) !== scoreKey(item) || timeKey(x) !== timeKey(item)) return false;
+            const a = studentKey(x), b = studentKey(item);
+            // 兩筆都有學號時必須相同；其中一筆缺學號時，視為可能是舊遊戲的匿名快取副本。
+            return !a || !b || a === b;
+          });
+          if (candidate < 0) records.push(item);
+          else if (completeness(item) > completeness(records[candidate])) records[candidate] = item;
         });
-        return Array.from(map.values()).sort(function (a, b) {
-          return (Date.parse(b.timestamp || 0) || 0) - (Date.parse(a.timestamp || 0) || 0);
+        return records.sort(function (a, b) {
+          return (Date.parse(b.timestamp || b.time || 0) || 0) - (Date.parse(a.timestamp || a.time || 0) || 0);
         });
       }
 
