@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>教師出題匯入工坊</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      max-width: 920px;
+      margin: 32px auto;
+      padding: 0 16px;
+      line-height: 1.6;
+      color: #1f2937;
+      background: #f8fafc;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    h1, h2 { margin-top: 0; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    select, button, textarea {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+    }
+    select, button { padding: 8px 14px; cursor: pointer; }
+    button.primary {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+      font-weight: 600;
+    }
+    button.success {
+      background: #059669;
+      color: #fff;
+      border-color: #059669;
+      font-weight: 600;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+    }
+    .status { margin-left: 8px; font-size: 14px; color: #059669; }
+    .error-box {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; }
+    .links a { margin-right: 14px; color: #2563eb; }
+  </style>
+</head>
+<body>
+  <h1>教師出題匯入工坊</h1>
+
+  <!-- 步驟 1：AI 轉檔輔助 -->
+  <div class="card">
+    <h2>1. 用 AI 把文字整理成 CSV</h2>
+    <div class="row" style="margin-bottom: 12px;">
+      <label>
+        預設學科：
+        <select id="defaultSubject">
+          <option value="math">數學 (math)</option>
+          <option value="chinese">國文 (chinese)</option>
+          <option value="english">英文 (english)</option>
+          <option value="logic">邏輯 (logic)</option>
+        </select>
+      </label>
+      <button type="button" class="primary" id="copyPromptBtn">一鍵複製 AI 整理指令</button>
+      <span id="copyStatus" class="status"></span>
+    </div>
+    <div class="links">
+      <span>前往常用 AI（另開視窗）：</span>
+      <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer">Gemini</a>
+      <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT</a>
+    </div>
+    <textarea id="promptBox" rows="8" readonly></textarea>
+  </div>
+
+  <!-- 步驟 2：貼上 CSV 並解析 -->
+  <div class="card">
+    <h2>2. 貼上 AI 輸出的 CSV 內容</h2>
+    <textarea id="csvInput" rows="8" placeholder="請把 AI 產出的 CSV 貼在這裡（可含或不含開頭 ```csv 標記）..."></textarea>
+    <div class="row" style="margin-top: 12px;">
+      <button type="button" class="primary" id="parseBtn">解析並預覽</button>
+      <button type="button" id="fillSampleBtn">填入範例資料</button>
+      <button type="button" id="clearInputBtn">清空</button>
+    </div>
+    <div id="validationErrors"></div>
+  </div>
+
+  <!-- 步驟 3：預覽與寫入遊戲題庫 -->
+  <div class="card">
+    <h2>3. 預覽與存入題庫</h2>
+    <div class="row">
+      <button type="button" class="success" id="saveBtn" disabled>存入遊戲題庫</button>
+      <span id="saveStatus" class="status"></span>
+    </div>
+    <div id="previewArea">尚未解析題目。</div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'teacher_imported_questions_v1';
+    let parsedQuestions = [];
+
+    const defaultSubjectEl = document.getElementById('defaultSubject');
+    const promptBoxEl = document.getElementById('promptBox');
+    const csvInputEl = document.getElementById('csvInput');
+    const validationErrorsEl = document.getElementById('validationErrors');
+    const previewAreaEl = document.getElementById('previewArea');
+    const saveBtnEl = document.getElementById('saveBtn');
+    const saveStatusEl = document.getElementById('saveStatus');
+
+    function buildPrompt(subject) {
+      return [
+        '請將我提供的文字內容轉換為純 CSV 題庫格式，不要加上多餘的說明文字，也不要用程式碼區塊包住（或只輸出純 CSV）。',
+        '欄位固定為：subject,type,question,option_a,option_b,option_c,option_d,answer,explanation,level',
+        `規則：1. subject 預設填 "${subject}"；2. type 僅用 single（單選）或 tf（是非）；`,
+        '3. 單選題 answer 填 A/B/C/D，是非題 answer 填 O 或 X（是非題 option_a 填 O、option_b 填 X，其餘留空）；',
+        '4. 若欄位內容包含逗號、雙引號或換行，請用雙引號包住，內部雙引號請寫兩個雙引號 ""。',
+        '以下為原始文字：',
+        '【在此貼上題目文字】'
+      ].join('\n');
+    }
+
+    function refreshPrompt() {
+      promptBoxEl.value = buildPrompt(defaultSubjectEl.value);
+    }
+
+    // 支援引號內逗號、換行與跳脫雙引號的 CSV 解析器
+    function parseCSV(text) {
+      const cleaned = text
+        .replace(/^\uFEFF/, '')
+        .replace(/^```(?:csv)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        const next = cleaned[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && next === '\n') i++;
+            row.push(field.trim());
+            if (row.some(cell => cell !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        if (row.some(cell => cell !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function validateAndNormalize(rows) {
+      const errors = [];
+      const items = [];
+      if (rows.length < 2) {
+        return { items, errors: ['至少需要標題列與 1 題資料。'] };
+      }
+
+      const headers = rows[0].map(h => h.toLowerCase());
+      const idx = name => headers.indexOf(name);
+
+      const requiredCols = ['question', 'answer'];
+      for (const col of requiredCols) {
+        if (idx(col) === -1) errors.push(`缺少必要欄位：${col}`);
+      }
+      if (errors.length > 0) return { items, errors };
+
+      for (let r = 1; r < rows.length; r++) {
+        const lineNum = r + 1;
+        const cells = rows[r];
+        const get = col => (idx(col) >= 0 ? (cells[idx(col)] || '').trim() : '');
+
+        const subject = (get('subject') || defaultSubjectEl.value).toLowerCase();
+        const type = (get('type') || 'single').toLowerCase();
+        const question = get('question');
+        const options = [get('option_a'), get('option_b'), get('option_c'), get('option_d')];
+        const answer = get('answer').toUpperCase();
+        const explanation = get('explanation');
+        const level = get('level') || '1';
+
+        if (!question) {
+          errors.push(`第 ${lineNum} 列：缺少 question（題目）。`);
+          continue;
+        }
+
+        if (type === 'single') {
+          const validMap = { A: 0, B: 1, C: 2, D: 3 };
+          const ansIdx = validMap[answer];
+          if (ansIdx === undefined) {
+            errors.push(`第 ${lineNum} 列：單選題 answer 需為 A/B/C/D，目前為「${answer || '空白'}」。`);
+            continue;
+          }
+          if (!options[ansIdx]) {
+            errors.push(`第 ${lineNum} 列：單選題答案指向 ${answer}，但對應選項為空白。`);
+            continue;
+          }
+          const nonEmptyOptions = options.filter(Boolean);
+          if (nonEmptyOptions.length < 2) {
+            errors.push(`第 ${lineNum} 列：單選題至少需要 2 個選項。`);
+            continue;
+          }
+          items.push({
+            id: `imp-${Date.now()}-${r}`,
+            subject,
+            type: 'single',
+            question,
+            options: nonEmptyOptions,
+            answerIndex: options.slice(0, nonEmptyOptions.length).indexOf(options[ansIdx]),
+            answerLabel: answer,
+            explanation,
+            level,
+            source: 'csv-paste'
+          });
+        } else if (type === 'tf') {
+          const normAns = answer === 'TRUE' || answer === 'T' ? 'O'
+                        : answer === 'FALSE' || answer === 'F' ? 'X' : answer;
+          if (normAns !== 'O' && normAns !== 'X') {
+            errors.push(`第 ${lineNum} 列：是非題 answer 需為 O 或 X，目前為「${answer || '空白'}」。`);
+            continue;
+          }
+          items.push({
+            id: `imp-${Date.now()}-${r}`,
+            subject,
+            type: 'tf',
+            question,
+            options: ['O', 'X'],
+            answerIndex: normAns === 'O' ? 0 : 1,
+            answerLabel: normAns,
+            explanation,
+            level,
+            source: 'csv-paste'
+          });
+        } else {
+          errors.push(`第 ${lineNum} 列：不支援的題型「${type}」（目前支援 single、tf）。`);
+        }
+      }
+
+      return { items, errors };
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderPreview(items, errors) {
+      validationErrorsEl.innerHTML = errors.length
+        ? `<div class="error-box"><strong>發現以下問題（未列入可匯入清單）：</strong><ul>${errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div>`
+        : '';
+
+      parsedQuestions = items;
+      saveBtnEl.disabled = items.length === 0;
+
+      if (items.length === 0) {
+        previewAreaEl.innerHTML = '目前沒有可存入的題目。';
+        return;
+      }
+
+      const rowsHtml = items.map((q, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${escapeHtml(q.subject)}</td>
+          <td>${escapeHtml(q.type)}</td>
+          <td>${escapeHtml(q.question)}</td>
+          <td>${escapeHtml(q.options.join(' / '))}</td>
+          <td>${escapeHtml(q.answerLabel)}</td>
+          <td>${escapeHtml(q.explanation || '-')}</td>
+        </tr>
+      `).join('');
+
+      previewAreaEl.innerHTML = `
+        <p>共解析出 <strong>${items.length}</strong> 題可匯入：</p>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>學科</th><th>題型</th><th>題目</th><th>選項</th><th>答案</th><th>解析</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    defaultSubjectEl.addEventListener('change', refreshPrompt);
+
+    document.getElementById('copyPromptBtn').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(promptBoxEl.value);
+        document.getElementById('copyStatus').textContent = '已複製指令，可貼給 AI 使用';
+      } catch {
+        promptBoxEl.select();
+        document.execCommand('copy');
+        document.getElementById('copyStatus').textContent = '已選取指令，請按 Ctrl/Cmd + C 複製';
+      }
+    });
+
+    document.getElementById('parseBtn').addEventListener('click', () => {
+      saveStatusEl.textContent = '';
+      const rows = parseCSV(csvInputEl.value);
+      const { items, errors } = validateAndNormalize(rows);
+      renderPreview(items, errors);
+    });
+
+    document.getElementById('fillSampleBtn').addEventListener('click', () => {
+      csvInputEl.value = [
+        'subject,type,question,option_a,option_b,option_c,option_d,answer,explanation,level',
+        'math,single,1/2 + 1/4 等於多少？,1/6,2/6,3/4,1/8,C,通分為 2/4 + 1/4 = 3/4,1',
+        'math,tf,三角形內角和一定是 180 度。,O,X,,,O,平面幾何中三角形內角和為 180 度,1'
+      ].join('\n');
+    });
+
+    document.getElementById('clearInputBtn').addEventListener('click', () => {
+      csvInputEl.value = '';
+      parsedQuestions = [];
+      saveBtnEl.disabled = true;
+      validationErrorsEl.innerHTML = '';
+      previewAreaEl.innerHTML = '尚未解析題目。';
+      saveStatusEl.textContent = '';
+    });
+
+    saveBtnEl.addEventListener('click', () => {
+      if (parsedQuestions.length === 0) return;
+      const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      const merged = existing.concat(parsedQuestions);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      saveStatusEl.textContent = `已存入 ${parsedQuestions.length} 題（目前本機累計 ${merged.length} 題）`;
+    });
+
+    refreshPrompt();
+  </script>
+</body>
+</html>
