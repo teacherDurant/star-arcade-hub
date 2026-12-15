@@ -198,7 +198,7 @@
           <p class="text-xs text-slate-400">所有遊戲皆以獨立專頁開啟，支援動作反應、策略解謎與 1～6 年級學科互動。</p>
         </div>
         <span class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-mono font-bold text-teal-300">
-          14 MODES AVAILABLE
+          15 MODES AVAILABLE
         </span>
       </div>
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -305,7 +305,8 @@
         { id: 'custom-quest', title: '教師題庫闖關挑戰 Custom Quest', tag: '教師自主命題', desc: '輸入教師提供的題庫代碼，讀取指定雲端題庫進行闖關，成績自動回傳。', href: './custom-quest.html' },
         { id: 'draw-to-rescue', title: '星光救援 Draw to Rescue', tag: '物理畫線解謎', desc: '用手指畫出橋梁、斜坡與防護線，運用重力和碰撞機制，幫助星星安全抵達光之基地。', href: './LAPS_星光救援_Draw_to_Rescue.html' },
         { id: 'stellar-defense', title: '星域防線 Stellar Defense', tag: '策略塔防', desc: '建造脈衝砲、重砲台、寒霜塔與雷射塔，升級防線抵禦八波敵軍進攻。', href: './LAPS_星域防線_Stellar_Defense.html' },
-        { id: 'meow-bistro-tycoon', title: '喵喵餐廳大亨 Meow Bistro Tycoon', tag: '餐廳經營模擬', desc: '接待可愛動物客人、製作漢堡披薩與拉麵奶茶，升級廚房並經營人氣餐廳。', href: './LAPS_喵喵餐廳大亨_Meow_Bistro_Tycoon.html' }
+        { id: 'meow-bistro-tycoon', title: '喵喵餐廳大亨 Meow Bistro Tycoon', tag: '餐廳經營模擬', desc: '接待可愛動物客人、製作漢堡披薩與拉麵奶茶，升級廚房並經營人氣餐廳。', href: './LAPS_喵喵餐廳大亨_Meow_Bistro_Tycoon.html' },
+        { id: 'cloud-island-code-adventure', title: '雲朵島程式冒險', tag: '平台跳躍 × 程式邏輯', desc: '穿越卡通草原、收集星星並躲避怪獸，回答循序、重複與條件判斷題目取得知識徽章。', href: './LAPS_Phaser_雲朵島程式冒險.html' }
       ];
 
       function safeGet(storage, key) {
@@ -357,6 +358,7 @@
         if (rawName.indexOf('星光救援') >= 0 || rawName.indexOf('Draw to Rescue') >= 0) return 'draw-to-rescue';
         if (rawName.indexOf('星域防線') >= 0 || rawName.indexOf('Stellar Defense') >= 0) return 'stellar-defense';
         if (rawName.indexOf('喵喵餐廳大亨') >= 0 || rawName.indexOf('Meow Bistro Tycoon') >= 0) return 'meow-bistro-tycoon';
+        if (rawName.indexOf('雲朵島程式冒險') >= 0 || rawName.indexOf('Cloud Island Code Adventure') >= 0) return 'cloud-island-code-adventure';
         if (rawName.indexOf('幻影地牢') >= 0) return 'lantern-delve';
         if (rawName.indexOf('核心防禦') >= 0) return 'core-guard';
         if (rawName.indexOf('單字星際') >= 0) return 'word-dash';
@@ -705,8 +707,11 @@
 
       window.addEventListener('message', function (event) {
         const data = event && event.data;
-        if (!data || data.type !== 'ARCADE_SCORE_SUBMIT' || !data.payload) return;
-        state.history = mergeRecords([data.payload], state.history);
+        if (!data || data.type !== 'ARCADE_SCORE_SUBMIT') return;
+        // 同時支援 {type, payload:{...}} 與舊遊戲使用的 {type, gameId, score...} 格式。
+        const record = (data.payload && typeof data.payload === 'object') ? data.payload : data;
+        if (!record.gameId && !record.gameName) return;
+        state.history = mergeRecords([record], state.history);
         safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
         renderAll();
       });
