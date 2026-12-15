@@ -52,7 +52,7 @@
 </head>
 <body class="chinese-bg min-h-screen flex flex-col">
   <!-- 頂部狀態與返回列 -->
-  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-40">
     <div class="flex items-center gap-2.5 min-w-0">
       <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
         ← 返回 LAPS 首頁
@@ -270,7 +270,9 @@
         if (!AudioCtx) return;
         try {
           if (!audioCtx) audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
+          if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            Promise.resolve(audioCtx.resume()).catch(() => {});
+          }
           const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
@@ -459,7 +461,7 @@
         }
 
         const mergedDistractors = [
-          ...(chosen.distractors || []),
+          ...(Array.isArray(chosen.distractors) ? chosen.distractors : (chosen.distractors ? [chosen.distractors] : [])),
           ...(Array.isArray(chosen.distractorsAlt) ? chosen.distractorsAlt : []),
         ];
 
