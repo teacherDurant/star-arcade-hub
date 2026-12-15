@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09111f">
+<title>星光救援・Draw to Rescue — LAPS 遊戲平台</title>
+<style>
+:root{--bg:#08111f;--panel:#101d31;--panel2:#14243b;--line:#263b58;--gold:#ffd166;--cyan:#62e6e0;--pink:#ff719a;--text:#f5f8ff;--muted:#9db0ca}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans TC",system-ui,sans-serif;touch-action:none;user-select:none}
+body{background:radial-gradient(ellipse at 50% -20%,#20385d 0%,#0b1729 48%,#060c16 100%)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+.app{height:100dvh;display:flex;flex-direction:column;max-width:1500px;margin:auto;padding:clamp(8px,1.5vw,18px);gap:10px}
+.topbar{height:58px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 14px;border:1px solid #29405e;border-radius:18px;background:linear-gradient(110deg,rgba(21,39,63,.94),rgba(11,23,40,.92));box-shadow:0 12px 36px #0005}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#ffe29a,#f6a83f 60%,#d96a55);display:grid;place-items:center;color:#37200c;font-size:21px;box-shadow:0 0 24px #ffc65c55}
+.brand h1{font-size:clamp(13px,1.8vw,18px);margin:0;font-weight:900;letter-spacing:.04em}.brand small{display:block;color:#91a9c8;font-size:10px;letter-spacing:.18em;margin-top:2px}
+.hud{display:flex;align-items:center;gap:clamp(8px,2vw,24px)}.stat{text-align:center;min-width:48px}.stat label{display:block;font-size:9px;color:var(--muted);letter-spacing:.1em}.stat b{font:800 clamp(13px,2vw,18px)/1.3 Inter,system-ui;color:var(--gold)}
+.hud .stat:nth-child(2) b{color:var(--cyan)}.hud .stat:nth-child(3) b{color:#ff94b0}
+.iconbtn{padding:9px 12px;border-radius:11px;background:#213650;border:1px solid #395473;font-weight:800;font-size:12px;white-space:nowrap}.iconbtn:active,.primary:active,.tool:active{transform:scale(.97)}
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:10px}
+.stage{position:relative;min-width:0;min-height:0;border-radius:22px;overflow:hidden;border:1px solid #304969;background:#091525;box-shadow:0 18px 50px #0007}
+#game{width:100%;height:100%;display:block;touch-action:none}
+.stage:after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset 0 0 55px #07101c99}
+.sidebar{display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:linear-gradient(150deg,rgba(22,40,64,.96),rgba(12,25,43,.96));border:1px solid #2b4260;border-radius:18px;padding:13px;box-shadow:0 12px 28px #0003}
+.card h3{margin:0 0 9px;font-size:11px;letter-spacing:.15em;color:#9fb5d2}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tool{border-radius:12px;padding:11px 5px;background:#203754;border:1px solid #3b5778;font-size:12px;font-weight:800;transition:.12s}.tool.active{background:linear-gradient(135deg,#ffe29a,#f4a842);color:#39240c;border-color:#ffe29a}
+.primary{width:100%;padding:13px;border-radius:13px;background:linear-gradient(135deg,#ffe39a,#f6ad49);color:#33200d;font-weight:900;box-shadow:0 7px 20px #f5b74a33;transition:.12s}
+.secondary{width:100%;padding:11px;border-radius:12px;background:#1c304b;border:1px solid #3b5676;font-weight:800;font-size:12px}
+.tip{font-size:11px;line-height:1.7;color:#a9bdd6}.tip strong{color:#ffe09a}
+.leveldots{display:flex;gap:5px;margin-top:8px}.leveldots i{height:5px;flex:1;border-radius:9px;background:#2a405c}.leveldots i.done{background:#f8c15f;box-shadow:0 0 8px #f8c15f88}
+.bottomhint{font-size:10px;color:#8198b7;text-align:center;padding:2px}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(120deg,#07101de8,#0d1b2be8);backdrop-filter:blur(12px)}
+.modal{width:min(510px,96%);border-radius:24px;padding:clamp(20px,4vw,32px);text-align:center;background:linear-gradient(145deg,#1a304c,#101c30);border:1px solid #496384;box-shadow:0 25px 80px #0009}
+.eyebrow{font-size:10px;letter-spacing:.24em;color:#ffd47c;font-weight:900}.modal h2{font-size:clamp(23px,4vw,36px);margin:10px 0 8px}.modal p{font-size:13px;line-height:1.8;color:#b7c8dd;margin:0 0 18px}
+.badges{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:14px 0 20px}.badge{font-size:10px;padding:6px 10px;border-radius:20px;background:#253c59;border:1px solid #3c5878;color:#d8e6f7}
+.hidden{display:none!important}
+.toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;padding:9px 15px;border-radius:30px;background:#101e31dd;border:1px solid #58718e;color:#ffe2a0;font-size:12px;font-weight:800;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+.portrait{display:none;position:fixed;inset:0;z-index:20;background:#08111f;align-items:center;justify-content:center;text-align:center;padding:28px}
+.portrait div{max-width:300px;color:#b8c9df;line-height:1.8}.portrait b{display:block;font-size:22px;color:#ffe09a;margin-bottom:8px}
+@media(max-width:760px){
+ .app{padding:7px;gap:7px}.topbar{height:51px;padding:6px 9px;border-radius:14px}.logo{width:32px;height:32px}.brand small{font-size:8px}.iconbtn{padding:8px;font-size:10px}
+ .layout{grid-template-columns:minmax(0,1fr) 148px;gap:7px}.card{padding:9px;border-radius:14px}.tools{gap:5px}.tool{font-size:10px;padding:10px 2px}.card h3{font-size:9px}.tip{font-size:9px}.stat{min-width:34px}.stat label{font-size:8px}
+}
+@media(max-width:560px){
+ .layout{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sidebar .card{padding:8px}.sidebar .card:first-child{grid-column:1}.sidebar .card:nth-child(2){grid-column:2}.sidebar .card:nth-child(3){display:none}.tools{grid-template-columns:repeat(2,1fr)}.tool{padding:8px 2px}.primary,.secondary{padding:9px;font-size:11px}
+}
+@media(orientation:portrait) and (max-width:900px){.portrait{display:flex}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header class="topbar">
+  <div class="brand"><div class="logo">✦</div><div><h1>星光救援 <span style="color:#ffd47c">／</span> DRAW TO RESCUE</h1><small>LAPS ARCADE · PHYSICS PUZZLE</small></div></div>
+  <div class="hud">
+   <div class="stat"><label>SCORE</label><b id="score">0000</b></div>
+   <div class="stat"><label>LEVEL</label><b id="level">01 / 08</b></div>
+   <div class="stat"><label>INK</label><b id="ink">100%</b></div>
+  </div>
+  <button class="iconbtn" id="backBtn">↩ 首頁</button>
+ </header>
+ <main class="layout">
+  <section class="stage">
+   <canvas id="game"></canvas>
+   <div class="toast" id="toast"></div>
+   <div class="overlay" id="startOverlay"><div class="modal">
+    <div class="eyebrow">A LITTLE LINE · A BIG RESCUE</div>
+    <h2>畫出希望的路</h2>
+    <p>小星球迷路了！用手指畫出橋梁、斜坡或防護牆，讓星星安全滾進光之基地。善用重力與反彈，避開危險障礙。</p>
+    <div class="badges"><span class="badge">✍ 手指畫線</span><span class="badge">◉ 物理碰撞</span><span class="badge">★ 八道關卡</span></div>
+    <button class="primary" id="startBtn">開始救援　→</button>
+   </div></div>
+   <div class="overlay hidden" id="resultOverlay"><div class="modal">
+    <div class="eyebrow" id="resultEyebrow">MISSION COMPLETE</div><h2 id="resultTitle">救援成功！</h2>
+    <p id="resultText">星星安全抵達基地。</p>
+    <div class="badges"><span class="badge" id="resultScore">得分 0</span><span class="badge" id="resultStars">★★★</span></div>
+    <button class="primary" id="nextBtn">下一關　→</button>
+    <button class="secondary" id="retryBtn" style="margin-top:8px">重新挑戰</button>
+   </div></div>
+  </section>
+  <aside class="sidebar">
+   <div class="card"><h3>TOOLS / 工具</h3><div class="tools">
+    <button class="tool active" data-tool="draw">✍ 畫線</button><button class="tool" data-tool="erase">⌫ 擦除</button>
+    <button class="tool" id="undoBtn">↶ 復原</button><button class="tool" id="clearBtn">✕ 清空</button>
+   </div></div>
+   <div class="card"><h3>MISSION / 任務</h3><div class="tip" id="mission">畫出一條安全的路，讓星星抵達基地！</div><div class="leveldots" id="dots"></div><button class="primary" id="launchBtn" style="margin-top:11px">▶ 開始模擬</button><button class="secondary" id="resetBtn" style="margin-top:6px">⟲ 重設關卡</button></div>
+   <div class="card"><h3>HOW TO PLAY / 操作</h3><div class="tip">1. 在畫面空白處<strong>按住並拖曳</strong>畫線。<br>2. 畫出的線會成為實體支撐。<br>3. 點擊「開始模擬」，觀察星星移動。<br>4. 成功抵達基地即可過關。<br><br><strong>小提示：</strong>線條越短，墨水消耗越少。可以復原重畫！</div></div>
+  </aside>
+ </main>
+ <div class="bottomhint">DESIGNED FOR TABLETS · LANDSCAPE EXPERIENCE · LAPS GAME STUDIO</div>
+</div>
+<div class="portrait"><div><b>請將平板轉為橫向</b>星光救援採用橫向畫面設計，旋轉裝置即可開始探險。</div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d');
+const params=new URLSearchParams(location.search);
+const PROFILE_KEY='starfleet_hub_profile_v1',GAS_KEY='starfleet_hub_gas_url_v1',DEMO_KEY='starfleet_hub_demo_mode_v1',HISTORY_KEY='starfleet_hub_history_v1';
+let saved={};try{saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}')||{}}catch(e){}
+const student={id:(params.get('studentId')||saved.id||'GUEST').trim(),name:(params.get('studentName')||saved.name||'挑戰者').trim(),seat:saved.seat||''};
+const gasUrl=(params.get('gasUrl')||localStorage.getItem(GAS_KEY)||'').trim();
+const demoMode=localStorage.getItem(DEMO_KEY)==='true';
+function backHub(){try{if(parent&&parent!==window){parent.postMessage({type:'ARCADE_CLOSE_MODAL'},'*');return}}catch(e){}location.href=params.get('returnUrl')||'./index.html'}
+$('backBtn').onclick=backHub;
+const W=1000,H=600;
+let scale=1,ox=0,oy=0,dpr=1,levelIndex=0,score=0,submitted=false,tool='draw',drawing=false,sim=false,won=false,failed=false,lines=[],currentLine=null,ball=null,particles=[],elapsed=0,ink=100,toastTimer;
+const levels=[
+ {name:'第一道曙光',start:[110,115],goal:[875,485],mission:'畫一條斜坡，讓星星順著重力滑向基地。',walls:[],hazards:[],ink:100},
+ {name:'跨越裂谷',start:[105,145],goal:[885,465],mission:'星星需要跨過中央裂谷。畫出一座穩固的橋！',walls:[[420,350,470,600],[560,350,610,600]],hazards:[],ink:100},
+ {name:'避開尖刺',start:[110,115],goal:[890,480],mission:'尖刺會讓星星失敗。畫出安全的高架路線。',walls:[],hazards:[[440,485,540,540],[570,485,670,540]],ink:95},
+ {name:'彈跳時刻',start:[100,460],goal:[890,125],mission:'基地在高處！利用斜坡與反彈，讓星星向上前進。',walls:[[500,260,560,600]],hazards:[],ink:90},
+ {name:'移動障礙',start:[100,140],goal:[890,460],mission:'小心巡邏能量球，設計一條不會碰撞的路徑。',walls:[],hazards:[[480,285,520,325]],ink:90,moving:true},
+ {name:'雙重陷阱',start:[100,120],goal:[900,480],mission:'連續避開兩組尖刺，注意線條角度與落點。',walls:[],hazards:[[340,470,440,535],[620,470,720,535]],ink:85},
+ {name:'光之迷宮',start:[105,490],goal:[890,115],mission:'穿越牆面缺口，讓星星抵達高處基地。',walls:[[300,240,350,600],[620,0,670,370]],hazards:[],ink:85},
+ {name:'最後的救援',start:[95,500],goal:[900,105],mission:'終極挑戰！善用所有技巧，完成最後救援。',walls:[[260,330,310,600],[500,0,550,310],[730,300,780,600]],hazards:[[410,510,480,555],[620,340,690,385]],ink:80}
+];
+let movingHazard={x:500,y:305,r:24,dir:1};
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*dpr));canvas.height=Math.max(1,Math.floor(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(r.width/W,r.height/H);ox=(r.width-W*scale)/2;oy=(r.height-H*scale)/2;draw()}
+function pos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale}}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function level(){return levels[levelIndex]}
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.style.opacity=0,1500)}
+function updateHud(){$('score').textContent=String(score).padStart(4,'0');$('level').textContent=String(levelIndex+1).padStart(2,'0')+' / 08';$('ink').textContent=Math.round(ink)+'%';$('mission').textContent=level().mission;$('dots').innerHTML=levels.map((_,i)=>`<i class="${i<=levelIndex?'done':''}"></i>`).join('')}
+function reset(){sim=false;won=false;failed=false;submitted=false;drawing=false;lines=[];currentLine=null;particles=[];elapsed=0;ink=level().ink;ball={x:level().start[0],y:level().start[1],vx:0,vy:0,r:17};movingHazard={x:500,y:305,r:24,dir:1};$('launchBtn').textContent='▶ 開始模擬';$('resultOverlay').classList.add('hidden');updateHud();draw()}
+function start(){ $('startOverlay').classList.add('hidden');reset();toast('畫出你的救援路線！')}
+function setTool(t){tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('active',b.dataset.tool===t));canvas.style.cursor=t==='erase'?'cell':'crosshair'}
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{if(sim)return;setTool(b.dataset.tool)});
+$('undoBtn').onclick=()=>{if(!sim&&lines.length){lines.pop();ink=Math.min(level().ink,ink+10);updateHud();draw()}};
+$('clearBtn').onclick=()=>{if(!sim){lines=[];ink=level().ink;updateHud();draw()}};
+$('resetBtn').onclick=reset;$('retryBtn').onclick=reset;
+$('launchBtn').onclick=()=>{if(sim)return;sim=true;won=false;failed=false;ball.vx=0;ball.vy=0;elapsed=0;$('launchBtn').textContent='⏸ 模擬中';toast('星星出發！')};
+function pointerDown(e){if(sim||$('startOverlay').classList.contains('hidden')===false||!$('resultOverlay').classList.contains('hidden'))return;const p=pos(e);if(p.x<0||p.y<0||p.x>W||p.y>H)return;drawing=true;try{canvas.setPointerCapture(e.pointerId)}catch(_){}if(tool==='draw'){currentLine=[p];lines.push(currentLine)}else eraseAt(p);draw()}
+function pointerMove(e){if(!drawing||sim)return;const p=pos(e);if(tool==='draw'){const last=currentLine[currentLine.length-1];const dist=Math.hypot(p.x-last.x,p.y-last.y);if(dist>7){const cost=dist*.035;if(ink>=cost){currentLine.push(p);ink-=cost;updateHud()}}}else eraseAt(p);draw()}
+function pointerUp(){drawing=false;currentLine=null}
+function eraseAt(p){for(let i=lines.length-1;i>=0;i--){const l=lines[i];if(l.some((q,j)=>j&&pointSeg(p,q,l[j-1])<22)){lines.splice(i,1);ink=Math.min(level().ink,ink+12);break}}}
+canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
+function pointSeg(p,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);return Math.hypot(p.x-(a.x+t*dx),p.y-(a.y+t*dy))}
+function lineCollision(x,y,r){for(const l of lines){for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i];const d=pointSeg({x,y},a,b);if(d<r+3){const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;let nx=-dy/len,ny=dx/len;if((ball.vx*nx+ball.vy*ny)>0){nx=-nx;ny=-ny}const dot=ball.vx*nx+ball.vy*ny;ball.vx-=1.55*dot*nx;ball.vy-=1.55*dot*ny;ball.x+=nx*(r+4-d);ball.y+=ny*(r+4-d);return true}}}return false}
+function circleRect(x,y,r,rect){const cx=clamp(x,rect[0],rect[2]),cy=clamp(y,rect[1],rect[3]);return Math.hypot(x-cx,y-cy)<r}
+function burst(x,y,color){for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,s=50+Math.random()*180;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.6,max:.9,color,size:2+Math.random()*4})}}
+function finish(success){if(won||failed)return;sim=false;won=success;failed=!success;const bonus=success?Math.max(0,Math.round(500-elapsed*12)+Math.round(ink*3)):0;const earned=success?Math.max(100,500+bonus):Math.max(0,Math.round(ink*2));score+=earned;const stars=success?(ink>65&&elapsed<18?3:ink>35?2:1):0;$('resultEyebrow').textContent=success?'MISSION COMPLETE':'TRY AGAIN';$('resultTitle').textContent=success?'救援成功！':'再試一次！';$('resultText').textContent=success?`星星安全抵達光之基地！本關耗時 ${elapsed.toFixed(1)} 秒。`:'星星碰上危險或掉出畫面了。調整線條，再試一次吧！';$('resultScore').textContent=`本關 +${earned} 分`;$('resultStars').textContent=success?'★'.repeat(stars)+'☆'.repeat(3-stars):'—';$('nextBtn').textContent=success?(levelIndex===levels.length-1?'完成冒險':'下一關　→'):'重新挑戰';$('nextBtn').onclick=()=>{if(!success){reset();return}if(levelIndex<levels.length-1){levelIndex++;reset()}else{submitScore();$('resultTitle').textContent='冒險全通關！';$('resultText').textContent=`恭喜完成全部八道關卡！總分 ${score}。`; $('nextBtn').textContent='返回首頁';$('nextBtn').onclick=backHub}};$('resultOverlay').classList.remove('hidden');$('launchBtn').textContent='▶ 開始模擬';if(!success||(success&&levelIndex===levels.length-1))submitScore()}
+function submitScore(){if(submitted)return;submitted=true;const record={timestamp:new Date().toISOString(),studentId:student.id,studentName:student.name,gameId:'draw-to-rescue',gameName:'星光救援',score:Number(score||0),wave:levelIndex+1,durationSec:Math.max(1,Math.round(elapsed)),status:demoMode||!gasUrl?'本機紀錄':'已送出至 GAS'};try{const arr=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');arr.unshift(record);localStorage.setItem(HISTORY_KEY,JSON.stringify(arr.slice(0,100)))}catch(e){}try{if(parent&&parent!==window)parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},'*')}catch(e){}if(!demoMode&&gasUrl){fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(record)}).catch(()=>{})}}
+function update(dt){if(!sim)return;elapsed+=dt;const b=ball;b.vy+=620*dt;b.vy=clamp(b.vy,-650,700);b.vx*=Math.pow(.995,dt*60);b.x+=b.vx*dt;b.y+=b.vy*dt;
+ // arena boundaries
+ if(b.x<b.r){b.x=b.r;b.vx=Math.abs(b.vx)*.45}if(b.x>W-b.r){b.x=W-b.r;b.vx=-Math.abs(b.vx)*.45}
+ if(b.y<20){b.y=20;b.vy=Math.abs(b.vy)*.4}
+ // obstacle collision
+ for(const w of level().walls){if(circleRect(b.x,b.y,b.r,w)){const cx=clamp(b.x,w[0],w[2]),cy=clamp(b.y,w[1],w[3]),dx=b.x-cx,dy=b.y-cy,len=Math.hypot(dx,dy)||1;b.x=cx+dx/len*(b.r+2);b.y=cy+dy/len*(b.r+2);if(Math.abs(dx)>Math.abs(dy))b.vx=-b.vx*.55;else b.vy=-b.vy*.45}}
+ lineCollision(b.x,b.y,b.r);
+ if(level().moving){movingHazard.x+=movingHazard.dir*90*dt;if(movingHazard.x>650||movingHazard.x<390)movingHazard.dir*=-1}
+ for(const h of level().hazards){if(circleRect(b.x,b.y,b.r,h)){burst(b.x,b.y,'#ff5f86');finish(false);return}}
+ if(level().moving&&Math.hypot(b.x-movingHazard.x,b.y-movingHazard.y)<b.r+movingHazard.r){burst(b.x,b.y,'#ff5f86');finish(false);return}
+ const g=level().goal;if(Math.hypot(b.x-g[0],b.y-g[1])<43){burst(g[0],g[1],'#ffe08a');finish(true);return}
+ if(b.y>H+50||elapsed>45){finish(false);return}
+}
+function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r)}
+function draw(){
+ const rect=canvas.getBoundingClientRect(),cw=rect.width,ch=rect.height;ctx.clearRect(0,0,cw,ch);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
+ const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#10233b');bg.addColorStop(.55,'#0a192b');bg.addColorStop(1,'#07111f');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // stars and grid
+ for(let i=0;i<85;i++){const x=(i*173)%W,y=(i*97)%H;ctx.fillStyle=`rgba(170,205,255,${.12+(i%4)*.05})`;ctx.beginPath();ctx.arc(x,y,(i%3)+.6,0,Math.PI*2);ctx.fill()}
+ ctx.strokeStyle='#9cc5ed0d';ctx.lineWidth=1;for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=50){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // ambient glow
+ const glow=ctx.createRadialGradient(500,280,40,500,280,520);glow.addColorStop(0,'#31577b22');glow.addColorStop(1,'#07111f00');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ // walls
+ for(const w of level().walls){ctx.shadowColor='#5ad9d0';ctx.shadowBlur=15;const gr=ctx.createLinearGradient(w[0],w[1],w[2],w[3]);gr.addColorStop(0,'#294b68');gr.addColorStop(1,'#172c45');ctx.fillStyle=gr;rounded(w[0],w[1],w[2]-w[0],w[3]-w[1],12);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#6bded455';ctx.lineWidth=2;ctx.stroke()}
+ // hazards
+ for(const h of level().hazards){ctx.save();ctx.shadowColor='#ff557c';ctx.shadowBlur=22;ctx.fillStyle='#a72d54';rounded(h[0],h[1],h[2]-h[0],h[3]-h[1],10);ctx.fill();ctx.strokeStyle='#ff8da8';ctx.stroke();ctx.fillStyle='#ffd5df';for(let x=h[0]+10;x<h[2]-5;x+=20){ctx.beginPath();ctx.moveTo(x,h[1]);ctx.lineTo(x+9,h[1]-17);ctx.lineTo(x+18,h[1]);ctx.fill()}ctx.restore()}
+ if(level().moving){ctx.save();ctx.shadowColor='#ff6e95';ctx.shadowBlur=24;ctx.fillStyle='#fa628d';ctx.beginPath();ctx.arc(movingHazard.x,movingHazard.y,movingHazard.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffd1dd';ctx.lineWidth=3;ctx.stroke();ctx.restore()}
+ // goal portal
+ const g=level().goal;ctx.save();ctx.translate(g[0],g[1]);ctx.shadowColor='#ffd36e';ctx.shadowBlur=28;ctx.strokeStyle='#ffe5a4';ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,33+Math.sin(performance.now()/280)*3,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#63e7df';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe8a9';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✦',0,1);ctx.restore();
+ // start pad
+ const s=level().start;ctx.fillStyle='#63e7df22';ctx.beginPath();ctx.arc(s[0],s[1],36,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#63e7df88';ctx.lineWidth=2;ctx.stroke();
+ // user drawn lines
+ for(const l of lines){if(l.length<2)continue;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#62e6e0';ctx.shadowBlur=13;ctx.strokeStyle='#62e6e0';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(l[0].x,l[0].y);for(let i=1;i<l.length;i++)ctx.lineTo(l[i].x,l[i].y);ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#d8fffa';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+ // ball
+ if(ball){ctx.save();ctx.translate(ball.x,ball.y);ctx.shadowColor='#ffe28a';ctx.shadowBlur=25;const gr=ctx.createRadialGradient(-6,-7,2,0,0,ball.r+4);gr.addColorStop(0,'#fffde8');gr.addColorStop(.35,'#ffe68d');gr.addColorStop(1,'#f29d42');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,ball.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff4c7';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='#fff';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(-6,-7,4,0,Math.PI*2);ctx.fill();ctx.restore()}
+ // particles
+ for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+ // labels
+ ctx.fillStyle='#a9c0dc';ctx.font='700 14px Inter, sans-serif';ctx.textAlign='left';ctx.fillText('START',s[0]-25,s[1]-48);ctx.textAlign='center';ctx.fillText('LIGHT BASE',g[0],g[1]+62);
+ ctx.restore();
+}
+let last=0;function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;if(sim)update(dt);for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=160*dt;p.life-=dt;if(p.life<=0)particles.splice(i,1)}draw();requestAnimationFrame(loop)}
+$('startBtn').onclick=start;
+window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,180));
+$('nextBtn').onclick=()=>{};
+resize();reset();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
