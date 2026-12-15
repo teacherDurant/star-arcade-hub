@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>LAPS｜雲朵島程式冒險｜拼圖計數修正版 v2</title>
+<title>LAPS｜雲朵島程式冒險｜三大關卡版</title>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#163451;font-family:system-ui,"Noto Sans TC",sans-serif;touch-action:none;color:#fff}
@@ -30,7 +30,7 @@ footer{height:24px;flex:0 0 24px;display:flex;justify-content:center;align-items
 <body><div id="app">
 <header><div><div class="brand">LAPS <span>／ 雲朵島程式冒險</span></div><div class="sub">PLATFORM ADVENTURE × CODING QUEST</div></div>
 <div id="hud"><div class="pill">⭐ <b id="score">0</b></div><div class="pill">❤️ <b id="lives">3</b></div><div class="pill">🧩 <b id="keys">0/3</b></div><div class="pill">👤 <b id="student">訪客</b></div></div></header>
-<main id="stage"><div id="game"></div><div id="overlay"><section id="panel"><h1 id="panelTitle">雲朵島程式冒險</h1><p id="panelText">穿越繽紛草原，收集星星、躲避怪獸，回答程式挑戰取得 3 枚知識徽章，打開終點大門！<br><br>電腦：← → 移動、空白鍵跳躍<br>平板：使用畫面下方按鈕</p><button class="action" id="startBtn">開始冒險</button><div class="small">原創卡通平台跳躍 × Scratch 程式邏輯挑戰</div></section></div>
+<main id="stage"><div id="game"></div><div id="overlay"><section id="panel"><h1 id="panelTitle">雲朵島程式冒險</h1><p id="panelText">闖蕩三大世界：雲朵草原、機關森林、天空城堡。每關完成 3 道程式挑戰，收集知識徽章，解鎖下一關！<br><br>電腦：← → 移動、空白鍵跳躍<br>平板：使用畫面下方按鈕</p><button class="action" id="startBtn">開始冒險</button><div class="small">原創卡通平台跳躍 × Scratch 程式邏輯挑戰</div></section></div>
 <div id="touch"><div class="pad"><button class="touchbtn" id="left">◀</button><button class="touchbtn" id="right">▶</button></div><button class="touchbtn" id="jump">⬆</button></div></main>
 <footer>龍安國小｜LAPS HTML5 GAME · Phaser 3</footer></div>
 <script>
@@ -58,9 +58,26 @@ const questions=[
  {title:'程式邏輯｜重複',q:'要讓角色連續跳躍 5 次，最適合使用哪一種積木概念？',a:['如果…那麼','重複 5 次','等待 1 秒'],correct:1,why:'固定次數的重複動作，適合使用重複指定次數的迴圈。'},
  {title:'程式邏輯｜條件判斷',q:'如果角色碰到尖刺，就扣 1 點生命。這段程式使用哪個概念？',a:['變數','廣播','條件判斷'],correct:2,why:'「如果碰到尖刺」是條件，符合條件才執行扣生命的動作。'}
 ];
+const LEVELS=[
+ {name:'第一關｜雲朵草原',subtitle:'程式基礎：循序、重複、條件判斷',sky:[0x70c9f1,0xd8f4e8],platforms:[[430,420,150,25],[650,360,140,25],[870,305,150,25],[1110,405,170,25],[1390,350,160,25],[1630,290,150,25],[1900,410,170,25],[2160,350,150,25],[2440,300,170,25],[2710,410,180,25],[3000,350,160,25],[3260,300,160,25],[3500,400,180,25]],badges:[[650,285],[1630,225],[2440,235]],enemies:[760,1240,1810,2320,2860,3380],coinStep:145},
+ {name:'第二關｜機關森林',subtitle:'程式進階：變數、運算、巢狀條件',sky:[0x4e9b83,0xc7e9b6],platforms:[[390,420,150,25],[610,350,130,25],[830,285,145,25],[1060,390,150,25],[1300,320,140,25],[1530,250,145,25],[1780,390,160,25],[2030,325,145,25],[2280,255,150,25],[2530,390,160,25],[2800,320,145,25],[3060,250,150,25],[3330,390,160,25],[3560,320,150,25]],badges:[[830,235],[2030,275],[3060,200]],enemies:[700,1160,1740,2260,2780,3440],coinStep:130},
+ {name:'第三關｜天空城堡',subtitle:'最終挑戰：邏輯推理、演算法、綜合應用',sky:[0x8276c9,0xf0d8ff],platforms:[[400,420,145,25],[630,350,130,25],[850,280,140,25],[1080,390,145,25],[1320,310,135,25],[1550,235,145,25],[1800,390,150,25],[2050,310,140,25],[2300,230,145,25],[2550,390,150,25],[2810,310,140,25],[3070,230,145,25],[3330,390,150,25],[3570,310,150,25]],badges:[[850,230],[2050,260],[3070,180]],enemies:[720,1190,1740,2240,2780,3440],coinStep:125}
+];
+const LEVEL_QUESTIONS=[questions,[
+ {title:'程式進階｜變數',q:'要記錄角色目前收集了幾顆星星，最適合使用什麼？',a:['變數','背景','造型'],correct:0,why:'變數可以儲存會改變的資料，例如分數、生命值與星星數量。'},
+ {title:'程式進階｜運算',q:'變數「分數」原本是 20，執行「分數增加 5」後會是多少？',a:['15','20','25'],correct:2,why:'增加 5 就是 20 + 5，結果為 25。'},
+ {title:'程式進階｜巢狀條件',q:'如果碰到怪獸，再判斷是否有護盾；有護盾就保護，沒有就扣血。這屬於哪種結構？',a:['單一循序','巢狀條件判斷','固定次數重複'],correct:1,why:'在一個條件內再放入另一個條件判斷，就是巢狀條件。'}
+],[
+ {title:'最終挑戰｜邏輯推理',q:'角色必須先取得鑰匙，才能打開城門。最合理的程式判斷是？',a:['如果有鑰匙，就開門','一直增加分數','每秒跳一次'],correct:0,why:'先檢查是否持有鑰匙，再決定能否開門，是條件判斷。'},
+ {title:'最終挑戰｜演算法',q:'要找出 1 到 10 中最大的數字，最直接的方法是？',a:['只看第一個數字','逐一比較並保留目前最大值','隨機選一個'],correct:1,why:'逐一比較、更新目前最大值，是簡單的最大值搜尋演算法。'},
+ {title:'最終挑戰｜綜合應用',q:'遊戲要同時做到「收集 3 顆寶石」且「生命值大於 0」才能過關，應使用？',a:['兩個條件都成立的判斷','只要其中一個成立','不需要判斷'],correct:0,why:'兩個條件都必須成立，適合使用 AND（且）邏輯。'}
+]];
+
 class Game extends Phaser.Scene{
- constructor(){super('Game');this.score=0;this.lives=3;this.badges=0;this.completedQuestions=[false,false,false];this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};}
+ constructor(){super('Game');this.score=0;this.lives=3;this.badges=0;this.totalBadges=0;this.levelIndex=0;this.completedQuestions=[false,false,false];this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};}
+ init(data={}){this.levelIndex=data.levelIndex||0;this.score=data.score||0;this.lives=data.lives??3;this.totalBadges=data.totalBadges||0;this.badges=0;this.completedQuestions=[false,false,false];this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};this.questions=LEVEL_QUESTIONS[this.levelIndex];this.levelData=LEVELS[this.levelIndex];}
  create(){
+  if(!this.levelData)this.init({});
   this.physics.world.setBounds(0,0,LEVEL,H);
   this.cameras.main.setBounds(0,0,LEVEL,H);
   this.paintSky();
@@ -89,29 +106,26 @@ class Game extends Phaser.Scene{
   this.events.on('update',this.tick,this);
  }
  paintSky(){
-  const g=this.add.graphics();g.fillGradientStyle(0x70c9f1,0x70c9f1,0xd8f4e8,0xd8f4e8,1);g.fillRect(0,0,LEVEL,H);
+  const g=this.add.graphics();const c=this.levelData.sky;g.fillGradientStyle(c[0],c[0],c[1],c[1],1);g.fillRect(0,0,LEVEL,H);
   for(let i=0;i<24;i++){let x=i*190+Phaser.Math.Between(-40,40),y=Phaser.Math.Between(45,180);this.add.image(x,y,'cloud').setAlpha(.75).setScale(Phaser.Math.FloatBetween(.7,1.35));}
   for(let i=0;i<20;i++){let x=i*220;this.add.ellipse(x+80,475,250,100,0x64c88c).setDepth(-2);this.add.ellipse(x+180,490,260,90,0x48b77e).setDepth(-2);}
  }
  addGround(){this.platform(LEVEL/2,520,LEVEL,50,'ground');}
  platform(x,y,w,h,kind='grass'){let o=this.solids.create(x,y,kind);o.setDisplaySize(w,h).refreshBody();return o;}
  makeWorld(){
-  [[430,420,150,25],[650,360,140,25],[870,305,150,25],[1110,405,170,25],[1390,350,160,25],[1630,290,150,25],[1900,410,170,25],[2160,350,150,25],[2440,300,170,25],[2710,410,180,25],[3000,350,160,25],[3260,300,160,25],[3500,400,180,25]].forEach(a=>this.platform(...a));
-  for(let x=260;x<3700;x+=145){let y=Phaser.Math.Between(260,420);this.coins.create(x,y,'coin');}
-  for(let x of [760,1240,1810,2320,2860,3380]){let e=this.enemies.create(x,470,'enemy');e.setBounce(1).setCollideWorldBounds(true).setVelocityX(Phaser.Math.Between(45,75));e.setSize(32,27);}
-  // 三枚知識徽章固定放在明顯且可抵達的平台上方，避免漂浮動畫造成靜態碰撞箱不同步
+  const d=this.levelData;
+  d.platforms.forEach(a=>this.platform(...a));
+  for(let x=260;x<3700;x+=d.coinStep){let y=Phaser.Math.Between(250,420);this.coins.create(x,y,'coin');}
+  d.enemies.forEach(x=>{let e=this.enemies.create(x,470,'enemy');e.setBounce(1).setCollideWorldBounds(true).setVelocityX(Phaser.Math.Between(50,85));e.setSize(32,27);});
   this.badgeItems=this.physics.add.group({allowGravity:false,immovable:true});
-  [[650,285,0],[1630,225,1],[2440,235,2]].forEach(([x,y,qi],i)=>{
-   const b=this.badgeItems.create(x,y,'badge').setDepth(8);
-   b.setData('qi',qi);b.setData('collected',false);
-   b.setCircle(22);b.body.setAllowGravity(false);b.setImmovable(true);
-   this.add.text(x-58,y-54,'程式挑戰 '+(i+1),{fontFamily:'sans-serif',fontSize:'15px',fontStyle:'bold',color:'#ffffff',stroke:'#28546b',strokeThickness:4}).setDepth(9);
-   const halo=this.add.circle(x,y,31,0xffe36e,0.18).setStrokeStyle(3,0xffe36e,0.9).setDepth(7);
-   b.setData('halo',halo);
-   this.tweens.add({targets:halo,scale:1.22,alpha:0.25,duration:700,yoyo:true,repeat:-1});
-   this.tweens.add({targets:b,y:y-9,duration:900,yoyo:true,repeat:-1,ease:'Sine.inOut'});
+  d.badges.forEach(([x,y],qi)=>{
+   const b=this.badgeItems.create(x,y,'badge').setDepth(8);b.setData('qi',qi);b.setData('collected',false);b.setCircle(22);b.body.setAllowGravity(false);b.setImmovable(true);
+   this.add.text(x-58,y-54,'挑戰 '+(qi+1),{fontFamily:'sans-serif',fontSize:'15px',fontStyle:'bold',color:'#ffffff',stroke:'#28546b',strokeThickness:4}).setDepth(9);
+   const halo=this.add.circle(x,y,31,0xffe36e,0.18).setStrokeStyle(3,0xffe36e,0.9).setDepth(7);b.setData('halo',halo);
+   this.tweens.add({targets:halo,scale:1.22,alpha:0.25,duration:700,yoyo:true,repeat:-1});this.tweens.add({targets:b,y:y-9,duration:900,yoyo:true,repeat:-1,ease:'Sine.inOut'});
   });
   this.goal=this.physics.add.staticImage(3770,420,'goal');this.goal.setScale(1.15);this.goal.refreshBody();
+  this.add.text(LEVEL/2,70,d.name+'\n'+d.subtitle,{fontFamily:'sans-serif',fontSize:'24px',fontStyle:'bold',align:'center',color:'#ffffff',stroke:'#28546b',strokeThickness:5}).setOrigin(.5).setDepth(4).setScrollFactor(0);
   this.add.text(3670,330,'終點！',{fontFamily:'sans-serif',fontSize:'25px',fontStyle:'bold',color:'#ffffff',stroke:'#356b75',strokeThickness:5}).setDepth(3);
   this.add.text(80,455,'START',{fontSize:'15px',fontStyle:'bold',color:'#ffffff'}).setDepth(4);
  }
@@ -137,7 +151,7 @@ class Game extends Phaser.Scene{
  hurt(){if(this.inv>0||this.over)return;this.lives--;this.updateHud();this.inv=90;this.player.setVelocity(0,-360);if(this.lives<=0)this.end(false);}
  askQuestion(index,badge){
   if(this.locked||this.over)return;
-  const q=questions[index];
+  const q=this.questions[index];
   if(!q||this.completedQuestions[index])return;
   this.locked=true;this.player.setVelocity(0,0);
   const panel=$('panel');$('panelTitle').textContent='🧠 '+q.title;$('panelText').textContent=q.q;
@@ -170,10 +184,21 @@ class Game extends Phaser.Scene{
   };});
   $('startBtn').style.display='none';panel.style.display='block';$('overlay').style.pointerEvents='auto';
  }
- reachGoal(){if(this.over||this.locked)return;this.badges=this.completedQuestions.filter(Boolean).length;if(this.badges<3){this.locked=true;this.showMessage('大門還沒開！','還需要 '+(3-this.badges)+' 枚程式知識徽章。回去尋找漂浮徽章並回答題目！',()=>{this.locked=false});return}this.end(true)}
+ reachGoal(){
+  if(this.over||this.locked)return;this.badges=this.completedQuestions.filter(Boolean).length;
+  if(this.badges<3){this.locked=true;this.showMessage('大門還沒開！','本關還需要 '+(3-this.badges)+' 枚知識徽章。請完成所有程式挑戰！',()=>{this.locked=false});return;}
+  this.totalBadges+=this.badges;this.badges=0;if(this.levelIndex<LEVELS.length-1){this.stageClear();return;}this.end(true);
+ }
+ stageClear(){
+  if(this.over)return;this.locked=true;const nextLevel=this.levelIndex+1;
+  $('panelTitle').textContent='🎉 '+this.levelData.name+' 完成！';
+  $('panelText').textContent='太棒了！本關三枚知識徽章全數取得。\n目前累積星星分數：'+this.score+'\n已完成關卡：'+(this.levelIndex+1)+'/3\n準備好前往'+LEVELS[nextLevel].name+'了嗎？';
+  $('startBtn').textContent='進入下一關';$('startBtn').style.display='';$('panel').style.display='block';$('overlay').style.pointerEvents='auto';
+  $('startBtn').onclick=()=>{$('panel').style.display='none';$('overlay').style.pointerEvents='none';this.scene.restart({levelIndex:nextLevel,score:this.score,lives:this.lives,totalBadges:this.totalBadges});};
+ }
  showMessage(title,msg,cb){$('panelTitle').textContent=title;$('panelText').textContent=msg;$('startBtn').textContent='知道了';$('startBtn').style.display='';$('panel').style.display='block';$('overlay').style.pointerEvents='auto';$('startBtn').onclick=()=>{$('panel').style.display='none';$('overlay').style.pointerEvents='none';$('startBtn').onclick=null;cb&&cb()}}
- end(win){if(this.over)return;this.over=true;submitScore(this.score+this.badges*100);$('panelTitle').textContent=win?'🏆 闖關成功！':'💫 再接再厲！';$('panelText').textContent=(win?'你成功解開雲朵島大門！':'生命值用完了。')+'\\n星星分數：'+this.score+'\\n程式徽章：'+this.badges+'/3\\n總成績：'+(this.score+this.badges*100);$('startBtn').textContent='返回 LAPS';$('startBtn').style.display='';$('startBtn').onclick=goHome;$('panel').style.display='block';$('overlay').style.pointerEvents='auto'}
- updateHud(){this.badges=this.completedQuestions.filter(Boolean).length;$('score').textContent=this.score+this.badges*100;$('lives').textContent=this.lives;$('keys').textContent=this.badges+'/3'}
+ end(win){if(this.over)return;this.over=true;const earned=this.totalBadges+this.badges;const finalScore=this.score+earned*100;submitScore(finalScore);$('panelTitle').textContent=win?'🏆 三關全數通關！':'💫 再接再厲！';$('panelText').textContent=(win?'你成功征服雲朵草原、機關森林與天空城堡！':'生命值用完了。')+'\n星星分數：'+this.score+'\n累積知識徽章：'+earned+'/9\n總成績：'+finalScore;$('startBtn').textContent='返回 LAPS';$('startBtn').style.display='';$('startBtn').onclick=goHome;$('panel').style.display='block';$('overlay').style.pointerEvents='auto'}
+ updateHud(){this.badges=this.completedQuestions.filter(Boolean).length;$('score').textContent=this.score+this.totalBadges*100+this.badges*100;$('lives').textContent=this.lives;$('keys').textContent=this.badges+'/3'}
  sparkle(x,y){let t=this.add.text(x,y,'✦',{fontSize:'28px',color:'#fff36b'}).setDepth(20);this.tweens.add({targets:t,y:y-45,alpha:0,duration:450,onComplete:()=>t.destroy()})}
 }
 function makeTextures(scene){
