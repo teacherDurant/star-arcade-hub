@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>光軌節奏 Reflex Rail — LAPS遊戲平台</title>
+  <title>六軌節奏 Reflex Rail — LAPS遊戲平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,6 +31,7 @@
       user-select: none;
       -webkit-user-select: none;
       touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .rail-bg {
@@ -59,14 +60,14 @@
 </head>
 <body class="rail-bg flex flex-col h-screen w-screen overflow-hidden">
   <!-- 頂部狀態與返回列 -->
-  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/90 backdrop-blur-xl border-b border-white/10 shadow-lg flex flex-wrap items-center justify-between gap-2 z-20">
     <div class="flex items-center gap-2.5 min-w-0">
       <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0">
         ← 返回 LAPS 首頁
       </button>
       <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">光軌節奏 Reflex Rail</h1>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">六軌節奏 Reflex Rail</h1>
           <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-teal-400/15 text-teal-300 border border-teal-400/30 truncate">
             學員：載入中
           </span>
@@ -95,7 +96,7 @@
     </div>
   </header>
 
-  <!-- 中央三軌道光道畫布區 -->
+  <!-- 中央六軌道光道畫布區 -->
   <main class="relative flex-1 min-h-0 w-full">
     <canvas id="railCanvas"></canvas>
 
@@ -108,17 +109,16 @@
     <div id="startOverlay" class="absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-10">
       <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-slate-700/80 p-6 text-center space-y-4 shadow-2xl">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
-          45 SEC SPRINT · 3 RAILS
+          45 SEC SPRINT · 6 RAILS
         </div>
-        <h2 class="text-2xl sm:text-3xl font-black text-white">光軌節奏衝刺</h2>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">六軌節奏衝刺</h2>
         <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          三條光軌會飛出不同顏色的<span class="text-teal-300 font-bold">節奏方塊</span>與<span class="text-rose-400 font-bold">危險刺障</span>。
-          方塊進入底部光環時擊破得分；刺障請避開或不要誤擊！越後面越快、連擊越高。
+          六條光軌會飛出不同顏色的<span class="text-teal-300 font-bold">節奏方塊</span>與<span class="text-rose-400 font-bold">危險刺障</span>。
+          方塊抵達底部判定線時，按下對應按鍵擊破得分；刺障不要擊打！速度會逐漸提升。
         </p>
         <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 text-xs font-mono text-slate-300 space-y-1">
-          <div>左軌：<span class="text-rose-400 font-bold">A / J</span> 或點擊左光道</div>
-          <div>中軌：<span class="text-teal-300 font-bold">S / K</span> 或點擊中光道</div>
-          <div>右軌：<span class="text-amber-300 font-bold">D / L</span> 或點擊右光道</div>
+          <div class="grid grid-cols-3 gap-2 text-center"><span class="text-rose-300 font-bold">A</span><span class="text-orange-300 font-bold">S</span><span class="text-amber-300 font-bold">D</span><span class="text-cyan-300 font-bold">J</span><span class="text-blue-300 font-bold">K</span><span class="text-violet-300 font-bold">L</span></div>
+          <div class="text-center text-slate-400 pt-1">依序對應第 1～6 軌；鍵盤與畫面按鈕皆可操作</div>
         </div>
         <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
           立即開始挑戰
@@ -165,21 +165,15 @@
     </div>
   </main>
 
-  <!-- 底部三軌觸控/點擊按鍵區 -->
-  <footer class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/90 border-t border-slate-800/90 z-20">
-    <div class="max-w-3xl mx-auto grid grid-cols-3 gap-2.5 sm:gap-4">
-      <button type="button" data-lane="0" class="lane-hit-btn py-3 sm:py-3.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border-2 border-rose-400/50 text-rose-200 font-mono font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5 cursor-pointer">
-        <span>A / J</span>
-        <span class="text-[10px] font-sans font-bold text-rose-300/90">左光軌</span>
-      </button>
-      <button type="button" data-lane="1" class="lane-hit-btn py-3 sm:py-3.5 rounded-2xl bg-teal-400/15 hover:bg-teal-400/25 border-2 border-teal-300/50 text-teal-200 font-mono font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5 cursor-pointer">
-        <span>S / K</span>
-        <span class="text-[10px] font-sans font-bold text-teal-300/90">中光軌</span>
-      </button>
-      <button type="button" data-lane="2" class="lane-hit-btn py-3 sm:py-3.5 rounded-2xl bg-amber-400/15 hover:bg-amber-400/25 border-2 border-amber-300/50 text-amber-200 font-mono font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5 cursor-pointer">
-        <span>D / L</span>
-        <span class="text-[10px] font-sans font-bold text-amber-300/90">右光軌</span>
-      </button>
+  <!-- 底部六軌觸控/點擊按鍵區 -->
+  <footer class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/95 border-t border-white/10 shadow-[0_-12px_40px_rgba(0,0,0,0.35)] z-20">
+    <div class="max-w-5xl mx-auto grid grid-cols-6 gap-1.5 sm:gap-3">
+      <button type="button" data-lane="0" class="lane-hit-btn py-2.5 sm:py-3 rounded-xl bg-rose-500/15 border border-rose-400/50 text-rose-200 font-mono font-extrabold text-lg sm:text-xl flex flex-col items-center justify-center gap-0.5"><span>A</span><span class="text-[9px] font-sans text-rose-300">軌道 1</span></button>
+      <button type="button" data-lane="1" class="lane-hit-btn py-2.5 sm:py-3 rounded-xl bg-orange-500/15 border border-orange-400/50 text-orange-200 font-mono font-extrabold text-lg sm:text-xl flex flex-col items-center justify-center gap-0.5"><span>S</span><span class="text-[9px] font-sans text-orange-300">軌道 2</span></button>
+      <button type="button" data-lane="2" class="lane-hit-btn py-2.5 sm:py-3 rounded-xl bg-amber-400/15 border border-amber-300/50 text-amber-200 font-mono font-extrabold text-lg sm:text-xl flex flex-col items-center justify-center gap-0.5"><span>D</span><span class="text-[9px] font-sans text-amber-300">軌道 3</span></button>
+      <button type="button" data-lane="3" class="lane-hit-btn py-2.5 sm:py-3 rounded-xl bg-teal-400/15 border border-teal-300/50 text-teal-200 font-mono font-extrabold text-lg sm:text-xl flex flex-col items-center justify-center gap-0.5"><span>J</span><span class="text-[9px] font-sans text-teal-300">軌道 4</span></button>
+      <button type="button" data-lane="4" class="lane-hit-btn py-2.5 sm:py-3 rounded-xl bg-blue-400/15 border border-blue-300/50 text-blue-200 font-mono font-extrabold text-lg sm:text-xl flex flex-col items-center justify-center gap-0.5"><span>K</span><span class="text-[9px] font-sans text-blue-300">軌道 5</span></button>
+      <button type="button" data-lane="5" class="lane-hit-btn py-2.5 sm:py-3 rounded-xl bg-violet-400/15 border border-violet-300/50 text-violet-200 font-mono font-extrabold text-lg sm:text-xl flex flex-col items-center justify-center gap-0.5"><span>L</span><span class="text-[9px] font-sans text-violet-300">軌道 6</span></button>
     </div>
   </footer>
 
@@ -271,9 +265,12 @@
       // =====================================================================
       const ROUND_DURATION = 45.0; // 45 秒快節奏衝刺
       const LANE_CONFIG = [
-        { keyLabel: 'A / J', color: '#FB7185', glow: 'rgba(251, 113, 133, 0.35)' },
-        { keyLabel: 'S / K', color: '#2DD4BF', glow: 'rgba(45, 212, 191, 0.35)' },
-        { keyLabel: 'D / L', color: '#FBBF24', glow: 'rgba(251, 191, 36, 0.35)' },
+        { keyLabel: 'A', color: '#FB7185', glow: 'rgba(251, 113, 133, 0.30)' },
+        { keyLabel: 'S', color: '#FB923C', glow: 'rgba(251, 146, 60, 0.30)' },
+        { keyLabel: 'D', color: '#FBBF24', glow: 'rgba(251, 191, 36, 0.30)' },
+        { keyLabel: 'J', color: '#2DD4BF', glow: 'rgba(45, 212, 191, 0.30)' },
+        { keyLabel: 'K', color: '#60A5FA', glow: 'rgba(96, 165, 250, 0.30)' },
+        { keyLabel: 'L', color: '#A78BFA', glow: 'rgba(167, 139, 250, 0.30)' },
       ];
 
       const canvas = document.getElementById('railCanvas');
@@ -292,7 +289,7 @@
         lastTimestamp: 0,
         notes: [], // { lane, y, vy, type: 'gem' | 'spike', hit: false }
         particles: [],
-        laneFlash: [0, 0, 0],
+        laneFlash: [0, 0, 0, 0, 0, 0],
         feedbackTimer: 0,
       };
 
@@ -308,10 +305,10 @@
         const rect = canvas.parentElement.getBoundingClientRect();
         const w = rect.width;
         const h = rect.height;
-        const trackMaxWidth = Math.min(w - 24, 540);
-        const trackWidth = Math.max(210, trackMaxWidth);
+        const trackMaxWidth = Math.min(w - 16, 960);
+        const trackWidth = Math.max(240, trackMaxWidth);
         const leftX = (w - trackWidth) / 2;
-        const laneW = trackWidth / 3;
+        const laneW = trackWidth / 6;
         const hitLineY = h - Math.max(58, Math.min(92, h * 0.16));
         return { w, h, leftX, trackWidth, laneW, hitLineY };
       }
@@ -324,7 +321,7 @@
       }
 
       function spawnWaveNote() {
-        const lane = Math.floor(Math.random() * 3);
+        const lane = Math.floor(Math.random() * 6);
         const spikeChance = Math.min(0.34, 0.14 + (game.speedMult - 1) * 0.12);
         const isSpike = Math.random() < spikeChance;
         const baseSpeed = 290 * game.speedMult;
@@ -427,8 +424,8 @@
         const { w, h, leftX, trackWidth, laneW, hitLineY } = getLayoutMetrics();
         ctx.clearRect(0, 0, w, h);
 
-        // 繪製三條光道背景與分隔線
-        for (let i = 0; i < 3; i++) {
+        // 繪製六條光道背景與分隔線
+        for (let i = 0; i < 6; i++) {
           const x = leftX + laneW * i;
           const flashAlpha = game.laneFlash[i] > 0 ? game.laneFlash[i] * 1.4 : 0;
           ctx.fillStyle = flashAlpha > 0
@@ -436,6 +433,11 @@
             : i % 2 === 0
               ? 'rgba(15, 23, 42, 0.52)'
               : 'rgba(30, 41, 59, 0.36)';
+          ctx.fillRect(x, 0, laneW, h);
+          const laneGlow = ctx.createLinearGradient(x, 0, x, h);
+          laneGlow.addColorStop(0, 'rgba(255,255,255,0.025)');
+          laneGlow.addColorStop(1, LANE_CONFIG[i].glow);
+          ctx.fillStyle = laneGlow;
           ctx.fillRect(x, 0, laneW, h);
 
           ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
@@ -467,8 +469,8 @@
         ctx.lineTo(leftX + trackWidth - 6, hitLineY);
         ctx.stroke();
 
-        // 三軌判定光圈
-        for (let i = 0; i < 3; i++) {
+        // 六軌判定光圈
+        for (let i = 0; i < 6; i++) {
           const cx = leftX + laneW * (i + 0.5);
           ctx.strokeStyle = LANE_CONFIG[i].color;
           ctx.lineWidth = game.laneFlash[i] > 0 ? 3.5 : 2;
@@ -481,17 +483,20 @@
         for (const n of game.notes) {
           if (n.hit) continue;
           const cx = leftX + laneW * (n.lane + 0.5);
-          const size = Math.min(44, laneW * 0.44);
+          const size = Math.max(18, Math.min(38, laneW * 0.48));
 
           if (n.type === 'gem') {
             ctx.save();
             ctx.translate(cx, n.y);
             ctx.fillStyle = LANE_CONFIG[n.lane].color;
             ctx.shadowColor = LANE_CONFIG[n.lane].color;
-            ctx.shadowBlur = 12;
+            ctx.shadowBlur = 18;
+            ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.roundRect(-size / 2, -size / 2, size, size, 9);
+            ctx.roundRect(-size / 2, -size / 2, size, size, 8);
             ctx.fill();
+            ctx.stroke();
             ctx.restore();
           } else {
             // 刺障（菱形/星芒警示）
@@ -544,7 +549,7 @@
           }
         }
 
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 6; i++) {
           if (game.laneFlash[i] > 0) game.laneFlash[i] = Math.max(0, game.laneFlash[i] - dt);
         }
 
@@ -607,7 +612,7 @@
         game.spawnTimer = 0.25;
         game.notes = [];
         game.particles = [];
-        game.laneFlash = [0, 0, 0];
+        game.laneFlash = [0, 0, 0, 0, 0, 0];
         game.lastTimestamp = performance.now();
 
         document.getElementById('startOverlay').classList.add('hidden');
@@ -693,9 +698,12 @@
       window.addEventListener('keydown', (e) => {
         if (e.repeat) return;
         const code = e.code;
-        if (code === 'KeyA' || code === 'KeyJ') triggerLaneAction(0);
-        else if (code === 'KeyS' || code === 'KeyK') triggerLaneAction(1);
-        else if (code === 'KeyD' || code === 'KeyL') triggerLaneAction(2);
+        if (code === 'KeyA') triggerLaneAction(0);
+        else if (code === 'KeyS') triggerLaneAction(1);
+        else if (code === 'KeyD') triggerLaneAction(2);
+        else if (code === 'KeyJ') triggerLaneAction(3);
+        else if (code === 'KeyK') triggerLaneAction(4);
+        else if (code === 'KeyL') triggerLaneAction(5);
         else if (code === 'Space' && !game.running) {
           e.preventDefault();
           startRound();
@@ -716,7 +724,7 @@
         const clickX = e.clientX - rect.left;
         const { leftX, laneW } = getLayoutMetrics();
         const rawLane = Math.floor((clickX - leftX) / laneW);
-        const clampedLane = Math.max(0, Math.min(2, rawLane));
+        const clampedLane = Math.max(0, Math.min(5, rawLane));
         triggerLaneAction(clampedLane);
       });
 
