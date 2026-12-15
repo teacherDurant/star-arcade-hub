@@ -110,7 +110,8 @@
     <h2>3. 預覽與發布雲端題庫</h2>
     <div class="row" style="margin-bottom:12px;">
       <label>題庫名稱：<input id="bankName" type="text" maxlength="80" placeholder="例如：六年級數學分數複習" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;min-width:260px;"></label>
-      <label>教師名稱：<input id="teacherName" type="text" maxlength="60" placeholder="例如：六年級數學老師" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></label>
+      <label>教師帳號：<input id="teacherId" type="text" maxlength="20" placeholder="例如：T001" autocomplete="username" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></label>
+      <label>個人授權碼：<input id="teacherKey" type="password" maxlength="100" placeholder="請輸入管理者提供的個人授權碼" autocomplete="current-password" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></label>
     </div>
     <div class="row">
       <button type="button" class="success" id="saveBtn" disabled>發布題庫並產生代碼</button>
@@ -127,7 +128,7 @@
 
   <script>
     const STORAGE_KEY = 'teacher_imported_questions_v1';
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbyOJT_WxhReMWZtMnyzpoowmJZTpYJhn7UVjeec30wtl_E6NqM8rkdgU018PWdEss8o/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwOi5c5UJR28WF85QWEOm7EzaBa5XQ_-1BVUOvOd1MnusOCJz7ULfnaSYM-BJqr2Rec/exec';
     let parsedQuestions = [];
 
     const defaultSubjectEl = document.getElementById('defaultSubject');
@@ -406,24 +407,28 @@
     saveBtnEl.addEventListener('click', async () => {
       if (parsedQuestions.length === 0) return;
       const bankName = document.getElementById('bankName').value.trim();
-      const teacherName = document.getElementById('teacherName').value.trim() || '教師';
+      const teacherId = document.getElementById('teacherId').value.trim().toUpperCase();
+      const teacherKey = document.getElementById('teacherKey').value;
       if (!bankName) {
         alert('請先輸入題庫名稱。');
         document.getElementById('bankName').focus();
         return;
       }
-      const teacherKey = prompt('請輸入教師發布驗證碼：');
-      if (!teacherKey) return;
+      if (!teacherId || !teacherKey) {
+        alert('請輸入教師帳號及個人授權碼。');
+        (!teacherId ? document.getElementById('teacherId') : document.getElementById('teacherKey')).focus();
+        return;
+      }
 
       const code = makeBankCode();
       const subject = parsedQuestions[0].subject || defaultSubjectEl.value;
       const payload = {
         action: 'publishBank',
+        teacherId,
         teacherKey,
         code,
         name: bankName,
         subject,
-        teacher: teacherName,
         questions: parsedQuestions
       };
 
@@ -448,7 +453,7 @@
             if (result && result.ok && result.bank) { verified = result.bank; break; }
           } catch (e) {}
         }
-        if (!verified) throw new Error('尚未能從雲端確認題庫。請檢查教師驗證碼、GAS 部署版本及試算表權限；請勿直接重複發布。');
+        if (!verified) throw new Error('尚未能從雲端確認題庫。請檢查教師帳號、個人授權碼、GAS 部署版本及試算表權限；請勿直接重複發布。');
 
         // 保留原本本機題庫，方便教師在同一台裝置預覽；學生端將改用代碼讀取雲端題庫。
         const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
