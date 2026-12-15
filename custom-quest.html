@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>教師題庫闖關挑戰 Custom Quest — LAPS遊戲平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #080c18;
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", sans-serif;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- 頂部導覽列 -->
+  <header class="border-b border-slate-800 bg-slate-950/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-500/15 text-teal-300 border border-teal-400/30">
+        第 11 模式 · 闖關挑戰
+      </span>
+      <h1 class="text-base sm:text-lg font-black text-white">教師題庫闖關挑戰</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <a href="./quest-importer.html" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-teal-200 border border-slate-700 transition">
+        前往出題工坊
+      </a>
+      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer">
+        ← 返回首頁
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <!-- 題庫狀態與闖關設定卡 -->
+    <section id="setupCard" class="rounded-3xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 space-y-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-black text-white">準備開始闖關</h2>
+          <p class="text-xs sm:text-sm text-slate-400 mt-1">
+            自動讀取「教師出題匯入工坊」存入的題庫，逐關挑戰並查看解析。
+          </p>
+        </div>
+        <div id="bankSummaryBadge" class="px-3.5 py-1.5 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-bold text-indigo-200">
+          題庫載入中...
+        </div>
+      </div>
+
+      <div id="emptyBankNotice" class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/30 p-4 text-sm text-amber-200 space-y-2">
+        <div class="font-bold">目前尚未偵測到老師匯入的題目</div>
+        <p class="text-xs text-amber-100/80">
+          請先到「出題匯入工坊」複製 AI 指令、貼上 CSV 解析預覽並按「存入遊戲題庫」，再回來開始闖關。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">學科篩選</label>
+          <select id="subjectSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold">
+            <option value="ALL">全部學科</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">每關題數</label>
+          <select id="stageSizeSelect" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-bold">
+            <option value="5">每關 5 題</option>
+            <option value="8">每關 8 題</option>
+            <option value="10">每關 10 題</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">目前學員</label>
+          <div id="studentInfoBox" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-slate-200 font-bold truncate">
+            訪客學員 (GUEST)
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <div id="setupHint" class="text-xs text-slate-400"></div>
+        <button id="startStageBtn" type="button" disabled class="px-6 py-3 rounded-2xl bg-indigo-600 hover:bg-amber-400 disabled:opacity-40 disabled:cursor-not-allowed text-white hover:text-slate-950 font-black text-sm transition cursor-pointer">
+          開始第 1 關 →
+        </button>
+      </div>
+    </section>
+
+    <!-- 闖關進行中畫面 -->
+    <section id="playCard" class="hidden rounded-3xl bg-slate-900/95 border border-slate-800 p-5 sm:p-6 space-y-5 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <span id="stageBadge" class="px-3 py-1 rounded-xl bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-black">
+            第 1 關
+          </span>
+          <span id="progressBadge" class="text-xs font-bold text-slate-400">
+            第 1 / 5 題
+          </span>
+        </div>
+        <div class="flex items-center gap-4 text-xs sm:text-sm font-bold">
+          <span class="text-amber-300">得分：<strong id="scoreText">0</strong></span>
+          <span class="text-teal-300">連擊：<strong id="streakText">0</strong></span>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span id="qSubjectTag" class="px-2 py-0.5 rounded bg-slate-800 text-teal-300 font-bold">math</span>
+          <span id="qTypeTag" class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">single</span>
+        </div>
+        <h3 id="questionPrompt" class="text-lg sm:text-xl font-black text-white leading-relaxed">
+          題目載入中...
+        </h3>
+      </div>
+
+      <div id="optionsBox" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 由 JS 產生選項按鈕 -->
+      </div>
+
+      <div id="feedbackBox" class="hidden rounded-2xl p-4 border text-sm space-y-3">
+        <div id="feedbackTitle" class="font-black"></div>
+        <div id="feedbackExplanation" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></div>
+        <div class="flex justify-end">
+          <button id="nextQuestionBtn" type="button" class="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer">
+            下一題 →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 關卡結算畫面 -->
+    <section id="summaryCard" class="hidden rounded-3xl bg-slate-900/95 border border-slate-800 p-6 text-center space-y-5 shadow-xl">
+      <div class="space-y-1">
+        <div id="summaryStageTitle" class="text-2xl font-black text-amber-300">第 1 關完成！</div>
+        <p id="summarySubText" class="text-sm text-slate-400">本關作答統計</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+        <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5">
+          <div class="text-xs text-slate-400">本關答對</div>
+          <div id="summaryCorrect" class="text-xl font-black text-emerald-300 mt-1">0 / 0</div>
+        </div>
+        <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5">
+          <div class="text-xs text-slate-400">累計得分</div>
+          <div id="summaryScore" class="text-xl font-black text-amber-300 mt-1">0</div>
+        </div>
+        <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3.5">
+          <div class="text-xs text-slate-400">最高連擊</div>
+          <div id="summaryMaxStreak" class="text-xl font-black text-teal-300 mt-1">0</div>
+        </div>
+      </div>
+
+      <div id="submitStatusText" class="text-xs text-slate-400"></div>
+
+      <div class="flex flex-wrap justify-center gap-3 pt-2">
+        <button id="nextStageBtn" type="button" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition cursor-pointer">
+          挑戰下一關 →
+        </button>
+        <button id="restartFromStage1Btn" type="button" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition cursor-pointer">
+          從第 1 關重玩
+        </button>
+        <button id="changeSettingsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-slate-950 hover:bg-slate-900 text-slate-300 border border-slate-700 font-bold text-sm transition cursor-pointer">
+          更改篩選設定
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const IMPORTED_KEY = 'teacher_imported_questions_v1';
+      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+      const GAME_ID = 'custom-quest';
+      const GAME_NAME = '教師題庫闖關挑戰';
+
+      const params = new URLSearchParams(window.location.search);
+      const returnUrl = (params.get('returnUrl') || './index.html').trim();
+      const gasUrl = (params.get('gasUrl') || localStorage.getItem(HUB_GAS_KEY) || '').trim();
+
+      let profile = { id: 'GUEST', name: '訪客學員', seat: '01' };
+      try {
+        const rawProfile = JSON.parse(localStorage.getItem(HUB_PROFILE_KEY) || 'null');
+        if (rawProfile) {
+          profile = {
+            id: String(params.get('studentId') || rawProfile.id || 'GUEST').trim(),
+            name: String(params.get('studentName') || rawProfile.name || '訪客學員').trim(),
+            seat: String(rawProfile.seat || '01').trim()
+          };
+        } else {
+          profile.id = String(params.get('studentId') || 'GUEST').trim();
+          profile.name = String(params.get('studentName') || '訪客學員').trim();
+        }
+      } catch (e) {}
+
+      document.getElementById('studentInfoBox').textContent = `${profile.name} (${profile.id})`;
+
+      let allImported = [];
+      let stagePool = [];
+      let stageNum = 1;
+      let stageSize = 5;
+      let qIndex = 0;
+      let score = 0;
+      let streak = 0;
+      let maxStreak = 0;
+      let stageCorrect = 0;
+      let stageStartTime = 0;
+      let answeredCurrent = false;
+
+      function loadImportedBank() {
+        try {
+          const raw = localStorage.getItem(IMPORTED_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list.filter(item => item && item.question) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = tmp;
+        }
+        return copy;
+      }
+
+      function populateSubjects(list) {
+        const select = document.getElementById('subjectSelect');
+        const subjects = Array.from(new Set(
+          list.map(q => String(q.subject || 'general').trim()).filter(Boolean)
+        ));
+        select.innerHTML = '<option value="ALL">全部學科</option>' +
+          subjects.map(s => `<option value="${s}">${s}</option>`).join('');
+      }
+
+      function getFilteredQuestions() {
+        const chosen = document.getElementById('subjectSelect').value;
+        if (!chosen || chosen === 'ALL') return allImported.slice();
+        return allImported.filter(q => String(q.subject || 'general').trim() === chosen);
+      }
+
+      function refreshSetupUi() {
+        allImported = loadImportedBank();
+        populateSubjects(allImported);
+        const filtered = getFilteredQuestions();
+        const badge = document.getElementById('bankSummaryBadge');
+        const notice = document.getElementById('emptyBankNotice');
+        const startBtn = document.getElementById('startStageBtn');
+        const hint = document.getElementById('setupHint');
+
+        badge.textContent = `已匯入總題數：${allImported.length} 題`;
+
+        if (allImported.length === 0) {
+          notice.classList.remove('hidden');
+          startBtn.disabled = true;
+          hint.textContent = '請先至出題匯入工坊建立題庫。';
+          return;
+        }
+
+        notice.classList.add('hidden');
+        if (filtered.length === 0) {
+          startBtn.disabled = true;
+          hint.textContent = '此學科目前沒有題目，請切換其他學科。';
+        } else {
+          startBtn.disabled = false;
+          hint.textContent = `目前篩選可用 ${filtered.length} 題，每關題目會自動洗牌輪替。`;
+        }
+      }
+
+      function buildStageDeck(sourceList, count) {
+        if (sourceList.length === 0) return [];
+        let deck = [];
+        while (deck.length < count) {
+          deck = deck.concat(shuffle(sourceList));
+        }
+        return deck.slice(0, count);
+      }
+
+      function startStage(targetStageNum, resetScore) {
+        const source = getFilteredQuestions();
+        if (source.length === 0) return;
+
+        stageSize = Number(document.getElementById('stageSizeSelect').value || 5);
+        stageNum = targetStageNum;
+        if (resetScore) {
+          score = 0;
+          streak = 0;
+          maxStreak = 0;
+        }
+        stageCorrect = 0;
+        qIndex = 0;
+        stageStartTime = Date.now();
+        stagePool = buildStageDeck(source, stageSize);
+
+        document.getElementById('setupCard').classList.add('hidden');
+        document.getElementById('summaryCard').classList.add('hidden');
+        document.getElementById('playCard').classList.remove('hidden');
+
+        renderQuestion();
+      }
+
+      function renderQuestion() {
+        answeredCurrent = false;
+        const q = stagePool[qIndex];
+        if (!q) {
+          finishStage();
+          return;
+        }
+
+        document.getElementById('stageBadge').textContent = `第 ${stageNum} 關`;
+        document.getElementById('progressBadge').textContent = `第 ${qIndex + 1} / ${stagePool.length} 題`;
+        document.getElementById('scoreText').textContent = String(score);
+        document.getElementById('streakText').textContent = String(streak);
+        document.getElementById('qSubjectTag').textContent = String(q.subject || 'general');
+        document.getElementById('qTypeTag').textContent = String(q.type || 'single');
+        document.getElementById('questionPrompt').textContent = String(q.question || '');
+
+        const feedbackBox = document.getElementById('feedbackBox');
+        feedbackBox.classList.add('hidden');
+
+        const optionsBox = document.getElementById('optionsBox');
+        const opts = Array.isArray(q.options) && q.options.length > 0 ? q.options : ['O', 'X'];
+        const labels = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+        optionsBox.innerHTML = '';
+        opts.forEach((optText, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left px-4 py-3.5 rounded-2xl bg-slate-950 hover:bg-indigo-950/60 border border-slate-700 hover:border-indigo-400 text-sm font-bold text-slate-100 transition cursor-pointer';
+          btn.textContent = `${labels[idx] || (idx + 1)}. ${optText}`;
+          btn.addEventListener('click', () => handleAnswer(idx, labels[idx], String(optText), q));
+          optionsBox.appendChild(btn);
+        });
+      }
+
+      function isCorrectChoice(q, chosenIndex, chosenLabel, chosenText) {
+        const ansIndex = Number(q.answerIndex);
+        if (!Number.isNaN(ansIndex) && ansIndex >= 0 && chosenIndex === ansIndex) {
+          return true;
+        }
+        const ansLabel = String(q.answerLabel || q.answer || '').trim().toUpperCase();
+        if (ansLabel && (ansLabel === chosenLabel || ansLabel === chosenText.trim().toUpperCase())) {
+          return true;
+        }
+        return false;
+      }
+
+      function handleAnswer(chosenIndex, chosenLabel, chosenText, q) {
+        if (answeredCurrent) return;
+        answeredCurrent = true;
+
+        const allBtns = document.querySelectorAll('#optionsBox button');
+        allBtns.forEach(b => { b.disabled = true; });
+
+        const ok = isCorrectChoice(q, chosenIndex, chosenLabel, chosenText);
+        const feedbackBox = document.getElementById('feedbackBox');
+        const feedbackTitle = document.getElementById('feedbackTitle');
+        const feedbackExplanation = document.getElementById('feedbackExplanation');
+
+        feedbackBox.classList.remove('hidden');
+        if (ok) {
+          streak += 1;
+          if (streak > maxStreak) maxStreak = streak;
+          const gained = 100 + Math.min(streak - 1, 5) * 20;
+          score += gained;
+          stageCorrect += 1;
+
+          allBtns[chosenIndex].className = 'w-full text-left px-4 py-3.5 rounded-2xl bg-emerald-950/70 border-2 border-emerald-400 text-sm font-bold text-emerald-200';
+          feedbackBox.className = 'rounded-2xl p-4 border bg-emerald-950/40 border-emerald-500/40 text-sm space-y-3';
+          feedbackTitle.className = 'font-black text-emerald-300';
+          feedbackTitle.textContent = `答對了！+${gained} 分（目前連擊 ${streak}）`;
+        } else {
+          streak = 0;
+          allBtns[chosenIndex].className = 'w-full text-left px-4 py-3.5 rounded-2xl bg-rose-950/70 border-2 border-rose-400 text-sm font-bold text-rose-200';
+          feedbackBox.className = 'rounded-2xl p-4 border bg-rose-950/40 border-rose-500/40 text-sm space-y-3';
+          feedbackTitle.className = 'font-black text-rose-300';
+          const ansText = q.answerLabel || q.answer || (Array.isArray(q.options) ? q.options[q.answerIndex] : '');
+          feedbackTitle.textContent = ansText ? `答錯了！正確答案：${ansText}` : '答錯了！';
+        }
+
+        feedbackExplanation.textContent = q.explanation
+          ? `解析：${q.explanation}`
+          : '本題未提供額外解析。';
+
+        document.getElementById('scoreText').textContent = String(score);
+        document.getElementById('streakText').textContent = String(streak);
+        document.getElementById('nextQuestionBtn').textContent =
+          qIndex + 1 >= stagePool.length ? '查看本關結算 →' : '下一題 →';
+      }
+
+      async function submitStageRecord(durationSec) {
+        const statusEl = document.getElementById('submitStatusText');
+        const payload = {
+          timestamp: new Date().toISOString(),
+          studentId: profile.id,
+          studentName: profile.name,
+          gameId: GAME_ID,
+          gameName: GAME_NAME,
+          score: score,
+          wave: stageNum,
+          durationSec: durationSec,
+          status: '已同步'
+        };
+
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_SCORE_SUBMIT', payload: payload }, '*');
+          }
+        } catch (e) {}
+
+        if (!gasUrl) {
+          statusEl.textContent = '已完成本關結算（目前未設定 GAS 網址，成績已通知主平台本機紀錄）。';
+          return;
+        }
+
+        statusEl.textContent = '正在同步本關成績至雲端試算表...';
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          statusEl.textContent = '已送出本關成績至 GAS 試算表。';
+        } catch (e) {
+          statusEl.textContent = '雲端同步暫時失敗，成績仍保留於本機紀錄。';
+        }
+      }
+
+      function finishStage() {
+        const durationSec = Math.max(1, Math.round((Date.now() - stageStartTime) / 1000));
+        document.getElementById('playCard').classList.add('hidden');
+        document.getElementById('summaryCard').classList.remove('hidden');
+
+        document.getElementById('summaryStageTitle').textContent = `第 ${stageNum} 關完成！`;
+        document.getElementById('summarySubText').textContent = `本關耗時約 ${durationSec} 秒`;
+        document.getElementById('summaryCorrect').textContent = `${stageCorrect} / ${stagePool.length}`;
+        document.getElementById('summaryScore').textContent = String(score);
+        document.getElementById('summaryMaxStreak').textContent = String(maxStreak);
+        document.getElementById('nextStageBtn').textContent = `挑戰第 ${stageNum + 1} 關 →`;
+
+        submitStageRecord(durationSec);
+      }
+
+      document.getElementById('subjectSelect').addEventListener('change', () => {
+        const filtered = getFilteredQuestions();
+        const startBtn = document.getElementById('startStageBtn');
+        const hint = document.getElementById('setupHint');
+        if (filtered.length === 0) {
+          startBtn.disabled = true;
+          hint.textContent = '此學科目前沒有題目，請切換其他學科。';
+        } else {
+          startBtn.disabled = false;
+          hint.textContent = `目前篩選可用 ${filtered.length} 題，每關題目會自動洗牌輪替。`;
+        }
+      });
+
+      document.getElementById('startStageBtn').addEventListener('click', () => startStage(1, true));
+      document.getElementById('nextQuestionBtn').addEventListener('click', () => {
+        qIndex += 1;
+        if (qIndex >= stagePool.length) {
+          finishStage();
+        } else {
+          renderQuestion();
+        }
+      });
+      document.getElementById('nextStageBtn').addEventListener('click', () => startStage(stageNum + 1, false));
+      document.getElementById('restartFromStage1Btn').addEventListener('click', () => startStage(1, true));
+      document.getElementById('changeSettingsBtn').addEventListener('click', () => {
+        document.getElementById('summaryCard').classList.add('hidden');
+        document.getElementById('setupCard').classList.remove('hidden');
+        refreshSetupUi();
+      });
+
+      document.getElementById('backHubBtn').addEventListener('click', () => {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
+            return;
+          }
+        } catch (e) {}
+        window.location.href = returnUrl;
+      });
+
+      refreshSetupUi();
+    })();
+  </script>
+</body>
+</html>
