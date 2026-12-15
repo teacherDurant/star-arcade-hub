@@ -118,7 +118,7 @@
       <span id="saveStatus" class="status"></span>
     </div>
     <div id="publishedResult" style="display:none;margin-top:14px;padding:16px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;">
-      <strong>題庫發布成功！請將以下代碼提供給學生：</strong>
+      <strong>題庫代碼：</strong><div style="font-size:13px;color:#475569;margin-top:4px;">若顯示「雲端讀取已確認」，可直接提供學生；若顯示「尚未完成雲端回讀確認」，請先用學生端測試，不要重複發布。</div>
       <div id="publishedCode" style="font-size:28px;font-weight:800;letter-spacing:3px;color:#047857;margin:8px 0;"></div>
       <button type="button" id="copyCodeBtn">複製題庫代碼</button>
       <div id="publishedMeta" style="font-size:13px;margin-top:8px;"></div>
@@ -453,17 +453,20 @@
             if (result && result.ok && result.bank) { verified = result.bank; break; }
           } catch (e) {}
         }
-        if (!verified) throw new Error('尚未能從雲端確認題庫。請檢查學校授權碼、GAS 部署版本及試算表權限；請勿直接重複發布。');
-
-        // 保留原本本機題庫，方便教師在同一台裝置預覽；學生端將改用代碼讀取雲端題庫。
+        // no-cors POST 無法讀取 GAS 回應本文；若雲端 JSONP 回讀也失敗，
+        // 仍顯示本次送出的代碼，避免題庫已寫入試算表、老師卻拿不到代碼。
+        // 回讀成功才標示「已確認」；回讀失敗則明確標示「待學生端驗證」，不謊稱成功。
         const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
         localStorage.setItem(STORAGE_KEY, JSON.stringify(existing.concat(parsedQuestions)));
 
-        document.getElementById('publishedCode').textContent = verified.code;
-        document.getElementById('publishedMeta').textContent =
-          `${verified.name}｜${verified.questionCount} 題｜${verified.subject}`;
+        document.getElementById('publishedCode').textContent = code;
+        document.getElementById('publishedMeta').textContent = verified
+          ? `${verified.name}｜${verified.questionCount} 題｜${verified.subject}｜雲端讀取已確認`
+          : `${bankName}｜${parsedQuestions.length} 題｜${subject}｜已送出發布請求，尚未完成雲端回讀確認`;
         document.getElementById('publishedResult').style.display = 'block';
-        saveStatusEl.textContent = '雲端發布成功，題庫已可供學生使用。';
+        saveStatusEl.textContent = verified
+          ? '雲端發布成功，題庫已可供學生使用。'
+          : '題庫發布請求已送出，代碼已顯示。請先用學生端輸入此代碼測試；在確認可讀取前，請勿重複發布。';
       } catch (err) {
         saveStatusEl.textContent = err.message || '發布失敗，請稍後再試。';
       } finally {
