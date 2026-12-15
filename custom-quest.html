@@ -181,7 +181,14 @@
 
       const params = new URLSearchParams(window.location.search);
       const returnUrl = (params.get('returnUrl') || './index.html').trim();
-      const gasUrl = (params.get('gasUrl') || localStorage.getItem(HUB_GAS_KEY) || '').trim();
+
+      // 優先使用 INDEX 傳入的最新 GAS 網址；其次使用本機設定；最後使用平台預設網址。
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwOi5c5UJR28WF85QWEOm7EzaBa5XQ_-1BVUOvOd1MnusOCJz7ULfnaSYM-BJqr2Rec/exec';
+      const gasUrl = String(
+        params.get('gasUrl') ||
+        localStorage.getItem(HUB_GAS_KEY) ||
+        DEFAULT_GAS_URL
+      ).trim().replace(/\\/+$/, '');
 
       let profile = { id: 'GUEST', name: '訪客學員', seat: '01' };
       try {
@@ -217,7 +224,7 @@
           const callbackName = 'lapsGameJsonp_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
           const script = document.createElement('script');
           const query = new URLSearchParams({ ...params, callback: callbackName });
-          const timer = setTimeout(() => cleanup(new Error('雲端查詢逾時，請稍後再試。')), 12000);
+          const timer = setTimeout(() => cleanup(new Error('雲端查詢逾時：GAS 未在 12 秒內回傳資料。')), 15000);
           function cleanup(err, data) {
             clearTimeout(timer);
             try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
@@ -225,8 +232,9 @@
             if (err) reject(err); else resolve(data);
           }
           window[callbackName] = data => cleanup(null, data);
-          script.onerror = () => cleanup(new Error('無法連線至雲端題庫，請確認網路連線。'));
-          script.src = gasUrl + '?' + query.toString();
+          script.onerror = () => cleanup(new Error('雲端讀取請求失敗。請確認 GAS 部署網址及 JSONP 回應；目前使用的網址：' + gasUrl));
+          const separator = gasUrl.indexOf('?') >= 0 ? '&' : '?';
+          script.src = gasUrl + separator + query.toString();
           document.body.appendChild(script);
         });
       }
