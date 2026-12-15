@@ -856,17 +856,41 @@ function doPost(e) {
 
         container.innerHTML = gameCatalog
           .map((game) => {
-            const rows = state.history
-              .filter(
-                (r) =>
-                  r.gameId === game.id ||
-                  r.gameName === game.name ||
-                  String(r.gameName || '').startsWith(game.name.replace(/挑戰$/, ''))
-              )
-              .sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+            const matchedRows = state.history.filter(
+              (r) =>
+                r.gameId === game.id ||
+                r.gameName === game.name ||
+                String(r.gameName || '').startsWith(game.name.replace(/挑戰$/, ''))
+            );
 
-            const topScore = rows.length > 0 ? Number(rows[0].score || 0) : 0;
-            const plays = rows.length;
+            // 每位學員在同一款遊戲僅保留最高分紀錄，避免同一筆成績重複洗版
+            const bestByStudent = new Map();
+            matchedRows.forEach((r, idx) => {
+              const studentKey = String(r.studentId || r.studentName || `row-${idx}`).trim().toLowerCase();
+              const scoreVal = Number(r.score || 0);
+              const tsVal = new Date(r.timestamp || 0).getTime() || 0;
+              const prev = bestByStudent.get(studentKey);
+              if (
+                !prev ||
+                scoreVal > prev.scoreNum ||
+                (scoreVal === prev.scoreNum && tsVal > prev.tsNum)
+              ) {
+                bestByStudent.set(studentKey, {
+                  ...r,
+                  scoreNum: scoreVal,
+                  tsNum: tsVal,
+                });
+              }
+            });
+
+            const rows = Array.from(bestByStudent.values()).sort((a, b) => {
+              if (b.scoreNum !== a.scoreNum) return b.scoreNum - a.scoreNum;
+              if (b.tsNum !== a.tsNum) return b.tsNum - a.tsNum;
+              return String(a.studentName || '').localeCompare(String(b.studentName || ''));
+            });
+
+            const topScore = rows.length > 0 ? rows[0].scoreNum : 0;
+            const plays = matchedRows.length;
             const top3 = rows.slice(0, 3);
             const maxBarVal = Math.max(1, topScore);
 
@@ -876,8 +900,8 @@ function doPost(e) {
                 : `<div class="space-y-2.5">
                     ${top3
                       .map((r, idx) => {
-                        const scoreNum = Number(r.score || 0);
-                        const pct = Math.max(8, Math.min(100, Math.round((scoreNum / maxBarVal) * 100)));
+                        const scoreNum = r.scoreNum;
+                        const pct = scoreNum <= 0 ? 4 : Math.max(10, Math.min(100, Math.round((scoreNum / maxBarVal) * 100)));
                         const barGrad = barColors[idx] || barColors[2];
                         return `
                           <div class="space-y-1">
