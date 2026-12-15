@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>LAPS｜雲朵島程式冒險</title>
+<title>LAPS｜雲朵島程式冒險｜拼圖計數修正版 v2</title>
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#163451;font-family:system-ui,"Noto Sans TC",sans-serif;touch-action:none;color:#fff}
@@ -59,7 +59,7 @@ const questions=[
  {title:'程式邏輯｜條件判斷',q:'如果角色碰到尖刺，就扣 1 點生命。這段程式使用哪個概念？',a:['變數','廣播','條件判斷'],correct:2,why:'「如果碰到尖刺」是條件，符合條件才執行扣生命的動作。'}
 ];
 class Game extends Phaser.Scene{
- constructor(){super('Game');this.score=0;this.lives=3;this.badges=0;this.answeredQuestions=new Set();this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};}
+ constructor(){super('Game');this.score=0;this.lives=3;this.badges=0;this.completedQuestions=[false,false,false];this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};}
  create(){
   this.physics.world.setBounds(0,0,LEVEL,H);
   this.cameras.main.setBounds(0,0,LEVEL,H);
@@ -75,8 +75,8 @@ class Game extends Phaser.Scene{
   this.physics.add.overlap(this.player,this.enemies,this.enemyTouch,null,this);
   this.physics.add.overlap(this.player,this.badgeItems,(p,b)=>{
    if(!b.active||b.getData('asking')||b.getData('solved'))return;
-   const qi=b.getData('qi');
-   if(this.answeredQuestions.has(qi)){b.body.enable=false;b.setVisible(false);return;}
+   const qi=Number(b.getData('qi'));
+   if(this.completedQuestions[qi]){b.body.enable=false;b.setVisible(false);return;}
    b.setData('asking',true);
    b.body.enable=false;
    this.askQuestion(qi,b);
@@ -107,6 +107,7 @@ class Game extends Phaser.Scene{
    b.setCircle(22);b.body.setAllowGravity(false);b.setImmovable(true);
    this.add.text(x-58,y-54,'程式挑戰 '+(i+1),{fontFamily:'sans-serif',fontSize:'15px',fontStyle:'bold',color:'#ffffff',stroke:'#28546b',strokeThickness:4}).setDepth(9);
    const halo=this.add.circle(x,y,31,0xffe36e,0.18).setStrokeStyle(3,0xffe36e,0.9).setDepth(7);
+   b.setData('halo',halo);
    this.tweens.add({targets:halo,scale:1.22,alpha:0.25,duration:700,yoyo:true,repeat:-1});
    this.tweens.add({targets:b,y:y-9,duration:900,yoyo:true,repeat:-1,ease:'Sine.inOut'});
   });
@@ -137,7 +138,7 @@ class Game extends Phaser.Scene{
  askQuestion(index,badge){
   if(this.locked||this.over)return;
   const q=questions[index];
-  if(!q||this.answeredQuestions.has(index))return;
+  if(!q||this.completedQuestions[index])return;
   this.locked=true;this.player.setVelocity(0,0);
   const panel=$('panel');$('panelTitle').textContent='🧠 '+q.title;$('panelText').textContent=q.q;
   $('startBtn').style.display='none';
@@ -147,10 +148,10 @@ class Game extends Phaser.Scene{
    $('panelText').textContent=(correct?'答對了！⭐ +50 分\n':'再想一想！正確答案是：'+q.a[q.correct]+'\n')+q.why;
    if(correct){
     // 每一道題目只計分一次，避免重複碰撞造成徽章數暴增
-    this.answeredQuestions.add(index);
-    this.badges=this.answeredQuestions.size;
+    this.completedQuestions[index]=true;
+    this.badges=this.completedQuestions.filter(Boolean).length;
     this.score+=50;
-    if(badge){badge.setData('solved',true);badge.setData('asking',false);badge.setVisible(false);badge.body.enable=false;}
+    if(badge){badge.setData('solved',true);badge.setData('asking',false);badge.setVisible(false);badge.body.enable=false;const halo=badge.getData('halo');if(halo){this.tweens.killTweensOf(halo);halo.setVisible(false);}}
     this.updateHud();this.sparkle(this.player.x,this.player.y);
    }else{
     this.lives=Math.max(1,this.lives-1);this.updateHud();
@@ -169,10 +170,10 @@ class Game extends Phaser.Scene{
   };});
   $('startBtn').style.display='none';panel.style.display='block';$('overlay').style.pointerEvents='auto';
  }
- reachGoal(){if(this.over||this.locked)return;if(this.badges<3){this.locked=true;this.showMessage('大門還沒開！','還需要 '+(3-this.badges)+' 枚程式知識徽章。回去尋找漂浮徽章並回答題目！',()=>{this.locked=false});return}this.end(true)}
+ reachGoal(){if(this.over||this.locked)return;this.badges=this.completedQuestions.filter(Boolean).length;if(this.badges<3){this.locked=true;this.showMessage('大門還沒開！','還需要 '+(3-this.badges)+' 枚程式知識徽章。回去尋找漂浮徽章並回答題目！',()=>{this.locked=false});return}this.end(true)}
  showMessage(title,msg,cb){$('panelTitle').textContent=title;$('panelText').textContent=msg;$('startBtn').textContent='知道了';$('startBtn').style.display='';$('panel').style.display='block';$('overlay').style.pointerEvents='auto';$('startBtn').onclick=()=>{$('panel').style.display='none';$('overlay').style.pointerEvents='none';$('startBtn').onclick=null;cb&&cb()}}
  end(win){if(this.over)return;this.over=true;submitScore(this.score+this.badges*100);$('panelTitle').textContent=win?'🏆 闖關成功！':'💫 再接再厲！';$('panelText').textContent=(win?'你成功解開雲朵島大門！':'生命值用完了。')+'\\n星星分數：'+this.score+'\\n程式徽章：'+this.badges+'/3\\n總成績：'+(this.score+this.badges*100);$('startBtn').textContent='返回 LAPS';$('startBtn').style.display='';$('startBtn').onclick=goHome;$('panel').style.display='block';$('overlay').style.pointerEvents='auto'}
- updateHud(){this.badges=this.answeredQuestions.size;$('score').textContent=this.score+this.badges*100;$('lives').textContent=this.lives;$('keys').textContent=this.badges+'/3'}
+ updateHud(){this.badges=this.completedQuestions.filter(Boolean).length;$('score').textContent=this.score+this.badges*100;$('lives').textContent=this.lives;$('keys').textContent=this.badges+'/3'}
  sparkle(x,y){let t=this.add.text(x,y,'✦',{fontSize:'28px',color:'#fff36b'}).setDepth(20);this.tweens.add({targets:t,y:y-45,alpha:0,duration:450,onComplete:()=>t.destroy()})}
 }
 function makeTextures(scene){
