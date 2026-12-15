@@ -59,7 +59,7 @@ const questions=[
  {title:'程式邏輯｜條件判斷',q:'如果角色碰到尖刺，就扣 1 點生命。這段程式使用哪個概念？',a:['變數','廣播','條件判斷'],correct:2,why:'「如果碰到尖刺」是條件，符合條件才執行扣生命的動作。'}
 ];
 class Game extends Phaser.Scene{
- constructor(){super('Game');this.score=0;this.lives=3;this.badges=0;this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};}
+ constructor(){super('Game');this.score=0;this.lives=3;this.badges=0;this.answeredQuestions=new Set();this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};}
  create(){
   this.physics.world.setBounds(0,0,LEVEL,H);
   this.cameras.main.setBounds(0,0,LEVEL,H);
@@ -74,9 +74,12 @@ class Game extends Phaser.Scene{
   this.physics.add.overlap(this.player,this.coins,(p,c)=>{c.destroy();this.score+=10;this.updateHud();this.sparkle(p.x,p.y)},null,this);
   this.physics.add.overlap(this.player,this.enemies,this.enemyTouch,null,this);
   this.physics.add.overlap(this.player,this.badgeItems,(p,b)=>{
-   if(!b.active||b.getData('collected'))return;
-   b.setData('collected',true);b.body.enable=false;b.setVisible(false);
-   this.askQuestion(b.getData('qi'));
+   if(!b.active||b.getData('asking')||b.getData('solved'))return;
+   const qi=b.getData('qi');
+   if(this.answeredQuestions.has(qi)){b.body.enable=false;b.setVisible(false);return;}
+   b.setData('asking',true);
+   b.body.enable=false;
+   this.askQuestion(qi,b);
   },null,this);
   this.physics.add.overlap(this.player,this.goal,()=>this.reachGoal(),null,this);
   this.cameras.main.startFollow(this.player,true,.09,.09);this.cameras.main.setDeadzone(250,100);
@@ -131,24 +134,45 @@ class Game extends Phaser.Scene{
   else this.hurt();
  }
  hurt(){if(this.inv>0||this.over)return;this.lives--;this.updateHud();this.inv=90;this.player.setVelocity(0,-360);if(this.lives<=0)this.end(false);}
- askQuestion(index,block){
-  if(this.locked||this.over)return;this.locked=true;this.player.setVelocity(0,0);
-  const q=questions[index];const panel=$('panel');$('panelTitle').textContent='🧠 '+q.title;$('panelText').textContent=q.q;
+ askQuestion(index,badge){
+  if(this.locked||this.over)return;
+  const q=questions[index];
+  if(!q||this.answeredQuestions.has(index))return;
+  this.locked=true;this.player.setVelocity(0,0);
+  const panel=$('panel');$('panelTitle').textContent='🧠 '+q.title;$('panelText').textContent=q.q;
   $('startBtn').style.display='none';
   q.a.forEach((answer,i)=>{const btn=document.createElement('button');btn.className='choice';btn.textContent='ABC'[i]+'．'+answer;panel.insertBefore(btn,$('startBtn'));btn.onclick=()=>{
    [...panel.querySelectorAll('.choice')].forEach(x=>x.remove());
    const correct=i===q.correct;
-   $('panelText').textContent=(correct?'答對了！⭐ +50 分\\n':'再想一想！正確答案是：'+q.a[q.correct]+'\\n')+q.why;
-   if(correct){this.score+=50;this.badges++;this.updateHud();this.sparkle(this.player.x,this.player.y)}
-   else{this.lives=Math.max(1,this.lives-1);this.updateHud()}
-   const next=document.createElement('button');next.className='action';next.textContent='繼續冒險';panel.insertBefore(next,$('startBtn'));next.onclick=()=>{next.remove();$('startBtn').style.display='';$('startBtn').textContent='繼續冒險';$('panel').style.display='none';this.locked=false;if(block){block.body.enable=false;block.setVisible(false);}if(this.lives<=0)this.end(false)};
+   $('panelText').textContent=(correct?'答對了！⭐ +50 分\n':'再想一想！正確答案是：'+q.a[q.correct]+'\n')+q.why;
+   if(correct){
+    // 每一道題目只計分一次，避免重複碰撞造成徽章數暴增
+    this.answeredQuestions.add(index);
+    this.badges=this.answeredQuestions.size;
+    this.score+=50;
+    if(badge){badge.setData('solved',true);badge.setData('asking',false);badge.setVisible(false);badge.body.enable=false;}
+    this.updateHud();this.sparkle(this.player.x,this.player.y);
+   }else{
+    this.lives=Math.max(1,this.lives-1);this.updateHud();
+   }
+   const next=document.createElement('button');next.className='action';next.textContent='繼續冒險';panel.insertBefore(next,$('startBtn'));next.onclick=()=>{
+    next.remove();$('startBtn').style.display='';$('startBtn').textContent='繼續冒險';$('panel').style.display='none';$('overlay').style.pointerEvents='none';
+    this.locked=false;
+    // 答錯不會永久失去拼圖：將徽章移到角色前方並重新啟用，學生可再次挑戰
+    if(badge&&!correct){
+     badge.setData('asking',false);
+     badge.setPosition(Math.min(this.player.x+115,LEVEL-150),Math.max(110,this.player.y-75));
+     badge.setVisible(true);badge.body.enable=true;badge.body.updateFromGameObject();
+    }
+    if(this.lives<=0)this.end(false);
+   };
   };});
   $('startBtn').style.display='none';panel.style.display='block';$('overlay').style.pointerEvents='auto';
  }
  reachGoal(){if(this.over||this.locked)return;if(this.badges<3){this.locked=true;this.showMessage('大門還沒開！','還需要 '+(3-this.badges)+' 枚程式知識徽章。回去尋找漂浮徽章並回答題目！',()=>{this.locked=false});return}this.end(true)}
  showMessage(title,msg,cb){$('panelTitle').textContent=title;$('panelText').textContent=msg;$('startBtn').textContent='知道了';$('startBtn').style.display='';$('panel').style.display='block';$('overlay').style.pointerEvents='auto';$('startBtn').onclick=()=>{$('panel').style.display='none';$('overlay').style.pointerEvents='none';$('startBtn').onclick=null;cb&&cb()}}
  end(win){if(this.over)return;this.over=true;submitScore(this.score+this.badges*100);$('panelTitle').textContent=win?'🏆 闖關成功！':'💫 再接再厲！';$('panelText').textContent=(win?'你成功解開雲朵島大門！':'生命值用完了。')+'\\n星星分數：'+this.score+'\\n程式徽章：'+this.badges+'/3\\n總成績：'+(this.score+this.badges*100);$('startBtn').textContent='返回 LAPS';$('startBtn').style.display='';$('startBtn').onclick=goHome;$('panel').style.display='block';$('overlay').style.pointerEvents='auto'}
- updateHud(){$('score').textContent=this.score+this.badges*100;$('lives').textContent=this.lives;$('keys').textContent=this.badges+'/3'}
+ updateHud(){this.badges=this.answeredQuestions.size;$('score').textContent=this.score+this.badges*100;$('lives').textContent=this.lives;$('keys').textContent=this.badges+'/3'}
  sparkle(x,y){let t=this.add.text(x,y,'✦',{fontSize:'28px',color:'#fff36b'}).setDepth(20);this.tweens.add({targets:t,y:y-45,alpha:0,duration:450,onComplete:()=>t.destroy()})}
 }
 function makeTextures(scene){
