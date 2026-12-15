@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
-  <title>幻影地牢 Lantern Delve — LAPS遊戲平台</title>
+  <title>幻影地牢 Lantern Delve｜擴充版 — LAPS遊戲平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,7 +59,7 @@
       </button>
       <div class="min-w-0">
         <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">幻影地牢 Lantern Delve</h1>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">幻影地牢 Lantern Delve · EXPANDED</h1>
           <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-400/15 text-amber-300 border border-amber-400/30 truncate">
             學員：載入中
           </span>
@@ -130,7 +130,9 @@
         </p>
         <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 text-xs text-slate-300 space-y-1 text-left leading-relaxed">
           <div>• <span class="text-amber-300 font-bold">燈籠視野：</span>層數越高，燈籠光圈會略微收斂且巡邏守衛增多，考驗路線判斷。</div>
-          <div>• <span class="text-rose-400 font-bold">守衛與陷阱：</span>避開巡邏守衛與週期性亮起的地面陷阱，受擊後會有短暫無敵與波紋回饋。</div>
+          <div>• <span class="text-rose-400 font-bold">守衛與陷阱：</span>避開巡邏守衛、會追蹤你的獵影，以及週期性亮起的地面陷阱。</div>
+          <div>• <span class="text-yellow-300 font-bold">寶箱道具：</span>開啟寶箱可隨機獲得護盾、補血、加速、燈籠擴光或額外分數。</div>
+          <div>• <span class="text-purple-300 font-bold">Boss 樓層：</span>每 5 層出現地牢領主，想辦法避開牠並取得鑰匙。</div>
         </div>
         <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
           點亮燈籠進入地牢
@@ -288,8 +290,10 @@
         keyItem: { x: 13.5, y: 9.5, collected: false },
         portal: { x: 7.5, y: 5.5 },
         gems: [], // { x, y, collected, value }
+        chests: [], // { x, y, opened }
+        buffs: { shield: 0, speed: 0, light: 0 },
         traps: [], // { x, y, phase }
-        guards: [], // { x, y, vx, vy, r }
+        guards: [], // patrol / hunter / boss
         ripples: [], // { x, y, radius, maxRadius, color, alpha }
         keys: {},
         touchDir: { x: 0, y: 0 },
@@ -352,6 +356,7 @@
         game.floor = floorNum;
         game.hasKey = false;
         game.ripples = [];
+        game.buffs = { shield: 0, speed: 0, light: 0 };
 
         // 建立外框牆壁與內部柱狀/隔牆
         const grid = Array.from({ length: ROWS }, (_, r) =>
@@ -433,23 +438,37 @@
           phase: idx * 1.1,
         }));
 
+        // 寶箱使用獨立格位，避免與陷阱、守衛重疊
+        const chestStart = gemCount + trapCount + 2;
+        const chestCells = openCells.slice(chestStart, chestStart + 2);
+        game.chests = chestCells.map(cell => ({ x: cell.c + 0.5, y: cell.r + 0.5, opened: false }));
+
         // 放置巡邏守衛（隨層數增加）
-        const guardCount = Math.min(6, 1 + floorNum);
-        const guardCells = openCells.slice(gemCount + trapCount, gemCount + trapCount + guardCount);
-        const guardSpeed = 1.35 + Math.min(1.6, floorNum * 0.22);
-        game.guards = guardCells.map((cell) => {
+        const guardCount = Math.min(5, 1 + Math.floor(floorNum * 0.8));
+        const guardStart = gemCount + trapCount + 4;
+        const guardCells = openCells.slice(guardStart, guardStart + guardCount);
+        const guardSpeed = 1.25 + Math.min(1.5, floorNum * 0.16);
+        game.guards = guardCells.map((cell, index) => {
           const ang = Math.random() * Math.PI * 2;
+          const hunter = floorNum >= 2 && index === 0;
           return {
-            x: cell.c + 0.5,
-            y: cell.r + 0.5,
-            vx: Math.cos(ang) * guardSpeed,
-            vy: Math.sin(ang) * guardSpeed,
-            r: 0.3,
+            x: cell.c + 0.5, y: cell.r + 0.5,
+            vx: Math.cos(ang) * guardSpeed, vy: Math.sin(ang) * guardSpeed,
+            r: hunter ? 0.32 : 0.28, type: hunter ? 'hunter' : 'patrol',
           };
         });
 
+        // 每五層加入地牢 Boss（大型追蹤型敵人）
+        if (floorNum % 5 === 0) {
+          const bossCell = openCells[openCells.length - 1];
+          if (bossCell) game.guards.push({
+            x: bossCell.c + 0.5, y: bossCell.r + 0.5,
+            vx: 0, vy: 0, r: 0.43, type: 'boss',
+          });
+        }
+
         addRipple(game.player.x, game.player.y, '#FBBF24', 72);
-        showFloorBanner(floorNum);
+        showFloorBanner(floorNum % 5 === 0 ? `⚠ BOSS 出現！第 ${floorNum} 層` : floorNum);
         updateHud();
       }
 
@@ -474,6 +493,11 @@
         document.getElementById('hudScore').textContent = game.score.toLocaleString();
         document.getElementById('hudFloor').textContent = `${game.floor}F`;
         document.getElementById('hudKey').textContent = game.hasKey ? '🔑 已取得' : '未取得';
+        const effects = [];
+        if (game.buffs.shield > 0) effects.push('護盾');
+        if (game.buffs.speed > 0) effects.push('加速');
+        if (game.buffs.light > 0) effects.push('強光');
+        document.getElementById('hudKey').title = effects.length ? `效果：${effects.join('、')}` : '目前沒有特殊效果';
         document.getElementById('hudLives').textContent =
           '♥'.repeat(Math.max(0, game.lives)) + '♡'.repeat(Math.max(0, 3 - game.lives));
       }
@@ -583,19 +607,39 @@
           ctx.restore();
         }
 
-        // 6. 巡邏守衛
+        // 6. 寶箱（尚未開啟時發出金色光芒）
+        for (const chest of game.chests) {
+          if (chest.opened) continue;
+          const cx = originX + chest.x * tile;
+          const cy = originY + chest.y * tile;
+          const pulse = 0.75 + 0.25 * Math.sin(nowSec * 4 + chest.x);
+          ctx.save(); ctx.translate(cx, cy);
+          ctx.shadowColor = '#FBBF24'; ctx.shadowBlur = 12 * pulse;
+          ctx.fillStyle = '#92400E'; ctx.strokeStyle = '#FDE68A'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(-tile * .25, -tile * .19, tile * .5, tile * .38, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FBBF24'; ctx.fillRect(-tile * .035, -tile * .19, tile * .07, tile * .38);
+          ctx.restore();
+        }
+
+        // 7. 巡邏守衛、獵影與 Boss
         for (const guard of game.guards) {
           const ex = originX + guard.x * tile;
           const ey = originY + guard.y * tile;
           ctx.save();
           ctx.translate(ex, ey);
-          ctx.fillStyle = '#FB7185';
-          ctx.strokeStyle = '#FFE4E6';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(0, 0, guard.r * tile, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          const isBoss = guard.type === 'boss';
+          const isHunter = guard.type === 'hunter';
+          ctx.shadowColor = isBoss ? '#C084FC' : (isHunter ? '#F43F5E' : '#FB7185');
+          ctx.shadowBlur = isBoss ? 22 : 10;
+          ctx.fillStyle = isBoss ? '#7E22CE' : (isHunter ? '#BE123C' : '#FB7185');
+          ctx.strokeStyle = isBoss ? '#E9D5FF' : '#FFE4E6';
+          ctx.lineWidth = isBoss ? 3 : 2;
+          ctx.beginPath(); ctx.arc(0, 0, guard.r * tile, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#FFF';
+          ctx.font = `900 ${Math.max(10, tile * (isBoss ? .42 : .25))}px sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(isBoss ? '王' : (isHunter ? '!' : '•'), 0, 1);
           ctx.restore();
         }
 
@@ -621,7 +665,7 @@
         lightCtx.fillStyle = 'rgba(4, 6, 12, 0.90)';
         lightCtx.fillRect(0, 0, w, h);
 
-        const baseRadius = Math.max(105, Math.min(w, h) * (0.34 - Math.min(0.11, (game.floor - 1) * 0.022)));
+        const baseRadius = Math.max(105, Math.min(w, h) * (0.34 - Math.min(0.11, (game.floor - 1) * 0.022))) * (game.buffs.light > 0 ? 1.45 : 1);
         const flickerRadius = baseRadius + Math.sin(nowSec * 9) * 4;
 
         lightCtx.save();
@@ -664,6 +708,11 @@
 
       function damagePlayer(reasonGx, reasonGy) {
         if (game.invulnTimer > 0 || game.ended) return;
+        if (game.buffs.shield > 0) {
+          game.buffs.shield = 0; game.invulnTimer = 0.9;
+          addRipple(reasonGx, reasonGy, '#60A5FA', 92);
+          playTone(1040, 0.12, 'sine', 0.09); updateHud(); return;
+        }
         game.lives -= 1;
         game.invulnTimer = 1.25;
         addRipple(reasonGx, reasonGy, '#FB7185', 78);
@@ -696,7 +745,7 @@
 
         if (mx !== 0 || my !== 0) {
           const len = Math.hypot(mx, my);
-          const step = game.player.speed * dt;
+          const step = (game.player.speed * (game.buffs.speed > 0 ? 1.55 : 1)) * dt;
           const nextX = game.player.x + (mx / len) * step;
           const nextY = game.player.y + (my / len) * step;
 
@@ -732,6 +781,28 @@
           }
         }
 
+        // 開啟寶箱並隨機獲得一種道具
+        for (const chest of game.chests) {
+          if (chest.opened || Math.hypot(game.player.x - chest.x, game.player.y - chest.y) >= 0.62) continue;
+          chest.opened = true;
+          const rewards = [
+            { name: '護盾', apply: () => game.buffs.shield = 12, color: '#60A5FA', text: '12 秒內免疫一次傷害' },
+            { name: '生命藥水', apply: () => game.lives = Math.min(5, game.lives + 1), color: '#FB7185', text: '生命 +1' },
+            { name: '疾風靴', apply: () => game.buffs.speed = 12, color: '#34D399', text: '12 秒移動速度提升' },
+            { name: '光之精華', apply: () => game.buffs.light = 15, color: '#FBBF24', text: '15 秒燈籠照明擴大' },
+            { name: '寶藏金幣', apply: () => game.score += 500, color: '#FDE047', text: '額外獲得 500 分' },
+          ];
+          const reward = rewards[Math.floor(Math.random() * rewards.length)];
+          reward.apply(); game.score += 100;
+          addRipple(chest.x, chest.y, reward.color, 100);
+          playTone(980, .16, 'triangle', .1);
+          showFloorBanner(`寶箱：${reward.name}｜${reward.text}`);
+          updateHud();
+        }
+
+        // 特殊效果倒數
+        for (const name of ['shield', 'speed', 'light']) game.buffs[name] = Math.max(0, game.buffs[name] - dt);
+
         // 檢查傳送門過層
         if (game.hasKey) {
           if (Math.hypot(game.player.x - game.portal.x, game.player.y - game.portal.y) < 0.62) {
@@ -757,18 +828,20 @@
 
         // 巡邏守衛移動與碰撞
         for (const guard of game.guards) {
-          const nx = guard.x + guard.vx * dt;
-          if (canMoveCircle(nx, guard.y, guard.r)) {
-            guard.x = nx;
+          if (guard.type === 'hunter' || guard.type === 'boss') {
+            const dx = game.player.x - guard.x;
+            const dy = game.player.y - guard.y;
+            const distance = Math.max(0.001, Math.hypot(dx, dy));
+            const chaseSpeed = guard.type === 'boss' ? 1.05 + Math.min(.55, game.floor * .025) : 1.35 + Math.min(.65, game.floor * .035);
+            const nx = guard.x + (dx / distance) * chaseSpeed * dt;
+            const ny = guard.y + (dy / distance) * chaseSpeed * dt;
+            if (canMoveCircle(nx, guard.y, guard.r)) guard.x = nx;
+            if (canMoveCircle(guard.x, ny, guard.r)) guard.y = ny;
           } else {
-            guard.vx *= -1;
-          }
-
-          const ny = guard.y + guard.vy * dt;
-          if (canMoveCircle(guard.x, ny, guard.r)) {
-            guard.y = ny;
-          } else {
-            guard.vy *= -1;
+            const nx = guard.x + guard.vx * dt;
+            if (canMoveCircle(nx, guard.y, guard.r)) guard.x = nx; else guard.vx *= -1;
+            const ny = guard.y + guard.vy * dt;
+            if (canMoveCircle(guard.x, ny, guard.r)) guard.y = ny; else guard.vy *= -1;
           }
 
           if (Math.hypot(game.player.x - guard.x, game.player.y - guard.y) < game.player.r + guard.r) {
