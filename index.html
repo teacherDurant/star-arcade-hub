@@ -283,6 +283,7 @@
                 <option value="reflex-rail">反應力光軌</option>
                 <option value="core-guard">核心防禦</option>
                 <option value="lantern-delve">幻影地牢</option>
+                <option value="math-quest">星艦數學挑戰</option>
               </select>
             </div>
           </div>
@@ -682,6 +683,14 @@ function jsonResponse_(obj) {
           url: './lantern-delve.html',
           embedMode: 'newtab',
           description: '提著暖光燈籠深入暗影地牢，尋找鑰匙開啟傳送門、閃避守衛與陷阱並收集寶石，結算自動回傳成績。',
+        },
+        {
+          id: 'math-quest',
+          title: '星艦數學挑戰',
+          tag: '1~6年級數學',
+          url: './math-quest.html',
+          embedMode: 'newtab',
+          description: '支援 1～6 年級不同程度題型選擇，大按鈕點擊作答適合平板操作，限時拼連擊與高分。',
         },
       ];
 
@@ -1594,6 +1603,11 @@ function jsonResponse_(obj) {
       renderHistoryAndLeaderboard();
       if (!state.demoMode && state.gasUrl) {
         fetchRecordsFromGas(true);
+        setTimeout(() => {
+          if (!state.demoMode && state.gasUrl) {
+            fetchRecordsFromGas(true);
+          }
+        }, 1200);
       }
       if (!state.profile || !state.profile.name || !state.profile.seat || !state.profile.id) {
         openProfileModal(true);
