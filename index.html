@@ -447,7 +447,7 @@
       }
 
       async function fetchRemoteLogs() {
-        const url = (safeGet(window.localStorage, HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+        const url = DEFAULT_GAS_URL; // 固定使用目前最新版 GAS 部署，避免舊 localStorage 網址覆蓋新版
         state.gasUrl = url;
         if (!url) return [];
         try {
