@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>星艦算式拼組 Math Forge — LAPS遊戲平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #090D16;
+      color: #F8FAFC;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .forge-bg {
+      background-image:
+        radial-gradient(circle at 20% 16%, rgba(45, 212, 191, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(251, 191, 36, 0.12), transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .tile-btn {
+      transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .tile-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="forge-bg min-h-screen flex flex-col">
+  <!-- 頂部狀態與返回列 -->
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
+        ← 返回 LAPS 首頁
+      </button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">星艦算式拼組 Math Forge</h1>
+          <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-teal-400/15 text-teal-300 border border-teal-400/30 truncate">
+            學員：載入中
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時數據 HUD -->
+    <div class="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">得分</div>
+        <div id="hudScore" class="text-base sm:text-lg font-extrabold text-amber-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">年級</div>
+        <div id="hudGrade" class="text-base sm:text-lg font-extrabold text-purple-300">3年級</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">連擊</div>
+        <div id="hudCombo" class="text-base sm:text-lg font-extrabold text-teal-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">剩餘時間</div>
+        <div id="hudTime" class="text-base sm:text-lg font-extrabold text-rose-300">75.0s</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央算式拼組舞台 -->
+  <main class="relative flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl rounded-3xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-2xl space-y-5">
+      <!-- 年級快速切換與題目資訊 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span id="gradeTopicBadge" class="px-2.5 py-1 rounded-lg bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
+            3年級 · 乘除算式拼組
+          </span>
+          <span class="text-xs font-mono text-slate-400">
+            已完成 <span id="hudSolvedCount" class="text-white font-bold">0</span> 題
+          </span>
+        </div>
+
+        <!-- 1～6 年級快速切換列 -->
+        <div id="quickGradeBar" class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-grade="1" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">1年級</button>
+          <button type="button" data-grade="2" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">2年級</button>
+          <button type="button" data-grade="3" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">3年級</button>
+          <button type="button" data-grade="4" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">4年級</button>
+          <button type="button" data-grade="5" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">5年級</button>
+          <button type="button" data-grade="6" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">6年級</button>
+        </div>
+      </div>
+
+      <!-- 目標數值與目前拼組算式槽 -->
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="forgeHintText" class="text-xs sm:text-sm text-amber-300/95 font-medium">
+            點選下方數字牌與運算牌，拼出等於目標數值的算式！
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/40 font-mono text-sm sm:text-base font-black text-amber-300">
+            目標：<span id="targetValueText">24</span>
+          </div>
+        </div>
+
+        <!-- 算式拼組槽 -->
+        <div class="min-h-[66px] rounded-2xl bg-slate-900 border-2 border-dashed border-slate-700 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div id="formulaSlots" class="flex flex-wrap items-center gap-2 font-mono text-lg sm:text-xl font-black text-white">
+            <span class="text-xs font-sans font-normal text-slate-500">請點選下方牌組開始拼算式...</span>
+          </div>
+          <div id="currentEvalBadge" class="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs sm:text-sm text-teal-300">
+            目前值：--
+          </div>
+        </div>
+
+        <!-- 拼組控制按鈕 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="undoTokenBtn" type="button" class="tile-btn px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-bold cursor-pointer">
+              ← 退回一步
+            </button>
+            <button id="clearTokensBtn" type="button" class="tile-btn px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-bold cursor-pointer">
+              清空重拼
+            </button>
+          </div>
+          <button id="submitFormulaBtn" type="button" class="tile-btn px-5 py-2.5 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-teal-400/15 cursor-pointer">
+            確認算式 ✓
+          </button>
+        </div>
+      </div>
+
+      <!-- 下方數字牌與運算子牌組（平板好點擊） -->
+      <div class="space-y-3">
+        <div class="text-xs font-bold text-slate-400">數字牌組（點選放入算式槽）：</div>
+        <div id="numberTilesGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 sm:gap-3">
+          <!-- 由 JS 渲染 -->
+        </div>
+
+        <div class="text-xs font-bold text-slate-400 pt-1">運算子牌組：</div>
+        <div id="operatorTilesGrid" class="grid grid-cols-4 gap-2.5 sm:gap-3">
+          <!-- 由 JS 渲染 -->
+        </div>
+      </div>
+
+      <!-- 即時回饋列 -->
+      <div class="rounded-xl bg-slate-950/75 border border-slate-800/80 px-4 py-2.5 text-xs sm:text-sm text-slate-300 flex flex-wrap items-center justify-between gap-2">
+        <span id="feedbackText">拼出正確算式即得分並累積連擊；送出錯誤算式會重置連擊並扣 2.0 秒。</span>
+        <span id="comboBonusText" class="font-mono text-xs text-amber-300">連擊加成 +0</span>
+      </div>
+    </div>
+
+    <!-- 開始與年級選擇遮罩 -->
+    <div id="startOverlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-slate-700/80 p-6 text-center space-y-4 shadow-2xl">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
+          75 SEC FORMULA FORGE · GRADES 1–6
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">星艦算式拼組</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          不是挑答案，而是<span class="text-amber-300 font-bold">自己拼出算式</span>！自選 <span class="text-teal-300 font-bold">1～6 年級</span> 難度，點選數字牌與運算子牌組合成目標數值，限時 75 秒挑戰高分！
+        </p>
+
+        <!-- 年級選擇網格 -->
+        <div class="space-y-2 text-left">
+          <div class="text-xs font-bold text-slate-300">請選擇挑戰年級：</div>
+          <div id="modalGradeGrid" class="grid grid-cols-3 gap-2">
+            <button type="button" data-select-grade="1" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">1年級 · 20內加減拼組</button>
+            <button type="button" data-select-grade="2" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">2年級 · 雙步加減拼組</button>
+            <button type="button" data-select-grade="3" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">3年級 · 乘除與加減拼組</button>
+            <button type="button" data-select-grade="4" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">4年級 · 多位數乘除拼組</button>
+            <button type="button" data-select-grade="5" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">5年級 · 混合四則拼組</button>
+            <button type="button" data-select-grade="6" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">6年級 · 高階四則拼組</button>
+          </div>
+        </div>
+
+        <button id="startBtn" type="button" class="tile-btn w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
+          開始拼組挑戰
+        </button>
+        <div class="text-[11px] text-slate-400">創作者：龍安資科老師黃詠澂</div>
+      </div>
+    </div>
+
+    <!-- 結算遮罩 -->
+    <div id="endOverlay" class="hidden fixed inset-0 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-teal-400/40 p-6 text-center space-y-4 shadow-2xl">
+        <div class="text-xs font-mono uppercase tracking-widest text-teal-300">FORMULA CHALLENGE COMPLETE</div>
+        <h2 class="text-2xl font-black text-white">本局結算</h2>
+        <div id="endPlayerInfo" class="text-xs text-slate-300 font-mono">學員：--</div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最終得分</div>
+            <div id="endScore" class="text-lg font-mono font-extrabold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">完成題數</div>
+            <div id="endSolved" class="text-lg font-mono font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最高連擊</div>
+            <div id="endMaxCombo" class="text-lg font-mono font-extrabold text-teal-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+          正在同步成績紀錄...
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="replayBtn" type="button" class="tile-btn flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+            再玩一次
+          </button>
+          <button id="endBackHubBtn" type="button" class="tile-btn flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            返回 LAPS 首頁
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 平台參數、學員資料與 GAS 端點
+      // =====================================================================
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+      const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
+      const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      const paramId = (params.get('studentId') || '').trim();
+      const paramName = (params.get('studentName') || '').trim();
+      const paramGas = (params.get('gasUrl') || '').trim();
+      const paramReturnUrl = (params.get('returnUrl') || '').trim();
+
+      function readSavedProfile() {
+        try {
+          const raw = localStorage.getItem(HUB_PROFILE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      const savedProfile = readSavedProfile();
+      const student = {
+        id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
+        name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
+        seat: (savedProfile && savedProfile.seat) || '',
+      };
+
+      const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+      const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
+
+      document.getElementById('playerTagBadge').textContent =
+        student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
+
+      function goBackToHub() {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
+            return;
+          }
+        } catch (err) {
+          console.warn('無法通知外層視窗:', err);
+        }
+        window.location.href = paramReturnUrl || './index.html';
+      }
+
+      document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
+      document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
+
+      // =====================================================================
+      // 2. 輕量音效回饋
+      // =====================================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+
+      function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.07) {
+        if (!AudioCtx) return;
+        try {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {
+          // 忽略音訊限制
+        }
+      }
+
+      // =====================================================================
+      // 3. 1～6 年級算式拼組題目產生與算式評估
+      // =====================================================================
+      const ROUND_SECONDS = 75.0;
+
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function generateForgePuzzle(grade) {
+        const g = Math.min(6, Math.max(1, Number(grade) || 3));
+
+        if (g === 1) {
+          // 1年級：20 以內加減拼組（2數字 + 1運算）
+          const isAdd = Math.random() < 0.6;
+          if (isAdd) {
+            const a = randInt(2, 11);
+            const b = randInt(2, Math.min(9, 19 - a));
+            const target = a + b;
+            const distractors = [randInt(1, 10), randInt(1, 10), randInt(1, 10)];
+            return {
+              topic: '1年級 · 20以內加減拼組',
+              hint: `用兩張數字牌與「＋」或「－」拼出 ${target}`,
+              target,
+              numbers: shuffleArray([a, b, ...distractors]).slice(0, 5),
+              operators: ['+', '-'],
+            };
+          } else {
+            const big = randInt(8, 19);
+            const small = randInt(2, big - 2);
+            const target = big - small;
+            const distractors = [randInt(2, 12), randInt(2, 12), randInt(2, 12)];
+            return {
+              topic: '1年級 · 20以內減法拼組',
+              hint: `用兩張數字牌與「＋」或「－」拼出 ${target}`,
+              target,
+              numbers: shuffleArray([big, small, ...distractors]).slice(0, 5),
+              operators: ['+', '-'],
+            };
+          }
+        }
+
+        if (g === 2) {
+          // 2年級：二位數加減或簡單乘法拼組
+          const useAdd = Math.random() < 0.55;
+          if (useAdd) {
+            const a = randInt(12, 45);
+            const b = randInt(10, 35);
+            const target = a + b;
+            return {
+              topic: '2年級 · 二位數加減拼組',
+              hint: `拼出等於 ${target} 的算式`,
+              target,
+              numbers: shuffleArray([a, b, randInt(10, 40), randInt(5, 30), randInt(8, 35)]),
+              operators: ['+', '-'],
+            };
+          } else {
+            const a = randInt(2, 5);
+            const b = randInt(2, 7);
+            const c = randInt(1, 8);
+            const target = a * b + c;
+            return {
+              topic: '2年級 · 乘加組合拼組',
+              hint: `運用乘與加拼出 ${target}`,
+              target,
+              numbers: shuffleArray([a, b, c, randInt(2, 8), randInt(3, 9)]),
+              operators: ['+', '-', '×'],
+            };
+          }
+        }
+
+        if (g === 3) {
+          // 3年級：九九乘法與加減組合拼組
+          const a = randInt(3, 9);
+          const b = randInt(3, 8);
+          const c = randInt(2, 12);
+          const usePlus = Math.random() < 0.65;
+          const target = usePlus ? a * b + c : Math.max(4, a * b - c);
+          return {
+            topic: '3年級 · 乘除與加減拼組',
+            hint: `拼出等於 ${target} 的算式（先乘除後加減）`,
+            target,
+            numbers: shuffleArray([a, b, c, randInt(2, 9), randInt(4, 15)]),
+            operators: ['+', '-', '×', '÷'],
+          };
+        }
+
+        if (g === 4) {
+          // 4年級：多位數乘除拼組
+          const a = randInt(12, 25);
+          const b = randInt(3, 7);
+          const c = randInt(5, 18);
+          const target = a * b + c;
+          return {
+            topic: '4年級 · 多位數乘除拼組',
+            hint: `利用數字牌與運算牌拼出 ${target}`,
+            target,
+            numbers: shuffleArray([a, b, c, randInt(4, 16), randInt(6, 20), randInt(2, 9)]),
+            operators: ['+', '-', '×', '÷'],
+          };
+        }
+
+        if (g === 5) {
+          // 5年級：四則運算拼組
+          const a = randInt(8, 18);
+          const b = randInt(3, 6);
+          const c = randInt(6, 24);
+          const target = a * b - c > 5 ? a * b - c : a * b + c;
+          return {
+            topic: '5年級 · 混合四則拼組',
+            hint: `靈活運用四則運算拼出 ${target}`,
+            target,
+            numbers: shuffleArray([a, b, c, randInt(5, 18), randInt(4, 14), randInt(3, 10)]),
+            operators: ['+', '-', '×', '÷'],
+          };
+        }
+
+        // 6年級：高階四則拼組
+        const a = randInt(10, 24);
+        const b = randInt(4, 8);
+        const c = randInt(8, 28);
+        const target = a * b + c;
+        return {
+          topic: '6年級 · 高階四則拼組',
+          hint: `挑戰拼出目標數值 ${target}`,
+          target,
+          numbers: shuffleArray([a, b, c, randInt(6, 22), randInt(5, 16), randInt(4, 12)]),
+          operators: ['+', '-', '×', '÷'],
+        };
+      }
+
+      function evaluateTokens(tokens) {
+        if (!Array.isArray(tokens) || tokens.length === 0) return { valid: false, value: null };
+        // 必須以數字開頭且以數字結尾，且數字與運算子交替
+        for (let i = 0; i < tokens.length; i++) {
+          const isNum = typeof tokens[i] === 'number';
+          if (i % 2 === 0 && !isNum) return { valid: false, value: null };
+          if (i % 2 === 1 && isNum) return { valid: false, value: null };
+        }
+        if (typeof tokens[tokens.length - 1] !== 'number') return { valid: false, value: null };
+
+        // 第一階段：處理 × 與 ÷
+        const stage1 = [tokens[0]];
+        for (let i = 1; i < tokens.length; i += 2) {
+          const op = tokens[i];
+          const nextNum = tokens[i + 1];
+          if (op === '×') {
+            const prev = stage1.pop();
+            stage1.push(prev * nextNum);
+          } else if (op === '÷') {
+            if (nextNum === 0) return { valid: false, value: null };
+            const prev = stage1.pop();
+            stage1.push(prev / nextNum);
+          } else {
+            stage1.push(op, nextNum);
+          }
+        }
+
+        // 第二階段：處理 + 與 -
+        let total = stage1[0];
+        for (let i = 1; i < stage1.length; i += 2) {
+          const op = stage1[i];
+          const nextVal = stage1[i + 1];
+          if (op === '+') total += nextVal;
+          else if (op === '-') total -= nextVal;
+        }
+
+        return { valid: true, value: total };
+      }
+
+      // =====================================================================
+      // 4. 遊戲狀態與介面更新
+      // =====================================================================
+      const state = {
+        running: false,
+        ended: false,
+        grade: 3,
+        timeLeft: ROUND_SECONDS,
+        elapsed: 0,
+        score: 0,
+        solved: 0,
+        combo: 0,
+        maxCombo: 0,
+        puzzle: null,
+        usedNumberIndices: [],
+        tokens: [], // 混合 number 與 operator 字串
+        locked: false,
+        lastTick: 0,
+        timerId: null,
+      };
+
+      function syncGradeButtonsUI() {
+        document.querySelectorAll('.quick-grade-btn').forEach((btn) => {
+          const active = Number(btn.dataset.grade) === state.grade;
+          btn.className = active
+            ? 'quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-400 text-slate-950 border-amber-300 transition cursor-pointer'
+            : 'quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500 transition cursor-pointer';
+        });
+
+        document.querySelectorAll('.modal-grade-btn').forEach((btn) => {
+          const active = Number(btn.dataset.selectGrade) === state.grade;
+          btn.className = active
+            ? 'modal-grade-btn py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold bg-amber-400/20 text-amber-200 border-amber-300 transition cursor-pointer'
+            : 'modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold bg-slate-950/90 text-slate-300 border-slate-700 hover:border-slate-500 transition cursor-pointer';
+        });
+
+        document.getElementById('hudGrade').textContent = `${state.grade}年級`;
+      }
+
+      function selectGrade(newGrade) {
+        state.grade = Math.min(6, Math.max(1, Number(newGrade) || 3));
+        syncGradeButtonsUI();
+        loadPuzzleForGrade(state.grade);
+        updateHud();
+      }
+
+      function loadPuzzleForGrade(grade) {
+        state.puzzle = generateForgePuzzle(grade);
+        state.usedNumberIndices = [];
+        state.tokens = [];
+        state.locked = false;
+        renderPuzzle();
+      }
+
+      function renderPuzzle() {
+        const p = state.puzzle;
+        if (!p) return;
+
+        document.getElementById('gradeTopicBadge').textContent = p.topic;
+        document.getElementById('forgeHintText').textContent = p.hint;
+        document.getElementById('targetValueText').textContent = String(p.target);
+
+        const slotsEl = document.getElementById('formulaSlots');
+        if (state.tokens.length === 0) {
+          slotsEl.innerHTML = '<span class="text-xs font-sans font-normal text-slate-500">請點選下方牌組開始拼算式...</span>';
+        } else {
+          slotsEl.innerHTML = state.tokens
+            .map((tok, idx) => {
+              const isNum = typeof tok === 'number';
+              const cls = isNum
+                ? 'px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-300/50 text-amber-200'
+                : 'px-2.5 py-1 rounded-xl bg-teal-400/20 border border-teal-300/50 text-teal-200';
+              return `<span key="${idx}" class="${cls}">${escapeHtml(String(tok))}</span>`;
+            })
+            .join('');
+        }
+
+        const evalRes = evaluateTokens(state.tokens);
+        const evalBadge = document.getElementById('currentEvalBadge');
+        if (!evalRes.valid || Number.isNaN(evalRes.value)) {
+          evalBadge.textContent = '目前值：--';
+          evalBadge.className = 'px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs sm:text-sm text-slate-400';
+        } else {
+          const roundedVal = Math.round(evalRes.value * 100) / 100;
+          const matchesTarget = Math.abs(roundedVal - p.target) < 1e-6;
+          evalBadge.textContent = `目前值：${roundedVal}`;
+          evalBadge.className = matchesTarget
+            ? 'px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/60 font-mono text-xs sm:text-sm font-bold text-emerald-300'
+            : 'px-3 py-1 rounded-xl bg-slate-950 border border-teal-400/35 font-mono text-xs sm:text-sm text-teal-300';
+        }
+
+        const numGrid = document.getElementById('numberTilesGrid');
+        numGrid.innerHTML = p.numbers
+          .map((num, idx) => {
+            const used = state.usedNumberIndices.includes(idx);
+            return `
+              <button type="button" data-num-idx="${idx}" ${used ? 'disabled' : ''} class="tile-btn py-3.5 px-2 rounded-2xl border-2 font-mono font-black text-lg sm:text-xl flex items-center justify-center transition ${
+                used
+                  ? 'bg-slate-950/40 border-slate-800 text-slate-600 cursor-not-allowed'
+                  : 'bg-slate-950/90 hover:bg-slate-800 border-amber-400/45 hover:border-amber-300 text-amber-200 cursor-pointer'
+              }">
+                ${escapeHtml(String(num))}
+              </button>
+            `;
+          })
+          .join('');
+
+        numGrid.querySelectorAll('[data-num-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pushNumberTile(Number(btn.dataset.numIdx));
+          });
+        });
+
+        const opGrid = document.getElementById('operatorTilesGrid');
+        opGrid.innerHTML = p.operators
+          .map((op) => `
+            <button type="button" data-op="${escapeAttr(op)}" class="tile-btn py-3 px-2 rounded-2xl bg-slate-950/90 hover:bg-slate-800 border-2 border-teal-400/45 hover:border-teal-300 text-teal-200 font-mono font-black text-lg sm:text-xl flex items-center justify-center cursor-pointer">
+              ${escapeHtml(op)}
+            </button>
+          `)
+          .join('');
+
+        opGrid.querySelectorAll('[data-op]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pushOperatorTile(btn.dataset.op);
+          });
+        });
+      }
+
+      function pushNumberTile(numIdx) {
+        if (!state.running || state.ended || state.locked || !state.puzzle) return;
+        if (state.usedNumberIndices.includes(numIdx)) return;
+        const lastTok = state.tokens[state.tokens.length - 1];
+        if (typeof lastTok === 'number') {
+          playTone(220, 0.06, 'sine', 0.05);
+          document.getElementById('feedbackText').textContent = '先點選一個運算子（＋、－、×、÷），再放下一張數字牌！';
+          return;
+        }
+        const val = state.puzzle.numbers[numIdx];
+        state.usedNumberIndices.push(numIdx);
+        state.tokens.push(val);
+        playTone(540, 0.06, 'triangle', 0.06);
+        renderPuzzle();
+      }
+
+      function pushOperatorTile(op) {
+        if (!state.running || state.ended || state.locked || !state.puzzle) return;
+        if (state.tokens.length === 0) {
+          playTone(220, 0.06, 'sine', 0.05);
+          document.getElementById('feedbackText').textContent = '請先點選一張數字牌開頭！';
+          return;
+        }
+        const lastTok = state.tokens[state.tokens.length - 1];
+        if (typeof lastTok !== 'number') {
+          // 允許替換最後一個運算子
+          state.tokens[state.tokens.length - 1] = op;
+        } else {
+          state.tokens.push(op);
+        }
+        playTone(620, 0.06, 'triangle', 0.06);
+        renderPuzzle();
+      }
+
+      function undoLastToken() {
+        if (!state.running || state.ended || state.locked || state.tokens.length === 0) return;
+        const popped = state.tokens.pop();
+        if (typeof popped === 'number') {
+          state.usedNumberIndices.pop();
+        }
+        playTone(360, 0.06, 'sine', 0.05);
+        renderPuzzle();
+      }
+
+      function clearTokens() {
+        if (!state.running || state.ended || state.locked) return;
+        state.tokens = [];
+        state.usedNumberIndices = [];
+        playTone(300, 0.06, 'sine', 0.05);
+        renderPuzzle();
+      }
+
+      function handleSubmitFormula() {
+        if (!state.running || state.ended || state.locked || !state.puzzle) return;
+        const evalRes = evaluateTokens(state.tokens);
+        if (!evalRes.valid || Number.isNaN(evalRes.value)) {
+          playTone(180, 0.1, 'sawtooth', 0.07);
+          document.getElementById('feedbackText').innerHTML =
+            '<span class="text-amber-300 font-bold">算式尚未完成！</span> 請確保算式以數字結尾。';
+          return;
+        }
+
+        const isCorrect = Math.abs(evalRes.value - state.puzzle.target) < 1e-6;
+        if (isCorrect) {
+          state.locked = true;
+          state.solved += 1;
+          state.combo += 1;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+          const base = 130 + state.grade * 25;
+          const comboBonus = (state.combo - 1) * 30;
+          const gained = base + comboBonus;
+          state.score += gained;
+
+          playTone(680, 0.1, 'triangle', 0.08);
+          setTimeout(() => playTone(880, 0.12, 'triangle', 0.08), 80);
+
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-emerald-300 font-bold">拼組成功！+${gained} 分</span>（連擊 ${state.combo}）`;
+          updateHud();
+
+          setTimeout(() => {
+            if (!state.running || state.ended) return;
+            loadPuzzleForGrade(state.grade);
+          }, 360);
+        } else {
+          state.combo = 0;
+          state.timeLeft = Math.max(0, state.timeLeft - 2.0);
+          playTone(150, 0.15, 'sawtooth', 0.09);
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-rose-400 font-bold">算式結果為 ${Math.round(evalRes.value * 100) / 100}，未達目標 ${state.puzzle.target}！</span> 連擊重置並扣 2.0 秒`;
+          updateHud();
+          if (state.timeLeft <= 0) {
+            finishRound();
+          }
+        }
+      }
+
+      function updateHud() {
+        const comboBonus = Math.max(0, (state.combo - 1) * 30);
+        document.getElementById('hudScore').textContent = state.score.toLocaleString();
+        document.getElementById('hudGrade').textContent = `${state.grade}年級`;
+        document.getElementById('hudCombo').textContent = String(state.combo);
+        document.getElementById('hudTime').textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+        document.getElementById('hudSolvedCount').textContent = String(state.solved);
+        document.getElementById('comboBonusText').textContent = `連擊加成 +${comboBonus}`;
+      }
+
+      function startRound() {
+        if (state.timerId) clearInterval(state.timerId);
+        state.running = true;
+        state.ended = false;
+        state.timeLeft = ROUND_SECONDS;
+        state.elapsed = 0;
+        state.score = 0;
+        state.solved = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.locked = false;
+        state.lastTick = performance.now();
+
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+        document.getElementById('feedbackText').textContent =
+          '拼出正確算式即得分並累積連擊；送出錯誤算式會重置連擊並扣 2.0 秒。';
+
+        loadPuzzleForGrade(state.grade);
+        updateHud();
+        playTone(540, 0.1, 'triangle', 0.08);
+
+        state.timerId = setInterval(() => {
+          if (!state.running || state.ended) return;
+          const now = performance.now();
+          const dt = Math.min((now - state.lastTick) / 1000, 0.25);
+          state.lastTick = now;
+
+          state.timeLeft -= dt;
+          state.elapsed += dt;
+          updateHud();
+
+          if (state.timeLeft <= 0) {
+            finishRound();
+          }
+        }, 100);
+      }
+
+      async function finishRound() {
+        if (state.ended) return;
+        state.ended = true;
+        state.running = false;
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+
+        const durationSec = Math.max(1, Math.round(state.elapsed));
+        const record = {
+          timestamp: new Date().toISOString(),
+          studentId: student.id,
+          studentName: student.name,
+          gameId: 'math-forge',
+          gameName: `算式拼組(${state.grade}年級)`,
+          score: Number(gameScoreSafe(state.score)),
+          wave: state.grade,
+          durationSec,
+          status: demoMode || !gasUrl ? '本機紀錄' : '已送出至 GAS',
+        };
+
+        document.getElementById('endPlayerInfo').textContent =
+          `學員：${student.name} (${student.id}) · ${state.grade}年級組`;
+        document.getElementById('endScore').textContent = record.score.toLocaleString();
+        document.getElementById('endSolved').textContent = `${state.solved} 題`;
+        document.getElementById('endMaxCombo').textContent = String(state.maxCombo);
+        document.getElementById('syncStatusBox').textContent = '正在儲存成績至平台與 GAS 試算表...';
+        document.getElementById('endOverlay').classList.remove('hidden');
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(HUB_HISTORY_KEY) || '[]');
+          const list = Array.isArray(existing) ? existing : [];
+          list.unshift(record);
+          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn('儲存本機歷史紀錄失敗:', err);
+        }
+
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'ARCADE_SCORE_SUBMIT',
+              payload: record,
+            }, '*');
+          }
+        } catch (err) {
+          console.warn('postMessage 失敗:', err);
+        }
+
+        if (demoMode || !gasUrl) {
+          document.getElementById('syncStatusBox').textContent =
+            '本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+          return;
+        }
+
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(record),
+          });
+          document.getElementById('syncStatusBox').textContent =
+            '成績已送出至 Google Apps Script 試算表（GameLogs），返回首頁即可查看最新榜單！';
+        } catch (err) {
+          console.error('GAS 寫入失敗:', err);
+          document.getElementById('syncStatusBox').textContent =
+            'GAS 連線暫時無回應，成績已保留於本機紀錄。';
+        }
+      }
+
+      function gameScoreSafe(val) {
+        const n = Number(val);
+        return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+      }
+
+      // =====================================================================
+      // 5. 工具與按鈕事件綁定
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      document.querySelectorAll('.quick-grade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectGrade(Number(btn.dataset.grade));
+        });
+      });
+
+      document.querySelectorAll('.modal-grade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectGrade(Number(btn.dataset.selectGrade));
+        });
+      });
+
+      document.getElementById('undoTokenBtn').addEventListener('click', undoLastToken);
+      document.getElementById('clearTokensBtn').addEventListener('click', clearTokens);
+      document.getElementById('submitFormulaBtn').addEventListener('click', handleSubmitFormula);
+      document.getElementById('startBtn').addEventListener('click', startRound);
+      document.getElementById('replayBtn').addEventListener('click', startRound);
+
+      syncGradeButtonsUI();
+      loadPuzzleForGrade(state.grade);
+      updateHud();
+    })();
+  </script>
+</body>
+</html>
