@@ -56,9 +56,9 @@
   <aside class="w-full lg:w-72 shrink-0 bg-slate-950/90 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col justify-between p-4 lg:p-5">
     <div class="space-y-5">
       <div class="flex items-center gap-3">
-        <div id="brandLogoBox" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-teal-400 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0 overflow-hidden">
-          <img id="brandLogoImg" src="./longan-logo.png" alt="LAPS遊戲平台 LOGO" class="hidden w-full h-full object-cover" />
-          <svg id="brandLogoFallbackSvg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-teal-400 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0 overflow-hidden">
+          <img src="./longan-logo.png" alt="龍安國小 Logo" class="w-full h-full object-contain p-1" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+          <svg class="hidden w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
           </svg>
         </div>
@@ -277,7 +277,6 @@
       const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
       const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
       const HUB_TAB_KEY = 'starfleet_hub_active_tab_v1';
-      const HUB_LOGO_KEY = 'starfleet_hub_logo_url_v1';
 
       const GAME_SLOTS = [
         { id: 'voxel-survivor', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
@@ -301,12 +300,12 @@
       }
 
       function esc(str) {
-        return String(str || '')
-          .replace(/&/g, '&')
-          .replace(/</g, '<')
-          .replace(/>/g, '>')
-          .replace(/"/g, '"')
-          .replace(/'/g, ''');
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       const state = {
@@ -324,51 +323,6 @@
         const sname = encodeURIComponent(state.profile.name || '訪客學員');
         const gurl = encodeURIComponent(state.gasUrl || DEFAULT_GAS_URL);
         return baseHref + sep + 'studentId=' + sid + '&studentName=' + sname + '&gasUrl=' + gurl + '&returnUrl=' + encodeURIComponent('./index.html');
-      }
-
-      function initBrandLogo() {
-        const imgEl = document.getElementById('brandLogoImg');
-        const svgEl = document.getElementById('brandLogoFallbackSvg');
-        const logoBox = document.getElementById('brandLogoBox');
-        if (!imgEl || !svgEl) return;
-
-        const customLogo = (safeGet(window.localStorage, HUB_LOGO_KEY) || '').trim();
-        const rawList = [
-          customLogo,
-          './longan-logo.png',
-          './LONGAN-LOGO.png',
-          './assets/longan-logo.png',
-          './logo.png',
-          './logo.jpg',
-          './logo.svg'
-        ].filter(Boolean);
-
-        const stamp = Date.now();
-        const list = rawList.map(function (u) {
-          if (u.indexOf('http') === 0 || u.indexOf('data:') === 0) return u;
-          return u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + stamp;
-        });
-
-        let i = 0;
-        function nextLogo() {
-          if (i >= list.length) {
-            imgEl.classList.add('hidden');
-            svgEl.classList.remove('hidden');
-            return;
-          }
-          const src = list[i++];
-          imgEl.onload = function () {
-            imgEl.classList.remove('hidden');
-            svgEl.classList.add('hidden');
-            if (logoBox) {
-              logoBox.classList.remove('bg-gradient-to-br', 'from-indigo-500', 'via-purple-500', 'to-teal-400');
-              logoBox.classList.add('bg-slate-900', 'border', 'border-slate-700');
-            }
-          };
-          imgEl.onerror = nextLogo;
-          imgEl.src = src;
-        }
-        nextLogo();
       }
 
       function normalizeGameId(record) {
@@ -708,7 +662,6 @@
         const initialTab = savedTab && ['games', 'leaderboard', 'history'].indexOf(savedTab) >= 0 ? savedTab : 'games';
 
         switchTab(initialTab);
-        initBrandLogo();
         loadProfile();
         renderAll();
         syncAllData();
