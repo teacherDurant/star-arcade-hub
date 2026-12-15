@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>LAPS｜雲朵島程式冒險</title>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#163451;font-family:system-ui,"Noto Sans TC",sans-serif;touch-action:none;color:#fff}
+#app{height:100%;display:flex;flex-direction:column;background:linear-gradient(#7bd5f2,#d9f4e8)}
+header{height:54px;flex:0 0 54px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#173957ed;border-bottom:3px solid #ffffff55}
+.brand{font-weight:1000;letter-spacing:.04em}.brand span{color:#ffe477}.sub{font-size:10px;color:#c4e9f5}
+#hud{display:flex;gap:7px}.pill{background:#ffffff20;border:1px solid #ffffff55;border-radius:99px;padding:6px 10px;font-weight:800;font-size:13px;white-space:nowrap}.pill b{color:#ffe477;margin-left:4px}
+#stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:5px}
+#game{width:min(100%,1200px);height:100%;display:flex;align-items:center;justify-content:center}
+canvas{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;box-shadow:0 12px 35px #1a466655;touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;pointer-events:none}
+#panel{pointer-events:auto;width:min(500px,96vw);max-height:94%;overflow:auto;padding:20px;border-radius:24px;text-align:center;background:#173957f5;border:3px solid #ffffff88;box-shadow:0 15px 45px #17405c66}
+#panel h1{font-size:clamp(24px,5vw,38px);margin:0 0 8px;color:#ffe477;text-shadow:0 3px #a65b35}
+#panel p{line-height:1.6;color:#e4f7ff;margin:8px 0 16px}
+.action{border:0;border-radius:99px;padding:11px 24px;font-size:16px;font-weight:1000;color:#28405b;background:linear-gradient(#fff39a,#ffc84d);box-shadow:0 5px #d88b31;cursor:pointer;margin:4px}
+.choice{display:block;width:100%;margin:8px 0;padding:11px 13px;border-radius:13px;border:2px solid #ffffff55;background:#ffffff18;color:#fff;font-weight:800;text-align:left;cursor:pointer;font-size:14px}
+.choice:hover{background:#ffffff30}.choice:disabled{opacity:.75}
+.small{font-size:11px;color:#b8d9e8;margin-top:12px}
+#touch{position:absolute;bottom:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+.pad{display:flex;gap:10px}.touchbtn{pointer-events:auto;width:60px;height:60px;border-radius:20px;border:2px solid #ffffffa8;background:#173957aa;color:white;font-size:26px;font-weight:900;box-shadow:0 5px #0d2946aa;user-select:none;-webkit-user-select:none;touch-action:none}
+.touchbtn:active{transform:translateY(3px);box-shadow:0 2px #0d2946aa}
+footer{height:24px;flex:0 0 24px;display:flex;justify-content:center;align-items:center;color:#28516b;font-size:10px;font-weight:800}
+@media(max-width:620px){header{height:48px;flex-basis:48px;padding:0 7px}.sub{display:none}.pill{font-size:11px;padding:5px 7px}#hud{gap:3px}.touchbtn{width:55px;height:55px}#stage{padding:2px}footer{height:20px;flex-basis:20px}}
+</style></head>
+<body><div id="app">
+<header><div><div class="brand">LAPS <span>／ 雲朵島程式冒險</span></div><div class="sub">PLATFORM ADVENTURE × CODING QUEST</div></div>
+<div id="hud"><div class="pill">⭐ <b id="score">0</b></div><div class="pill">❤️ <b id="lives">3</b></div><div class="pill">🧩 <b id="keys">0/3</b></div><div class="pill">👤 <b id="student">訪客</b></div></div></header>
+<main id="stage"><div id="game"></div><div id="overlay"><section id="panel"><h1 id="panelTitle">雲朵島程式冒險</h1><p id="panelText">穿越繽紛草原，收集星星、躲避怪獸，回答程式挑戰取得 3 枚知識徽章，打開終點大門！<br><br>電腦：← → 移動、空白鍵跳躍<br>平板：使用畫面下方按鈕</p><button class="action" id="startBtn">開始冒險</button><div class="small">原創卡通平台跳躍 × Scratch 程式邏輯挑戰</div></section></div>
+<div id="touch"><div class="pad"><button class="touchbtn" id="left">◀</button><button class="touchbtn" id="right">▶</button></div><button class="touchbtn" id="jump">⬆</button></div></main>
+<footer>龍安國小｜LAPS HTML5 GAME · Phaser 3</footer></div>
+<script>
+(()=>{'use strict';
+const qs=new URLSearchParams(location.search);
+const studentId=qs.get('studentId')||'';
+const studentName=qs.get('studentName')||'訪客';
+const gasUrl=qs.get('gasUrl')||'';
+const returnUrl=qs.get('returnUrl')||'./index.html';
+const GAME_ID='cloud-island-code-adventure',GAME_NAME='雲朵島程式冒險';
+document.getElementById('student').textContent=studentName;
+const $=id=>document.getElementById(id);
+let finalSent=false;
+function submitScore(score){
+ if(finalSent)return;finalSent=true;
+ const payload={type:'ARCADE_SCORE_SUBMIT',gameId:GAME_ID,gameName:GAME_NAME,studentId,studentName,score:Number(score)||0,timestamp:new Date().toISOString()};
+ try{parent.postMessage(payload,'*')}catch(e){}
+ try{const k='starfleet_hub_history_v1',a=JSON.parse(localStorage.getItem(k)||'[]');a.push({gameId:GAME_ID,gameName:GAME_NAME,score:payload.score,timestamp:payload.timestamp});localStorage.setItem(k,JSON.stringify(a.slice(-100)))}catch(e){}
+ if(gasUrl)fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'submitScore',...payload})}).catch(()=>{});
+}
+function goHome(){try{parent.postMessage({type:'ARCADE_CLOSE_MODAL'},'*')}catch(e){}if(parent===window)location.href=returnUrl}
+const W=960,H=540,LEVEL=3900;
+const questions=[
+ {title:'程式邏輯｜循序',q:'角色依序執行：向前走 3 步，再右轉。這種依照排列順序執行指令的概念叫什麼？',a:['循序結構','重複結構','選擇結構'],correct:0,why:'循序就是依照程式指令排列的先後，一步一步執行。'},
+ {title:'程式邏輯｜重複',q:'要讓角色連續跳躍 5 次，最適合使用哪一種積木概念？',a:['如果…那麼','重複 5 次','等待 1 秒'],correct:1,why:'固定次數的重複動作，適合使用重複指定次數的迴圈。'},
+ {title:'程式邏輯｜條件判斷',q:'如果角色碰到尖刺，就扣 1 點生命。這段程式使用哪個概念？',a:['變數','廣播','條件判斷'],correct:2,why:'「如果碰到尖刺」是條件，符合條件才執行扣生命的動作。'}
+];
+class Game extends Phaser.Scene{
+ constructor(){super('Game');this.score=0;this.lives=3;this.badges=0;this.locked=false;this.over=false;this.inv=0;this.ctrl={l:false,r:false,j:false};}
+ create(){
+  this.physics.world.setBounds(0,0,LEVEL,H);
+  this.cameras.main.setBounds(0,0,LEVEL,H);
+  this.paintSky();
+  this.solids=this.physics.add.staticGroup();this.addGround();
+  this.coins=this.physics.add.staticGroup();this.enemies=this.physics.add.group();
+  this.makeWorld();
+  this.player=this.physics.add.sprite(100,365,'hero').setDepth(10).setCollideWorldBounds(true);
+  this.player.setSize(30,43).setOffset(8,8).setMaxVelocity(280,900).setBounce(0);
+  this.physics.add.collider(this.player,this.solids);
+  this.physics.add.collider(this.enemies,this.solids);
+  this.physics.add.overlap(this.player,this.coins,(p,c)=>{c.destroy();this.score+=10;this.updateHud();this.sparkle(p.x,p.y)},null,this);
+  this.physics.add.overlap(this.player,this.enemies,this.enemyTouch,null,this);
+  this.physics.add.overlap(this.player,this.badgeItems,(p,b)=>{if(!b.active)return;b.body.enable=false;b.setVisible(false);this.askQuestion(b.getData('qi'))},null,this);
+  this.physics.add.overlap(this.player,this.goal,()=>this.reachGoal(),null,this);
+  this.cameras.main.startFollow(this.player,true,.09,.09);this.cameras.main.setDeadzone(250,100);
+  this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('A,D,W,SPACE');
+  this.updateHud();
+  this.questionBlocks=this.physics.add.staticGroup();
+  this.events.on('update',this.tick,this);
+ }
+ paintSky(){
+  const g=this.add.graphics();g.fillGradientStyle(0x70c9f1,0x70c9f1,0xd8f4e8,0xd8f4e8,1);g.fillRect(0,0,LEVEL,H);
+  for(let i=0;i<24;i++){let x=i*190+Phaser.Math.Between(-40,40),y=Phaser.Math.Between(45,180);this.add.image(x,y,'cloud').setAlpha(.75).setScale(Phaser.Math.FloatBetween(.7,1.35));}
+  for(let i=0;i<20;i++){let x=i*220;this.add.ellipse(x+80,475,250,100,0x64c88c).setDepth(-2);this.add.ellipse(x+180,490,260,90,0x48b77e).setDepth(-2);}
+ }
+ addGround(){this.platform(LEVEL/2,520,LEVEL,50,'ground');}
+ platform(x,y,w,h,kind='grass'){let o=this.solids.create(x,y,kind);o.setDisplaySize(w,h).refreshBody();return o;}
+ makeWorld(){
+  [[430,420,150,25],[650,360,140,25],[870,305,150,25],[1110,405,170,25],[1390,350,160,25],[1630,290,150,25],[1900,410,170,25],[2160,350,150,25],[2440,300,170,25],[2710,410,180,25],[3000,350,160,25],[3260,300,160,25],[3500,400,180,25]].forEach(a=>this.platform(...a));
+  for(let x=260;x<3700;x+=145){let y=Phaser.Math.Between(260,420);this.coins.create(x,y,'coin');}
+  for(let x of [760,1240,1810,2320,2860,3380]){let e=this.enemies.create(x,470,'enemy');e.setBounce(1).setCollideWorldBounds(true).setVelocityX(Phaser.Math.Between(45,75));e.setSize(32,27);}
+  this.badgeItems=this.physics.add.staticGroup();
+  [[1000,260,0],[2050,300,1],[3150,250,2]].forEach(([x,y,qi])=>{let b=this.badgeItems.create(x,y,'badge');b.setData('qi',qi);this.tweenBadge(b)});
+  this.goal=this.physics.add.staticImage(3770,420,'goal');this.goal.setScale(1.15);this.goal.refreshBody();
+  this.add.text(3670,330,'終點！',{fontFamily:'sans-serif',fontSize:'25px',fontStyle:'bold',color:'#ffffff',stroke:'#356b75',strokeThickness:5}).setDepth(3);
+  this.add.text(80,455,'START',{fontSize:'15px',fontStyle:'bold',color:'#ffffff'}).setDepth(4);
+ }
+ tweenBadge(b){this.tweens.add({targets:b,y:b.y-18,duration:850,yoyo:true,repeat:-1,ease:'Sine.inOut'});}
+ tick(){
+  if(this.over||this.locked)return;
+  const left=this.cursors.left.isDown||this.keys.A.isDown||this.ctrl.l;
+  const right=this.cursors.right.isDown||this.keys.D.isDown||this.ctrl.r;
+  const jump=Phaser.Input.Keyboard.JustDown(this.cursors.space)||Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||Phaser.Input.Keyboard.JustDown(this.cursors.up)||this.ctrl.j;
+  this.ctrl.j=false;
+  if(left){this.player.setVelocityX(-230);this.player.setFlipX(true)}else if(right){this.player.setVelocityX(230);this.player.setFlipX(false)}else this.player.setVelocityX(0);
+  if(jump&&this.player.body.blocked.down)this.player.setVelocityY(-560);
+  if(this.player.y>H+80)this.hurt();
+  if(this.inv>0){this.inv--;this.player.setAlpha(this.inv%8<4?.35:1)}else this.player.setAlpha(1);
+  this.enemies.children.iterate(e=>{if(!e||!e.active)return;if(e.body.blocked.left)e.setVelocityX(65);if(e.body.blocked.right)e.setVelocityX(-65);});
+ }
+ enemyTouch(p,e){
+  if(this.inv>0||this.over||this.locked)return;
+  if(p.body.velocity.y>80&&p.y<e.y-8){e.destroy();p.setVelocityY(-340);this.score+=20;this.updateHud();this.sparkle(e.x,e.y)}
+  else this.hurt();
+ }
+ hurt(){if(this.inv>0||this.over)return;this.lives--;this.updateHud();this.inv=90;this.player.setVelocity(0,-360);if(this.lives<=0)this.end(false);}
+ askQuestion(index,block){
+  if(this.locked||this.over)return;this.locked=true;this.player.setVelocity(0,0);
+  const q=questions[index];const panel=$('panel');$('panelTitle').textContent='🧠 '+q.title;$('panelText').textContent=q.q;
+  $('startBtn').style.display='none';
+  q.a.forEach((answer,i)=>{const btn=document.createElement('button');btn.className='choice';btn.textContent='ABC'[i]+'．'+answer;panel.insertBefore(btn,$('startBtn'));btn.onclick=()=>{
+   [...panel.querySelectorAll('.choice')].forEach(x=>x.remove());
+   const correct=i===q.correct;
+   $('panelText').textContent=(correct?'答對了！⭐ +50 分\\n':'再想一想！正確答案是：'+q.a[q.correct]+'\\n')+q.why;
+   if(correct){this.score+=50;this.badges++;this.updateHud();this.sparkle(this.player.x,this.player.y)}
+   else{this.lives=Math.max(1,this.lives-1);this.updateHud()}
+   const next=document.createElement('button');next.className='action';next.textContent='繼續冒險';panel.insertBefore(next,$('startBtn'));next.onclick=()=>{next.remove();$('startBtn').style.display='';$('startBtn').textContent='繼續冒險';$('panel').style.display='none';this.locked=false;if(block){block.body.enable=false;block.setVisible(false);}if(this.lives<=0)this.end(false)};
+  };});
+  $('startBtn').style.display='none';panel.style.display='block';$('overlay').style.pointerEvents='auto';
+ }
+ reachGoal(){if(this.over||this.locked)return;if(this.badges<3){this.locked=true;this.showMessage('大門還沒開！','還需要 '+(3-this.badges)+' 枚程式知識徽章。回去尋找漂浮徽章並回答題目！',()=>{this.locked=false});return}this.end(true)}
+ showMessage(title,msg,cb){$('panelTitle').textContent=title;$('panelText').textContent=msg;$('startBtn').textContent='知道了';$('startBtn').style.display='';$('panel').style.display='block';$('overlay').style.pointerEvents='auto';$('startBtn').onclick=()=>{$('panel').style.display='none';$('overlay').style.pointerEvents='none';$('startBtn').onclick=null;cb&&cb()}}
+ end(win){if(this.over)return;this.over=true;submitScore(this.score+this.badges*100);$('panelTitle').textContent=win?'🏆 闖關成功！':'💫 再接再厲！';$('panelText').textContent=(win?'你成功解開雲朵島大門！':'生命值用完了。')+'\\n星星分數：'+this.score+'\\n程式徽章：'+this.badges+'/3\\n總成績：'+(this.score+this.badges*100);$('startBtn').textContent='返回 LAPS';$('startBtn').style.display='';$('startBtn').onclick=goHome;$('panel').style.display='block';$('overlay').style.pointerEvents='auto'}
+ updateHud(){$('score').textContent=this.score+this.badges*100;$('lives').textContent=this.lives;$('keys').textContent=this.badges+'/3'}
+ sparkle(x,y){let t=this.add.text(x,y,'✦',{fontSize:'28px',color:'#fff36b'}).setDepth(20);this.tweens.add({targets:t,y:y-45,alpha:0,duration:450,onComplete:()=>t.destroy()})}
+}
+function makeTextures(scene){
+ const g=scene.make.graphics({x:0,y:0,add:false});
+ // soft cloud
+ g.fillStyle(0xffffff,1);g.fillCircle(20,24,15);g.fillCircle(39,17,18);g.fillCircle(59,24,14);g.fillRoundedRect(10,22,52,18,9);g.generateTexture('cloud',72,45);g.clear();
+ // ground and platforms
+ g.fillStyle(0x9b633d,1);g.fillRoundedRect(0,0,64,40,7);g.fillStyle(0x55c978,1);g.fillRoundedRect(0,0,64,13,6);g.fillStyle(0x83e58d,1);g.fillRect(4,4,56,4);g.generateTexture('ground',64,40);g.clear();
+ g.fillStyle(0x9a633e,1);g.fillRoundedRect(0,0,64,28,6);g.fillStyle(0x54c979,1);g.fillRoundedRect(0,0,64,9,5);g.generateTexture('grass',64,28);g.clear();
+ // coin
+ g.fillStyle(0xffd34f,1);g.fillCircle(13,13,12);g.lineStyle(3,0xfff3a1,1);g.strokeCircle(13,13,9);g.fillStyle(0xffa52e,1);g.fillRect(11,6,4,14);g.generateTexture('coin',26,26);g.clear();
+ // enemy
+ g.fillStyle(0x8954b8,1);g.fillRoundedRect(1,5,38,28,12);g.fillStyle(0xffffff,1);g.fillCircle(12,16,6);g.fillCircle(27,16,6);g.fillStyle(0x27334d,1);g.fillCircle(13,17,2);g.fillCircle(26,17,2);g.fillStyle(0xff9c9c,1);g.fillEllipse(20,27,12,5);g.generateTexture('enemy',40,36);g.clear();
+ // player
+ g.fillStyle(0xffca83,1);g.fillCircle(22,15,13);g.fillStyle(0x3f83d5,1);g.fillRoundedRect(7,23,30,25,8);g.fillStyle(0xffe16a,1);g.fillRoundedRect(5,1,34,11,5);g.fillStyle(0x3b5c9b,1);g.fillRoundedRect(4,7,36,7,4);g.fillStyle(0x25334b,1);g.fillCircle(18,16,2);g.fillCircle(28,16,2);g.fillStyle(0xffffff,1);g.fillCircle(18,15,1);g.fillCircle(28,15,1);g.fillStyle(0x7a4a35,1);g.fillRoundedRect(6,43,15,7,3);g.fillRoundedRect(24,43,15,7,3);g.generateTexture('hero',46,52);g.clear();
+ // knowledge badge
+ g.fillStyle(0x2f9de0,1);g.fillPoints([{x:22,y:0},{x:42,y:12},{x:36,y:38},{x:22,y:48},{x:8,y:38},{x:2,y:12}],true);g.lineStyle(3,0xbceeff,1);g.strokePoints([{x:22,y:0},{x:42,y:12},{x:36,y:38},{x:22,y:48},{x:8,y:38},{x:2,y:12}],true);g.fillStyle(0xffffff,1);g.fillCircle(22,22,10);g.fillStyle(0x2479ad,1);g.fillRect(20,14,4,16);g.fillRect(14,20,16,4);g.generateTexture('badge',44,48);g.clear();
+ // question block
+ g.fillStyle(0xffb83f,1);g.fillRoundedRect(0,0,44,44,7);g.lineStyle(4,0xffe7a0,1);g.strokeRoundedRect(2,2,40,40,6);g.fillStyle(0x8d5729,1);g.fillCircle(22,22,13);g.lineStyle(4,0xffffff,1);g.beginPath();g.moveTo(16,17);g.lineTo(18,12);g.lineTo(25,12);g.lineTo(29,16);g.lineTo(27,21);g.lineTo(22,24);g.lineTo(22,28);g.strokePath();g.fillStyle(0xffffff,1);g.fillCircle(22,34,2);g.generateTexture('qblock',44,44);g.clear();
+ // goal flag
+ g.fillStyle(0x80583d,1);g.fillRoundedRect(5,0,7,115,3);g.fillStyle(0xff6d79,1);g.fillPoints([{x:12,y:5},{x:55,y:17},{x:12,y:31}],true);g.fillStyle(0xffe36e,1);g.fillCircle(8,0,7);g.generateTexture('goal',62,120);g.destroy();
+}
+const config={type:Phaser.AUTO,parent:'game',width:960,height:540,backgroundColor:'#8bd9f3',physics:{default:'arcade',arcade:{gravity:{y:1100},debug:false}},scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},scene:{preload(){},create(){makeTextures(this);this.scene.start('Game')},update(){}},sceneConfig:[]};
+config.scene=[{key:'Boot',preload(){},create(){makeTextures(this);this.scene.start('Game')}},Game];
+const game=new Phaser.Game(config);
+$('startBtn').onclick=()=>{$('panel').style.display='none';$('overlay').style.pointerEvents='none'};
+const bind=(id,key)=>{const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();if(game.scene.isActive('Game'))game.scene.getScene('Game').ctrl[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();if(game.scene.isActive('Game'))game.scene.getScene('Game').ctrl[key]=false}))};
+bind('left','l');bind('right','r');bind('jump','j');
+})();
+</script></body></html>
