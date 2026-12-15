@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>核心防禦 Core Guard — LAPS遊戲平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #090D16;
+      color: #F8FAFC;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .guard-bg {
+      background-image:
+        radial-gradient(circle at 50% 50%, rgba(45, 212, 191, 0.12), transparent 45%),
+        radial-gradient(circle at 18% 20%, rgba(251, 191, 36, 0.08), transparent 38%),
+        radial-gradient(circle at 82% 80%, rgba(251, 113, 133, 0.08), transparent 40%);
+    }
+
+    #guardCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+  </style>
+</head>
+<body class="guard-bg flex flex-col h-screen w-screen overflow-hidden">
+  <!-- 頂部狀態與返回列 -->
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
+        ← 返回 LAPS 首頁
+      </button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">核心防禦 Core Guard</h1>
+          <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-teal-400/15 text-teal-300 border border-teal-400/30 truncate">
+            學員：載入中
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時數據 HUD -->
+    <div class="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">得分</div>
+        <div id="hudScore" class="text-base sm:text-lg font-extrabold text-amber-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">波次</div>
+        <div id="hudWave" class="text-base sm:text-lg font-extrabold text-purple-300">1</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">核心血量</div>
+        <div id="hudHp" class="text-base sm:text-lg font-extrabold text-teal-300">100</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">存活時間</div>
+        <div id="hudTime" class="text-base sm:text-lg font-extrabold text-rose-300">0.0s</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央環形防禦畫布區 -->
+  <main class="relative flex-1 min-h-0 w-full">
+    <canvas id="guardCanvas"></canvas>
+
+    <!-- 左下簡短操作提示 -->
+    <div class="pointer-events-none hidden sm:flex items-center gap-2 absolute bottom-4 left-4 px-3.5 py-2 rounded-2xl bg-slate-950/75 border border-slate-800/90 text-xs text-slate-300">
+      <span class="text-amber-300 font-bold">點擊 / 觸控</span> 發射攔截光束；
+      <span class="text-rose-400 font-bold">★ 星標球</span> 優先攔截高分／快衝目標！
+    </div>
+
+    <!-- 開始遮罩 -->
+    <div id="startOverlay" class="absolute inset-0 bg-slate-950/82 backdrop-blur-sm flex items-center justify-center p-4 z-10">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-slate-700/80 p-6 text-center space-y-4 shadow-2xl">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
+          CORE DEFENSE · WAVE UPGRADES
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">核心防禦：精準守門</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          中央是<span class="text-teal-300 font-bold">「龍安核心」</span>，四面八方會有不同顏色的能量球靠近。
+          直接<span class="text-amber-300 font-bold">點擊或觸控能量球</span>發射光束攔截，優先處理靠近核心或帶有 <span class="text-rose-400 font-bold">★ 標記</span> 的目標！
+        </p>
+        <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 text-xs text-slate-300 space-y-1 text-left leading-relaxed">
+          <div>• <span class="text-teal-300 font-bold">波次推進：</span>每撐過一波，能量球數量與速度提升，並可選 <span class="text-amber-300 font-bold">1 項強化</span>（光束擴散、雙重光束或修復核心）。</div>
+          <div>• <span class="text-rose-400 font-bold">核心受損：</span>能量球撞擊中央核心會扣血，核心血量歸零即結束本局並回傳成績。</div>
+        </div>
+        <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
+          啟動龍安核心防禦
+        </button>
+        <div class="text-[11px] text-slate-400">創作者：龍安資科老師黃詠澂</div>
+      </div>
+    </div>
+
+    <!-- 波次強化三選一遮罩 -->
+    <div id="upgradeOverlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+      <div class="w-full max-w-lg rounded-3xl bg-slate-900/95 border border-amber-400/40 p-5 sm:p-6 text-center space-y-4 shadow-2xl">
+        <div class="text-xs font-mono uppercase tracking-widest text-amber-300">
+          WAVE <span id="clearedWaveNum">1</span> CLEARED
+        </div>
+        <h3 class="text-xl sm:text-2xl font-black text-white">選擇 1 項核心強化方向</h3>
+        <div id="upgradeChoices" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- 由 JS 動態產生 3 個強化選項 -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 結算遮罩 -->
+    <div id="endOverlay" class="hidden absolute inset-0 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-rose-400/40 p-6 text-center space-y-4 shadow-2xl">
+        <div class="text-xs font-mono uppercase tracking-widest text-rose-300">CORE BREACHED</div>
+        <h2 class="text-2xl font-black text-white">本局結算</h2>
+        <div id="endPlayerInfo" class="text-xs text-slate-300 font-mono">學員：--</div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最終得分</div>
+            <div id="endScore" class="text-lg font-mono font-extrabold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">抵達波次</div>
+            <div id="endWave" class="text-lg font-mono font-extrabold text-purple-300 mt-0.5">1</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">存活秒數</div>
+            <div id="endTime" class="text-lg font-mono font-extrabold text-teal-300 mt-0.5">0s</div>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+          正在同步成績紀錄...
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="replayBtn" type="button" class="flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+            再玩一次
+          </button>
+          <button id="endBackHubBtn" type="button" class="flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            返回 LAPS 首頁
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 平台參數、學員資料與 GAS 端點
+      // =====================================================================
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+      const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
+      const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      const paramId = (params.get('studentId') || '').trim();
+      const paramName = (params.get('studentName') || '').trim();
+      const paramGas = (params.get('gasUrl') || '').trim();
+      const paramReturnUrl = (params.get('returnUrl') || '').trim();
+
+      function readSavedProfile() {
+        try {
+          const raw = localStorage.getItem(HUB_PROFILE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      const savedProfile = readSavedProfile();
+      const student = {
+        id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
+        name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
+        seat: (savedProfile && savedProfile.seat) || '',
+      };
+
+      const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+      const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
+
+      document.getElementById('playerTagBadge').textContent =
+        student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
+
+      function goBackToHub() {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
+            return;
+          }
+        } catch (err) {
+          console.warn('無法通知外層視窗:', err);
+        }
+        window.location.href = paramReturnUrl || './index.html';
+      }
+
+      document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
+      document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
+
+      // =====================================================================
+      // 2. 輕量音效回饋
+      // =====================================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+
+      function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.07) {
+        if (!AudioCtx) return;
+        try {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {
+          // 忽略音訊限制
+        }
+      }
+
+      // =====================================================================
+      // 3. 核心防禦遊戲引擎與波次強化系統
+      // =====================================================================
+      const canvas = document.getElementById('guardCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const UPGRADE_POOL = [
+        {
+          id: 'spread',
+          title: '範圍擴散光束',
+          desc: '光束命中半徑 +22%，更容易攔截密集群體。',
+          badge: '攔截範圍',
+        },
+        {
+          id: 'twin',
+          title: '雙重同步光束',
+          desc: '每次射擊額外附帶一道側向副光束。',
+          badge: '雙重火力',
+        },
+        {
+          id: 'repair',
+          title: '修復龍安核心',
+          desc: '立即修復 +35 核心血量，並提升最大血量 +15。',
+          badge: '核心修復',
+        },
+        {
+          id: 'overclock',
+          title: '高能脈衝加倍',
+          desc: '每次攔截得分額外 +25% 獎勵。',
+          badge: '高分倍率',
+        },
+      ];
+
+      const game = {
+        running: false,
+        upgrading: false,
+        ended: false,
+        score: 0,
+        wave: 1,
+        waveKills: 0,
+        waveGoal: 10,
+        hp: 100,
+        maxHp: 100,
+        elapsed: 0,
+        spawnTimer: 0.4,
+        lastTimestamp: 0,
+        radiusBonus: 0,
+        twinBeam: false,
+        scoreMult: 1.0,
+        orbs: [],
+        beams: [],
+        particles: [],
+        activeChoices: [],
+      };
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(260, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(260, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getCenter() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        return {
+          w: rect.width,
+          h: rect.height,
+          cx: rect.width / 2,
+          cy: rect.height / 2,
+          coreRadius: Math.max(26, Math.min(40, Math.min(rect.width, rect.height) * 0.085)),
+        };
+      }
+
+      function spawnOrb() {
+        const { w, h, cx, cy } = getCenter();
+        const spawnRadius = Math.max(w, h) * 0.56;
+        const angle = Math.random() * Math.PI * 2;
+        const x = cx + Math.cos(angle) * spawnRadius;
+        const y = cy + Math.sin(angle) * spawnRadius;
+
+        // ★ 星標目標：速度較快、分數高，建議優先攔截
+        const isStar = Math.random() < Math.min(0.35, 0.16 + game.wave * 0.025);
+        const palette = ['#2DD4BF', '#38BDF8', '#A78BFA', '#FBBF24'];
+        const color = isStar ? '#FB7185' : palette[Math.floor(Math.random() * palette.length)];
+
+        const baseSpeed = (56 + game.wave * 11) * (isStar ? 1.28 : 1.0);
+        const r = isStar ? 16 : 14;
+
+        game.orbs.push({
+          x,
+          y,
+          r,
+          speed: baseSpeed,
+          color,
+          isStar,
+          hp: isStar ? 1 : 1,
+          points: isStar ? 220 : 100,
+        });
+      }
+
+      function spawnBurst(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+          const spd = Math.random() * 170 + 50;
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: Math.random() * 0.32 + 0.2,
+            maxLife: 0.52,
+            size: Math.random() * 3.5 + 1.5,
+            color,
+          });
+        }
+      }
+
+      function fireBeamAt(tx, ty) {
+        if (!game.running || game.upgrading || game.ended) return;
+        const { cx, cy } = getCenter();
+
+        const interceptRadius = 34 + game.radiusBonus;
+        const targets = [{ x: tx, y: ty, color: '#2DD4BF' }];
+
+        if (game.twinBeam) {
+          const baseAng = Math.atan2(ty - cy, tx - cx);
+          const dist = Math.hypot(tx - cx, ty - cy);
+          const sideDist = Math.max(70, dist);
+          const leftAng = baseAng - 0.16;
+          const rightAng = baseAng + 0.16;
+          targets.push({
+            x: cx + Math.cos(leftAng) * sideDist,
+            y: cy + Math.sin(leftAng) * sideDist,
+            color: '#FBBF24',
+          });
+          targets.push({
+            x: cx + Math.cos(rightAng) * sideDist,
+            y: cy + Math.sin(rightAng) * sideDist,
+            color: '#FBBF24',
+          });
+        }
+
+        targets.forEach((beamPt) => {
+          game.beams.push({
+            x1: cx,
+            y1: cy,
+            x2: beamPt.x,
+            y2: beamPt.y,
+            color: beamPt.color,
+            life: 0.16,
+            maxLife: 0.16,
+          });
+        });
+
+        let hitCount = 0;
+        for (let i = game.orbs.length - 1; i >= 0; i--) {
+          const orb = game.orbs[i];
+          const hitAny = targets.some(
+            (pt) => Math.hypot(orb.x - pt.x, orb.y - pt.y) <= interceptRadius + orb.r
+          );
+          if (hitAny) {
+            hitCount++;
+            const gained = Math.round(orb.points * (1 + (game.wave - 1) * 0.12) * game.scoreMult);
+            game.score += gained;
+            game.waveKills += 1;
+            spawnBurst(orb.x, orb.y, orb.color, orb.isStar ? 20 : 12);
+            game.orbs.splice(i, 1);
+          }
+        }
+
+        if (hitCount > 0) {
+          playTone(orbPitch(hitCount), 0.08, 'triangle', 0.08);
+          if (game.waveKills >= game.waveGoal) {
+            openWaveUpgradeModal();
+          }
+        } else {
+          playTone(210, 0.05, 'sine', 0.04);
+        }
+
+        updateHud();
+      }
+
+      function orbPitch(n) {
+        return Math.min(920, 520 + n * 75);
+      }
+
+      function openWaveUpgradeModal() {
+        game.upgrading = true;
+        document.getElementById('clearedWaveNum').textContent = String(game.wave);
+
+        // 隨機抽出 3 個強化方向
+        const shuffled = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+        game.activeChoices = shuffled;
+
+        const container = document.getElementById('upgradeChoices');
+        container.innerHTML = shuffled
+          .map((item, idx) => `
+            <button type="button" data-upg-idx="${idx}" class="p-4 rounded-2xl bg-slate-950/90 hover:bg-slate-800 border-2 border-slate-700 hover:border-amber-300 text-left flex flex-col justify-between gap-2 transition cursor-pointer">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-mono bg-teal-400/15 text-teal-300 border border-teal-400/30 mb-2">
+                  ${escapeHtml(item.badge)}
+                </span>
+                <div class="text-sm sm:text-base font-extrabold text-white">${escapeHtml(item.title)}</div>
+              </div>
+              <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(item.desc)}</p>
+            </button>
+          `)
+          .join('');
+
+        container.querySelectorAll('[data-upg-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applyWaveUpgrade(game.activeChoices[Number(btn.dataset.upgIdx)]);
+          });
+        });
+
+        document.getElementById('upgradeOverlay').classList.remove('hidden');
+      }
+
+      function applyWaveUpgrade(upg) {
+        if (!upg) return;
+        if (upg.id === 'spread') game.radiusBonus += 12;
+        else if (upg.id === 'twin') game.twinBeam = true;
+        else if (upg.id === 'repair') {
+          game.maxHp += 15;
+          game.hp = Math.min(game.maxHp, game.hp + 35);
+        } else if (upg.id === 'overclock') {
+          game.scoreMult = Number((game.scoreMult + 0.25).toFixed(2));
+        }
+
+        game.wave += 1;
+        game.waveKills = 0;
+        game.waveGoal = 10 + (game.wave - 1) * 4;
+        game.upgrading = false;
+        game.lastTimestamp = performance.now();
+
+        document.getElementById('upgradeOverlay').classList.add('hidden');
+        playTone(680, 0.12, 'triangle', 0.08);
+        updateHud();
+        requestAnimationFrame(stepGame);
+      }
+
+      function updateHud() {
+        document.getElementById('hudScore').textContent = game.score.toLocaleString();
+        document.getElementById('hudWave').textContent = String(game.wave);
+        document.getElementById('hudHp').textContent = `${Math.max(0, Math.round(game.hp))}/${game.maxHp}`;
+        document.getElementById('hudTime').textContent = `${game.elapsed.toFixed(1)}s`;
+      }
+
+      function renderScene() {
+        const { w, h, cx, cy, coreRadius } = getCenter();
+        ctx.clearRect(0, 0, w, h);
+
+        // 防禦警戒圈
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.arc(cx, cy, coreRadius + 52, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 光束
+        for (const b of game.beams) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = game.twinBeam ? 4 : 5;
+          ctx.beginPath();
+          ctx.moveTo(b.x1, b.y1);
+          ctx.lineTo(b.x2, b.y2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 能量球
+        for (const orb of game.orbs) {
+          ctx.save();
+          ctx.translate(orb.x, orb.y);
+          ctx.fillStyle = orb.color;
+          ctx.shadowColor = orb.color;
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(0, 0, orb.r, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (orb.isStar) {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '900 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('★', 0, 1);
+          }
+          ctx.restore();
+        }
+
+        // 中央龍安核心
+        const hpRatio = Math.max(0, game.hp / game.maxHp);
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // 血量環
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreRadius + 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = hpRatio > 0.35 ? '#2DD4BF' : '#FB7185';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreRadius + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpRatio);
+        ctx.stroke();
+
+        // 核心本體
+        ctx.fillStyle = '#0F172A';
+        ctx.strokeStyle = '#FBBF24';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FDE68A';
+        ctx.font = '900 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('龍安核心', 0, 0);
+        ctx.restore();
+
+        // 粒子
+        for (const p of game.particles) {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function stepGame(timestamp) {
+        if (!game.running || game.upgrading || game.ended) return;
+        const dt = Math.min((timestamp - game.lastTimestamp) / 1000, 0.05);
+        game.lastTimestamp = timestamp;
+        game.elapsed += dt;
+
+        const { cx, cy, coreRadius } = getCenter();
+
+        // 生成能量球
+        game.spawnTimer -= dt;
+        if (game.spawnTimer <= 0) {
+          spawnOrb();
+          const interval = Math.max(0.28, 0.92 - (game.wave - 1) * 0.075);
+          game.spawnTimer = interval;
+        }
+
+        // 更新能量球靠近核心
+        for (let i = game.orbs.length - 1; i >= 0; i--) {
+          const orb = game.orbs[i];
+          const dx = cx - orb.x;
+          const dy = cy - orb.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          orb.x += (dx / dist) * orb.speed * dt;
+          orb.y += (dy / dist) * orb.speed * dt;
+
+          if (dist <= coreRadius + orb.r) {
+            const dmg = orb.isStar ? 22 : 14;
+            game.hp -= dmg;
+            spawnBurst(orb.x, orb.y, '#FB7185', 16);
+            playTone(140, 0.14, 'sawtooth', 0.09);
+            game.orbs.splice(i, 1);
+
+            if (game.hp <= 0) {
+              game.hp = 0;
+              updateHud();
+              renderScene();
+              finishRound();
+              return;
+            }
+          }
+        }
+
+        // 更新光束
+        for (let i = game.beams.length - 1; i >= 0; i--) {
+          game.beams[i].life -= dt;
+          if (game.beams[i].life <= 0) game.beams.splice(i, 1);
+        }
+
+        // 更新粒子
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const p = game.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.life <= 0) game.particles.splice(i, 1);
+        }
+
+        updateHud();
+        renderScene();
+        requestAnimationFrame(stepGame);
+      }
+
+      function startRound() {
+        resizeCanvas();
+        game.running = true;
+        game.upgrading = false;
+        game.ended = false;
+        game.score = 0;
+        game.wave = 1;
+        game.waveKills = 0;
+        game.waveGoal = 10;
+        game.hp = 100;
+        game.maxHp = 100;
+        game.elapsed = 0;
+        game.spawnTimer = 0.3;
+        game.radiusBonus = 0;
+        game.twinBeam = false;
+        game.scoreMult = 1.0;
+        game.orbs = [];
+        game.beams = [];
+        game.particles = [];
+        game.lastTimestamp = performance.now();
+
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('upgradeOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+
+        updateHud();
+        renderScene();
+        playTone(540, 0.12, 'triangle', 0.08);
+        requestAnimationFrame(stepGame);
+      }
+
+      async function finishRound() {
+        if (game.ended) return;
+        game.ended = true;
+        game.running = false;
+
+        const durationSec = Math.max(1, Math.round(game.elapsed));
+        const record = {
+          timestamp: new Date().toISOString(),
+          studentId: student.id,
+          studentName: student.name,
+          gameId: 'core-guard',
+          gameName: '核心防禦',
+          score: Number(game.score || 0),
+          wave: Number(game.wave || 1),
+          durationSec,
+          status: demoMode || !gasUrl ? '本機紀錄' : '已送出至 GAS',
+        };
+
+        document.getElementById('endPlayerInfo').textContent = `學員：${student.name} (${student.id})`;
+        document.getElementById('endScore').textContent = record.score.toLocaleString();
+        document.getElementById('endWave').textContent = `第 ${game.wave} 波`;
+        document.getElementById('endTime').textContent = `${durationSec}s`;
+        document.getElementById('syncStatusBox').textContent = '正在儲存成績至平台與 GAS 試算表...';
+        document.getElementById('endOverlay').classList.remove('hidden');
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(HUB_HISTORY_KEY) || '[]');
+          const list = Array.isArray(existing) ? existing : [];
+          list.unshift(record);
+          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn('儲存本機歷史紀錄失敗:', err);
+        }
+
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'ARCADE_SCORE_SUBMIT',
+              payload: record,
+            }, '*');
+          }
+        } catch (err) {
+          console.warn('postMessage 失敗:', err);
+        }
+
+        if (demoMode || !gasUrl) {
+          document.getElementById('syncStatusBox').textContent =
+            '本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+          return;
+        }
+
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(record),
+          });
+          document.getElementById('syncStatusBox').textContent =
+            '成績已送出至 Google Apps Script 試算表（GameLogs），返回首頁即可查看最新榜單！';
+        } catch (err) {
+          console.error('GAS 寫入失敗:', err);
+          document.getElementById('syncStatusBox').textContent =
+            'GAS 連線暫時無回應，成績已保留於本機紀錄。';
+        }
+      }
+
+      // =====================================================================
+      // 4. 工具與事件綁定
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        fireBeamAt(e.clientX - rect.left, e.clientY - rect.top);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (!game.running && !game.upgrading && e.code === 'Space') {
+          e.preventDefault();
+          startRound();
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        renderScene();
+      });
+
+      document.getElementById('startBtn').addEventListener('click', startRound);
+      document.getElementById('replayBtn').addEventListener('click', startRound);
+
+      resizeCanvas();
+      renderScene();
+    })();
+  </script>
+</body>
+</html>
