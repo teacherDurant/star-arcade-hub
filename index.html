@@ -278,6 +278,7 @@
                 <option value="math-quest">星艦數學挑戰</option>
                 <option value="chinese-quest">星艦國文挑戰</option>
                 <option value="math-forge">星艦算式拼組</option>
+                <option value="chinese-forge">星艦國文拼詞</option>
               </select>
             </div>
             <button id="refreshHistoryBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
@@ -1023,22 +1024,22 @@ function doPost(e) {
         const p = data.payload;
         submitGameResult({
           gameId: p.gameId || 'external-game',
-          gameName: p.gameName || '外部遊戲',
-          score: Number(p.score || 0),
-          wave: Number(p.wave || 1),
-          durationSec: Number(p.durationSec || 0),
-        });
-      });
-
-      // =====================================================================
-      // 5. 各遊戲排行榜基本數據（長條圖）與歷史紀錄渲染
-      // =====================================================================
-      function renderPerGameLeaderboards() {
-        const container = document.getElementById('perGameLeaderboardGrid');
-        if (!container) return;
-
-        const gameCatalog = [
-          ...state.slots.map((s) => ({ id: s.id, name: s.title })),
+          {
+            id: 'math-forge',
+            title: '星艦算式拼組',
+            tag: '1~6年級拼算式',
+            url: './math-forge.html',
+            embedMode: 'newtab',
+            description: '自選 1～6 年級程度，點選數字牌與運算子牌組合成目標數值，免看選擇題也能動手算。',
+          },
+          {
+            id: 'chinese-forge',
+            title: '星艦國文拼詞',
+            tag: '1~6年級拼詞',
+            url: './chinese-forge.html',
+            embedMode: 'newtab',
+            description: '依語意線索從字卡中依序點選拼出詞語與成語，支援 1～6 年級程度與平板點擊。',
+          },
         ];
 
         // 依 gameId 去重
