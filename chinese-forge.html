@@ -150,7 +150,7 @@
 
       <!-- 下方打亂字卡組（含干擾字） -->
       <div class="space-y-2.5">
-        <div class="text-xs font-bold text-slate-400">字卡組（點選字卡依序放入上方字槽）：</div>
+        <div class="text-xs font-bold text-slate-400">字卡組（點選字卡依序放入上方字槽；點選已填字槽可退回）：</div>
         <div id="charTilesGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
           <!-- 由 JS 渲染字卡 -->
         </div>
@@ -318,31 +318,61 @@
       }
 
       // =====================================================================
-      // 3. 1～6 年級國文拼詞題庫
+      // 3. 1～6 年級國文拼詞題庫（每級 15 題，共 90 題）
       // =====================================================================
       const ROUND_SECONDS = 75.0;
 
       const WORD_FORGE_BANK = {
         1: [
-          { topic: '1年級 · 生活詞彙拼組', clue: '晚上掛在天空中會發光的自然景物', word: '星星', distractors: ['月亮', '太陽'] },
-          { topic: '1年級 · 生活詞彙拼組', clue: '下雨天用來遮雨的日常用品', word: '雨傘', distractors: ['書包', '水壺'] },
-          { topic: '1年級 · 生活詞彙拼組', clue: '每天早晨升起、帶來光與熱的星球', word: '太陽', distractors: ['雲朵', '風車'] },
-          { topic: '1年級 · 生活詞彙拼組', clue: '學校裡教我們讀書寫字的老師', word: '老師', distractors: ['同學', '校車'] },
-          { topic: '1年級 · 生活詞彙拼組', clue: '喜歡搖尾巴、汪汪叫的可愛動物', word: '小狗', distractors: ['小貓', '小鳥'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '晚上掛在天空中會發光的自然景物', word: '星星', distractors: ['月', '陽', '雲'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '下雨天用來遮雨的日常用品', word: '雨傘', distractors: ['書', '包', '水'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '每天早晨升起、帶來光與熱的星球', word: '太陽', distractors: ['星', '雲', '風'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '學校裡教我們讀書寫字的老師', word: '老師', distractors: ['同', '學', '校'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '喜歡搖尾巴、汪汪叫的可愛動物', word: '小狗', distractors: ['貓', '鳥', '魚'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '在天空中飛翔、有翅膀的動物', word: '小鳥', distractors: ['狗', '兔', '牛'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '我們每天上學讀書的地方', word: '學校', distractors: ['家', '園', '店'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '用鉛筆或原子筆寫字、畫圖的紙張', word: '紙張', distractors: ['書', '筆', '桌'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '晚上睡覺時蓋在身上的保暖物品', word: '棉被', distractors: ['枕', '床', '衣'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '嘴巴吃東西、喝飲料的身體部位', word: '嘴巴', distractors: ['眼', '耳', '鼻'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '春天開出漂亮顏色的植物部位', word: '花朵', distractors: ['草', '樹', '葉'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '裝課本與文具、背在身上的袋子', word: '書包', distractors: ['鞋', '帽', '襪'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '每天晚上陪著大家入睡的夜空星體', word: '月亮', distractors: ['日', '星', '雲'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '吃飯時用來舀湯或夾菜的餐具', word: '湯匙', distractors: ['碗', '杯', '盤'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '早上起床後刷牙洗臉的日常動作', word: '洗臉', distractors: ['跑', '跳', '唱'] },
         ],
         2: [
-          { topic: '2年級 · 常用雙字詞拼組', clue: '心情非常愉快、高興的樣子', word: '快樂', distractors: ['傷心', '安靜', '忙碌'] },
-          { topic: '2年級 · 常用雙字詞拼組', clue: '沒有聲音、很平靜的環境', word: '安靜', distractors: ['吵鬧', '明亮', '寬廣'] },
-          { topic: '2年級 · 常用雙字詞拼組', clue: '出門旅遊、四處走訪看風景', word: '旅行', distractors: ['寫字', '洗臉', '打掃'] },
-          { topic: '2年級 · 常用雙字詞拼組', clue: '遇到困難也不害怕、敢於面對', word: '勇敢', distractors: ['害羞', '膽怯', '偷懶'] },
-          { topic: '2年級 · 常用雙字詞拼組', clue: '光線充足、看得清楚的樣子', word: '明亮', distractors: ['昏暗', '寒冷', '沉重'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '心情非常愉快、高興的樣子', word: '快樂', distractors: ['傷', '靜', '忙'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '沒有聲音、很平靜的環境', word: '安靜', distractors: ['鬧', '明', '寬'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '出門旅遊、四處走訪看風景', word: '旅行', distractors: ['寫', '洗', '掃'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '遇到困難也不害怕、敢於面對', word: '勇敢', distractors: ['害', '怕', '懶'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '光線充足、看得清楚的樣子', word: '明亮', distractors: ['暗', '冷', '重'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '按照規定的時間到達或完成，不遲到', word: '準時', distractors: ['突', '慢', '忘'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '天氣晴朗、沒有下雨的好日子', word: '晴天', distractors: ['雨', '陰', '霧'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '願意伸出援手、幫忙別人的心意', word: '幫忙', distractors: ['擋', '罵', '逃'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '長久養成的行為模式', word: '習慣', distractors: ['玩', '夢', '聲'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '非常喜歡、心裡很想要的感覺', word: '喜歡', distractors: ['討', '厭', '怕'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '沒有灰塵或髒東西、很整齊的狀態', word: '乾淨', distractors: ['髒', '亂', '破'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '溫度適中、讓人感到舒服不冷不熱', word: '溫暖', distractors: ['寒', '冰', '熱'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '一起分享食物、玩具或快樂的心情', word: '分享', distractors: ['搶', '藏', '丟'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '把事情記在心裡、不會忘記', word: '記得', distractors: ['忘', '迷', '錯'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '每天早晚都要做的清潔動作', word: '刷牙', distractors: ['梳', '穿', '走'] },
         ],
         3: [
-          { topic: '3年級 · 語詞與短語拼組', clue: '注意力高度集中、非常專心', word: '專心致志', distractors: ['分心', '走神'] },
-          { topic: '3年級 · 語詞與短語拼組', clue: '非常珍貴、值得好好珍惜的物品', word: '珍貴', distractors: ['普通', '便宜', '浪費'] },
-          { topic: '3年級 · 語詞與短語拼組', clue: '大家一起合作、共同完成任務', word: '合作', distractors: ['爭吵', '獨自', '放棄'] },
-          { topic: '3年級 · 語詞與短語拼組', clue: '做事小心謹慎、不會隨便馬虎', word: '仔細', distractors: ['粗心', '隨便', '慌張'] },
-          { topic: '3年級 · 語詞與短語拼組', clue: '展現出不怕困難的堅定決心', word: '堅強', distractors: ['脆弱', '猶豫', '退縮'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '注意力高度集中、非常專心', word: '專心致志', distractors: ['分', '走', '亂'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '非常珍貴、值得好好珍惜的物品', word: '珍貴', distractors: ['普', '便', '浪'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '大家一起合作、共同完成任務', word: '合作', distractors: ['吵', '獨', '棄'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '做事小心謹慎、不會隨便馬虎', word: '仔細', distractors: ['粗', '隨', '慌'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '展現出不怕困難的堅定決心', word: '堅強', distractors: ['脆', '猶', '退'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '愛護東西、不隨便浪費或破壞', word: '珍惜', distractors: ['壞', '費', '丟'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '不驕傲自滿、願意傾聽別人意見', word: '虛心', distractors: ['驕', '傲', '狂'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '溫和而不刺眼、令人感到舒適', word: '柔和', distractors: ['刺', '濁', '重'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '把交代的事情順利做完', word: '完成', distractors: ['忘', '誤', '停'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '在心裡默默下定決心去做到', word: '決心', distractors: ['疑', '怕', '懶'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '遇到挫折仍願意再試一次的態度', word: '努力', distractors: ['惰', '怠', '棄'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '對他人展現友善與禮貌的態度', word: '禮貌', distractors: ['魯', '莽', '兇'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '把想法清楚地說出來讓大家知道', word: '表達', distractors: ['藏', '躲', '閉'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '用眼睛仔細看、留意周圍變化', word: '觀察', distractors: ['盲', '閉', '忽'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '彼此互相幫忙、一起往前走', word: '互相', distractors: ['孤', '單', '爭'] },
         ],
         4: [
           { topic: '4年級 · 四字成語拼組', clue: '比喻多此一舉、反而把事情弄糟', word: '畫蛇添足', distractors: ['龍', '馬', '虎'] },
@@ -350,6 +380,16 @@
           { topic: '4年級 · 四字成語拼組', clue: '形容專心一意、精神高度集中', word: '聚精會神', distractors: ['心', '意', '氣'] },
           { topic: '4年級 · 四字成語拼組', clue: '一舉行動同時得到兩種好處', word: '一舉兩得', distractors: ['三', '四', '五'] },
           { topic: '4年級 · 四字成語拼組', clue: '複習舊知識而得到新的體會', word: '溫故知新', distractors: ['忘', '失', '迷'] },
+          { topic: '4年級 · 四字成語拼組', clue: '只要有恆心與毅力，下定決心就能成功', word: '有志竟成', distractors: ['敗', '退', '悔'] },
+          { topic: '4年級 · 四字成語拼組', clue: '形容做事有條理、順序井然不亂', word: '井然有序', distractors: ['亂', '雜', '散'] },
+          { topic: '4年級 · 四字成語拼組', clue: '形容非常珍惜光陰、把握每一刻', word: '分秒必爭', distractors: ['慢', '拖', '閒'] },
+          { topic: '4年級 · 四字成語拼組', clue: '只要努力不懈，再困難的事也能做到', word: '世上無難事', distractors: ['易', '簡', '輕'] },
+          { topic: '4年級 · 四字成語拼組', clue: '比喻態度誠懇、沒有半點虛假', word: '誠心誠意', distractors: ['假', '虛', '騙'] },
+          { topic: '4年級 · 四字成語拼組', clue: '大家團結合作，力量會變得更強大', word: '團結合作', distractors: ['分', '裂', '爭'] },
+          { topic: '4年級 · 四字成語拼組', clue: '形容聰明機警、反應很快', word: '聰明機智', distractors: ['笨', '傻', '呆'] },
+          { topic: '4年級 · 四字成語拼組', clue: '比喻做事不能只看表面，要深入了解', word: '深入淺出', distractors: ['浮', '躁', '盲'] },
+          { topic: '4年級 · 四字成語拼組', clue: '形容心情平靜、不受外界干擾', word: '心平氣和', distractors: ['怒', '躁', '急'] },
+          { topic: '4年級 · 四字成語拼組', clue: '比喻言行一致，說到就一定做到', word: '言出必行', distractors: ['食', '言', '違'] },
         ],
         5: [
           { topic: '5年級 · 典故成語拼組', clue: '比喻學生或後輩勝過老師或前輩', word: '青出於藍', distractors: ['紅', '黃', '紫'] },
@@ -357,6 +397,16 @@
           { topic: '5年級 · 典故成語拼組', clue: '比喻做事只做一半就停止，沒有堅持到底', word: '半途而廢', distractors: ['終', '始', '成'] },
           { topic: '5年級 · 典故成語拼組', clue: '遇到緊急狀況才臨時想辦法，緩不濟急', word: '臨渴掘井', distractors: ['挖', '鑿', '填'] },
           { topic: '5年級 · 典故成語拼組', clue: '形容人非常聰明，能舉一反三', word: '聰明伶俐', distractors: ['愚', '笨', '呆'] },
+          { topic: '5年級 · 典故成語拼組', clue: '出了差錯後及時補救，還不算太晚', word: '亡羊補牢', distractors: ['失', '逃', '棄'] },
+          { topic: '5年級 · 典故成語拼組', clue: '拘泥成規、不知道隨著情況改變而調整做法', word: '刻舟求劍', distractors: ['刀', '船', '海'] },
+          { topic: '5年級 · 典故成語拼組', clue: '比喻盲目模仿別人，結果反而失去自己的特色', word: '東施效顰', distractors: ['西', '南', '北'] },
+          { topic: '5年級 · 典故成語拼組', clue: '比喻看問題只看到局部，不夠全面', word: '盲人摸象', distractors: ['獅', '虎', '熊'] },
+          { topic: '5年級 · 典故成語拼組', clue: '形容勤奮學習、不畏辛苦的精神', word: '孜孜不倦', distractors: ['懶', '惰', '倦'] },
+          { topic: '5年級 · 典故成語拼組', clue: '形容才思敏捷、寫作或回答很快', word: '文思泉湧', distractors: ['枯', '竭', '塞'] },
+          { topic: '5年級 · 典故成語拼組', clue: '比喻事前有準備，遇到事情就能應付自如', word: '有備無患', distractors: ['危', '險', '亂'] },
+          { topic: '5年級 · 典故成語拼組', clue: '形容人品高尚、受到眾人敬重', word: '德高望重', distractors: ['卑', '劣', '賤'] },
+          { topic: '5年級 · 典故成語拼組', clue: '比喻從小到大慢慢累積，終究會有成就', word: '積少成多', distractors: ['散', '少', '減'] },
+          { topic: '5年級 · 典故成語拼組', clue: '形容做事嚴謹細密、沒有疏漏', word: '周密謹慎', distractors: ['草', '率', '馬'] },
         ],
         6: [
           { topic: '6年級 · 進階成語詞彙拼組', clue: '把所學的知識徹底理解並靈活串聯', word: '融會貫通', distractors: ['斷', '裂', '散'] },
@@ -364,6 +414,16 @@
           { topic: '6年級 · 進階成語詞彙拼組', clue: '事情已經完全解決、有了定論', word: '塵埃落定', distractors: ['飛', '揚', '升'] },
           { topic: '6年級 · 進階成語詞彙拼組', clue: '指遇到困難挫折時仍能保持樂觀奮鬥', word: '百折不撓', distractors: ['彎', '倒', '敗'] },
           { topic: '6年級 · 進階成語詞彙拼組', clue: '形容才華出眾、見識廣博', word: '博學多聞', distractors: ['寡', '陋', '淺'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '從一件事情推知其他類似的事情，觸類旁通', word: '舉一反三', distractors: ['二', '四', '五'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容做事力求完美、精益求精', word: '精益求精', distractors: ['退', '減', '差'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '原本處於劣勢，後來靠努力超越別人', word: '後來居上', distractors: ['落', '後', '退'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容說話或文章切中要害、直接點出重點', word: '一針見血', distractors: ['偏', '歪', '模糊'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容眼光長遠、計畫周詳', word: '深謀遠慮', distractors: ['短', '淺', '近'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容大家意見一致、齊心協力', word: '眾志成城', distractors: ['散', '亂', '分'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '比喻事情發展出乎意料、令人驚喜', word: '出乎意料', distractors: ['必', '定', '準'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容做事果斷、毫不猶豫', word: '當機立斷', distractors: ['遲', '疑', '豫'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容態度從容鎮定、不慌不忙', word: '泰然自若', distractors: ['慌', '亂', '驚'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容知識豐富、能靈活運用在生活中', word: '學以致用', distractors: ['廢', '棄', '忘'] },
         ],
       };
 
@@ -401,28 +461,30 @@
         let chosen = pool[Math.floor(Math.random() * pool.length)];
         if (pool.length > 1) {
           let guard = 0;
-          while (state.recentWords.includes(chosen.word) && guard < 12) {
+          while (state.recentWords.includes(chosen.word) && guard < 16) {
             chosen = pool[Math.floor(Math.random() * pool.length)];
             guard++;
           }
         }
 
         state.recentWords.push(chosen.word);
-        if (state.recentWords.length > Math.min(3, pool.length - 1)) {
+        const maxHistory = Math.min(8, Math.max(1, pool.length - 2));
+        while (state.recentWords.length > maxHistory) {
           state.recentWords.shift();
         }
 
         const wordChars = chosen.word.split('');
-        const extraPool = ['明', '光', '星', '雲', '風', '花', '樹', '心', '力', '道', '行', '知'];
+        const extraPool = ['森', '林', '河', '海', '山', '石', '雲', '雨', '春', '秋', '冬', '夏', '心', '志', '意', '理', '文', '詞', '句', '篇'];
         const distractors = [];
         for (const d of (chosen.distractors || [])) {
-          if (d && !wordChars.includes(d) && !distractors.includes(d)) {
-            distractors.push(d);
+          const s = String(d || '').trim();
+          if (s && s.length === 1 && !wordChars.includes(s) && !distractors.includes(s)) {
+            distractors.push(s);
           }
         }
         let guard = 0;
         const targetTileCount = Math.max(wordChars.length + 2, 6);
-        while (wordChars.length + distractors.length < targetTileCount && guard < 25) {
+        while (wordChars.length + distractors.length < targetTileCount && guard < 30) {
           const cand = extraPool[Math.floor(Math.random() * extraPool.length)];
           if (!wordChars.includes(cand) && !distractors.includes(cand)) {
             distractors.push(cand);
@@ -486,15 +548,21 @@
           const tileIdx = state.selectedTileIndices[idx];
           const ch = tileIdx !== undefined ? p.tiles[tileIdx].char : '';
           return `
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 flex items-center justify-center text-xl sm:text-2xl font-black transition ${
+            <button type="button" data-slot-idx="${idx}" ${!ch ? 'disabled' : ''} class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 flex items-center justify-center text-xl sm:text-2xl font-black transition ${
               ch
-                ? 'bg-amber-400/20 border-amber-300 text-amber-200 shadow-sm'
-                : 'bg-slate-950 border-slate-700 text-slate-600'
+                ? 'bg-amber-400/20 border-amber-300 text-amber-200 shadow-sm cursor-pointer hover:bg-amber-400/30'
+                : 'bg-slate-950 border-slate-700 text-slate-600 cursor-default'
             }">
               ${ch ? escapeHtml(ch) : '？'}
-            </div>
+            </button>
           `;
         }).join('');
+
+        slotsEl.querySelectorAll('[data-slot-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            removeSlotAt(Number(btn.dataset.slotIdx));
+          });
+        });
 
         const gridEl = document.getElementById('charTilesGrid');
         gridEl.innerHTML = p.tiles
@@ -526,6 +594,14 @@
 
         state.selectedTileIndices.push(tileIdx);
         playTone(560 + state.selectedTileIndices.length * 55, 0.06, 'triangle', 0.06);
+        renderPuzzle();
+      }
+
+      function removeSlotAt(slotIdx) {
+        if (!state.running || state.ended || state.locked) return;
+        if (slotIdx < 0 || slotIdx >= state.selectedTileIndices.length) return;
+        state.selectedTileIndices.splice(slotIdx, 1);
+        playTone(360, 0.06, 'sine', 0.05);
         renderPuzzle();
       }
 
