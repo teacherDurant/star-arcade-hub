@@ -305,7 +305,9 @@
         if (!AudioCtx) return;
         try {
           if (!audioCtx) audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
+          if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            Promise.resolve(audioCtx.resume()).catch(() => {});
+          }
           const now = audioCtx.currentTime;
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
@@ -326,6 +328,7 @@
       // 3. 1～6 年級算式拼組題目產生與算式評估
       // =====================================================================
       const ROUND_SECONDS = 75.0;
+      const recentTargets = [];
 
       function randInt(min, max) {
         return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -340,115 +343,184 @@
         return copy;
       }
 
-      function generateForgePuzzle(grade) {
-        const g = Math.min(6, Math.max(1, Number(grade) || 3));
+      function buildUniqueNumbers(requiredNums, count, minD, maxD) {
+        const set = new Set(requiredNums);
+        const list = [...requiredNums];
+        let guard = 0;
+        while (list.length < count && guard < 40) {
+          const cand = randInt(minD, maxD);
+          if (!set.has(cand)) {
+            set.add(cand);
+            list.push(cand);
+          }
+          guard++;
+        }
+        return shuffleArray(list.slice(0, count));
+      }
 
+      function buildSinglePuzzle(g) {
         if (g === 1) {
-          // 1年級：20 以內加減拼組（2數字 + 1運算）
-          const isAdd = Math.random() < 0.6;
+          const isAdd = Math.random() < 0.55;
           if (isAdd) {
             const a = randInt(2, 11);
             const b = randInt(2, Math.min(9, 19 - a));
-            const target = a + b;
-            const distractors = [randInt(1, 10), randInt(1, 10), randInt(1, 10)];
             return {
               topic: '1年級 · 20以內加減拼組',
-              hint: `用兩張數字牌與「＋」或「－」拼出 ${target}`,
-              target,
-              numbers: shuffleArray([a, b, ...distractors]).slice(0, 5),
-              operators: ['+', '-'],
-            };
-          } else {
-            const big = randInt(8, 19);
-            const small = randInt(2, big - 2);
-            const target = big - small;
-            const distractors = [randInt(2, 12), randInt(2, 12), randInt(2, 12)];
-            return {
-              topic: '1年級 · 20以內減法拼組',
-              hint: `用兩張數字牌與「＋」或「－」拼出 ${target}`,
-              target,
-              numbers: shuffleArray([big, small, ...distractors]).slice(0, 5),
+              hint: `用兩張數字牌與「＋」或「－」拼出 ${a + b}`,
+              target: a + b,
+              numbers: buildUniqueNumbers([a, b], 5, 1, 14),
               operators: ['+', '-'],
             };
           }
+          const big = randInt(8, 19);
+          const small = randInt(2, big - 2);
+          return {
+            topic: '1年級 · 20以內減法拼組',
+            hint: `用兩張數字牌與「＋」或「－」拼出 ${big - small}`,
+            target: big - small,
+            numbers: buildUniqueNumbers([big, small], 5, 1, 15),
+            operators: ['+', '-'],
+          };
         }
 
         if (g === 2) {
-          // 2年級：二位數加減或簡單乘法拼組
-          const useAdd = Math.random() < 0.55;
-          if (useAdd) {
-            const a = randInt(12, 45);
-            const b = randInt(10, 35);
-            const target = a + b;
+          const mode = Math.random();
+          if (mode < 0.45) {
+            const a = randInt(12, 48);
+            const b = randInt(10, 38);
             return {
               topic: '2年級 · 二位數加減拼組',
-              hint: `拼出等於 ${target} 的算式`,
-              target,
-              numbers: shuffleArray([a, b, randInt(10, 40), randInt(5, 30), randInt(8, 35)]),
+              hint: `拼出等於 ${a + b} 的算式`,
+              target: a + b,
+              numbers: buildUniqueNumbers([a, b], 5, 6, 45),
               operators: ['+', '-'],
             };
-          } else {
-            const a = randInt(2, 5);
-            const b = randInt(2, 7);
-            const c = randInt(1, 8);
-            const target = a * b + c;
+          }
+          if (mode < 0.75) {
+            const big = randInt(35, 85);
+            const small = randInt(12, big - 10);
             return {
-              topic: '2年級 · 乘加組合拼組',
-              hint: `運用乘與加拼出 ${target}`,
-              target,
-              numbers: shuffleArray([a, b, c, randInt(2, 8), randInt(3, 9)]),
-              operators: ['+', '-', '×'],
+              topic: '2年級 · 二位數減法拼組',
+              hint: `拼出等於 ${big - small} 的算式`,
+              target: big - small,
+              numbers: buildUniqueNumbers([big, small], 5, 8, 70),
+              operators: ['+', '-'],
             };
           }
+          const a = randInt(2, 6);
+          const b = randInt(2, 7);
+          const c = randInt(2, 10);
+          return {
+            topic: '2年級 · 乘加組合拼組',
+            hint: `運用乘與加拼出 ${a * b + c}`,
+            target: a * b + c,
+            numbers: buildUniqueNumbers([a, b, c], 5, 2, 15),
+            operators: ['+', '-', '×'],
+          };
         }
 
         if (g === 3) {
-          // 3年級：九九乘法與加減組合拼組
+          const mode = Math.random();
+          if (mode < 0.35) {
+            // 除法組合：(a * b) ÷ b = a，改為拼出整除商
+            const divisor = randInt(2, 8);
+            const quotient = randInt(3, 9);
+            const dividend = divisor * quotient;
+            const c = randInt(2, 12);
+            return {
+              topic: '3年級 · 乘除與加減拼組',
+              hint: `拼出等於 ${quotient + c} 的算式（先乘除後加減）`,
+              target: quotient + c,
+              numbers: buildUniqueNumbers([dividend, divisor, c], 5, 2, 24),
+              operators: ['+', '-', '×', '÷'],
+            };
+          }
           const a = randInt(3, 9);
           const b = randInt(3, 8);
-          const c = randInt(2, 12);
-          const usePlus = Math.random() < 0.65;
-          const target = usePlus ? a * b + c : Math.max(4, a * b - c);
+          const c = randInt(2, 14);
+          const usePlus = mode < 0.7;
+          const target = usePlus ? a * b + c : Math.max(5, a * b - c);
           return {
             topic: '3年級 · 乘除與加減拼組',
             hint: `拼出等於 ${target} 的算式（先乘除後加減）`,
             target,
-            numbers: shuffleArray([a, b, c, randInt(2, 9), randInt(4, 15)]),
+            numbers: buildUniqueNumbers([a, b, c], 5, 2, 20),
             operators: ['+', '-', '×', '÷'],
           };
         }
 
         if (g === 4) {
-          // 4年級：多位數乘除拼組
+          const mode = Math.random();
+          if (mode < 0.35) {
+            const d = randInt(3, 8);
+            const q = randInt(6, 16);
+            const dividend = d * q;
+            const c = randInt(5, 18);
+            return {
+              topic: '4年級 · 多位數乘除拼組',
+              hint: `利用數字牌與運算牌拼出 ${q + c}`,
+              target: q + c,
+              numbers: buildUniqueNumbers([dividend, d, c], 6, 3, 35),
+              operators: ['+', '-', '×', '÷'],
+            };
+          }
           const a = randInt(12, 25);
           const b = randInt(3, 7);
-          const c = randInt(5, 18);
-          const target = a * b + c;
+          const c = randInt(5, 20);
           return {
             topic: '4年級 · 多位數乘除拼組',
-            hint: `利用數字牌與運算牌拼出 ${target}`,
-            target,
-            numbers: shuffleArray([a, b, c, randInt(4, 16), randInt(6, 20), randInt(2, 9)]),
+            hint: `利用數字牌與運算牌拼出 ${a * b + c}`,
+            target: a * b + c,
+            numbers: buildUniqueNumbers([a, b, c], 6, 3, 30),
             operators: ['+', '-', '×', '÷'],
           };
         }
 
         if (g === 5) {
-          // 5年級：四則運算拼組
+          const mode = Math.random();
+          if (mode < 0.35) {
+            const d = randInt(4, 9);
+            const q = randInt(8, 18);
+            const dividend = d * q;
+            const c = randInt(6, 22);
+            const target = q + c;
+            return {
+              topic: '5年級 · 混合四則拼組',
+              hint: `靈活運用四則運算拼出 ${target}`,
+              target,
+              numbers: buildUniqueNumbers([dividend, d, c], 6, 4, 40),
+              operators: ['+', '-', '×', '÷'],
+            };
+          }
           const a = randInt(8, 18);
           const b = randInt(3, 6);
           const c = randInt(6, 24);
-          const target = a * b - c > 5 ? a * b - c : a * b + c;
+          const target = a * b - c > 6 ? a * b - c : a * b + c;
           return {
             topic: '5年級 · 混合四則拼組',
             hint: `靈活運用四則運算拼出 ${target}`,
             target,
-            numbers: shuffleArray([a, b, c, randInt(5, 18), randInt(4, 14), randInt(3, 10)]),
+            numbers: buildUniqueNumbers([a, b, c], 6, 4, 32),
             operators: ['+', '-', '×', '÷'],
           };
         }
 
         // 6年級：高階四則拼組
+        const mode = Math.random();
+        if (mode < 0.4) {
+          const d = randInt(5, 10);
+          const q = randInt(10, 22);
+          const dividend = d * q;
+          const c = randInt(8, 26);
+          const target = q + c;
+          return {
+            topic: '6年級 · 高階四則拼組',
+            hint: `挑戰拼出目標數值 ${target}`,
+            target,
+            numbers: buildUniqueNumbers([dividend, d, c], 6, 5, 48),
+            operators: ['+', '-', '×', '÷'],
+          };
+        }
         const a = randInt(10, 24);
         const b = randInt(4, 8);
         const c = randInt(8, 28);
@@ -457,14 +529,28 @@
           topic: '6年級 · 高階四則拼組',
           hint: `挑戰拼出目標數值 ${target}`,
           target,
-          numbers: shuffleArray([a, b, c, randInt(6, 22), randInt(5, 16), randInt(4, 12)]),
+          numbers: buildUniqueNumbers([a, b, c], 6, 5, 42),
           operators: ['+', '-', '×', '÷'],
         };
       }
 
+      function generateForgePuzzle(grade) {
+        const g = Math.min(6, Math.max(1, Number(grade) || 3));
+        let puzzle = buildSinglePuzzle(g);
+        let guard = 0;
+        while (recentTargets.includes(puzzle.target) && guard < 10) {
+          puzzle = buildSinglePuzzle(g);
+          guard++;
+        }
+        recentTargets.push(puzzle.target);
+        if (recentTargets.length > 6) {
+          recentTargets.shift();
+        }
+        return puzzle;
+      }
+
       function evaluateTokens(tokens) {
         if (!Array.isArray(tokens) || tokens.length === 0) return { valid: false, value: null };
-        // 必須以數字開頭且以數字結尾，且數字與運算子交替
         for (let i = 0; i < tokens.length; i++) {
           const isNum = typeof tokens[i] === 'number';
           if (i % 2 === 0 && !isNum) return { valid: false, value: null };
@@ -472,7 +558,6 @@
         }
         if (typeof tokens[tokens.length - 1] !== 'number') return { valid: false, value: null };
 
-        // 第一階段：處理 × 與 ÷
         const stage1 = [tokens[0]];
         for (let i = 1; i < tokens.length; i += 2) {
           const op = tokens[i];
@@ -489,7 +574,6 @@
           }
         }
 
-        // 第二階段：處理 + 與 -
         let total = stage1[0];
         for (let i = 1; i < stage1.length; i += 2) {
           const op = stage1[i];
@@ -516,7 +600,7 @@
         maxCombo: 0,
         puzzle: null,
         usedNumberIndices: [],
-        tokens: [], // 混合 number 與 operator 字串
+        tokens: [],
         locked: false,
         lastTick: 0,
         timerId: null,
@@ -568,12 +652,12 @@
           slotsEl.innerHTML = '<span class="text-xs font-sans font-normal text-slate-500">請點選下方牌組開始拼算式...</span>';
         } else {
           slotsEl.innerHTML = state.tokens
-            .map((tok, idx) => {
+            .map((tok) => {
               const isNum = typeof tok === 'number';
               const cls = isNum
                 ? 'px-3 py-1 rounded-xl bg-amber-400/20 border border-amber-300/50 text-amber-200'
                 : 'px-2.5 py-1 rounded-xl bg-teal-400/20 border border-teal-300/50 text-teal-200';
-              return `<span key="${idx}" class="${cls}">${escapeHtml(String(tok))}</span>`;
+              return `<span class="${cls}">${escapeHtml(String(tok))}</span>`;
             })
             .join('');
         }
@@ -655,7 +739,6 @@
         }
         const lastTok = state.tokens[state.tokens.length - 1];
         if (typeof lastTok !== 'number') {
-          // 允許替換最後一個運算子
           state.tokens[state.tokens.length - 1] = op;
         } else {
           state.tokens.push(op);
