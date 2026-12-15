@@ -112,7 +112,8 @@
               <p class="text-xs font-mono text-amber-300/90 truncate">LONGAN · ARCADE</p>
             </div>
           </div>
-          <button id="openLogoConfigBtn" type="button" title="設定龍安 LOGO 路徑" class="p-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-slate-300 hover:text-amber-300 transition shrink-0" aria-label="設定龍安 LOGO 路徑">
+          <!-- 管理按鈕已隱藏 -->
+          <button id="openLogoConfigBtn" type="button" title="設定龍安 LOGO 路徑" class="hidden" aria-label="設定龍安 LOGO 路徑">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
@@ -157,11 +158,8 @@
             <span>完整紀錄明細</span>
           </button>
 
-          <button data-tab="gas" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-cardbg border border-transparent transition">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
+          <!-- 教師 GAS 與系統設定按鈕已隱藏 -->
+          <button data-tab="gas" type="button" class="nav-tab hidden">
             <span>教師 GAS 與系統設定</span>
           </button>
         </nav>
@@ -629,9 +627,9 @@ function jsonResponse_(obj) {
       ];
 
       const DEFAULT_PROFILE = {
-        name: '林子晴',
-        seat: '07',
-        id: 'S114007',
+        name: '',
+        seat: '',
+        id: '',
       };
 
       const DEFAULT_SLOTS = [
@@ -798,11 +796,23 @@ function jsonResponse_(obj) {
       }
 
       function syncProfileAndModeUI() {
-        const seatText = String(state.profile.seat || '00').padStart(2, '0');
+        const hasProfile = Boolean(
+          state.profile &&
+            String(state.profile.name || '').trim() &&
+            String(state.profile.seat || '').trim() &&
+            String(state.profile.id || '').trim()
+        );
+        const seatText = hasProfile ? String(state.profile.seat || '00').padStart(2, '0') : '--';
         document.getElementById('avatarBadge').textContent = seatText;
-        document.getElementById('displayStudentName').textContent = state.profile.name;
-        document.getElementById('displayStudentSeat').textContent = state.profile.seat;
-        document.getElementById('displayStudentId').textContent = state.profile.id;
+        document.getElementById('displayStudentName').textContent = hasProfile
+          ? state.profile.name
+          : '尚未登入';
+        document.getElementById('displayStudentSeat').textContent = hasProfile
+          ? state.profile.seat
+          : '--';
+        document.getElementById('displayStudentId').textContent = hasProfile
+          ? state.profile.id
+          : '請先登入';
         document.getElementById('gasUrlInput').value = state.gasUrl;
 
         const toggleBtn = document.getElementById('demoModeToggle');
@@ -894,21 +904,15 @@ function jsonResponse_(obj) {
                   }">
                     ${hasUrl ? '開始遊戲' : '尚未開放'}
                   </button>
-                  <button type="button" data-config-slot="${escapeAttr(slot.id)}" class="py-2.5 px-3 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-xs font-medium transition">
-                    設定
-                  </button>
                 </div>
               </div>
             `;
           })
           .join('');
 
-        grid.querySelectorAll('[data-config-slot]').forEach((btn) => {
-          btn.addEventListener('click', () => openSlotConfigModal(btn.dataset.configSlot));
-        });
-
         grid.querySelectorAll('[data-play-slot]').forEach((btn) => {
           btn.addEventListener('click', () => {
+            if (!ensureLoggedIn()) return;
             const slot = state.slots.find((s) => s.id === btn.dataset.playSlot);
             if (slot && slot.url) openSlotPlayModal(slot);
           });
@@ -1399,6 +1403,7 @@ function jsonResponse_(obj) {
         }
       }
 
+      // 觸發瀏覽器下載檔案
       function triggerFileDownload(filename, content, mimeType = 'text/plain;charset=utf-8') {
         try {
           const blob = new Blob([content], { type: mimeType });
@@ -1415,6 +1420,34 @@ function jsonResponse_(obj) {
           console.error('下載檔案失敗:', err);
           showToast('下載失敗，請改用複製功能手動存檔', 'warn');
         }
+      }
+
+      function openProfileModal(isMandatoryLogin = false) {
+        document.getElementById('inputStudentName').value = state.profile.name || '';
+        document.getElementById('inputStudentSeat').value = state.profile.seat || '';
+        document.getElementById('inputStudentId').value = state.profile.id || '';
+        const closeBtn = document.getElementById('closeProfileModalBtn');
+        const cancelBtn = document.getElementById('cancelProfileBtn');
+        const canDismiss = !isMandatoryLogin && Boolean(state.profile && state.profile.name);
+        if (closeBtn) closeBtn.classList.toggle('hidden', !canDismiss);
+        if (cancelBtn) cancelBtn.classList.toggle('hidden', !canDismiss);
+        document.getElementById('profileModal').dataset.mandatory = isMandatoryLogin ? 'true' : 'false';
+        document.getElementById('profileModal').classList.remove('hidden');
+      }
+
+      function ensureLoggedIn() {
+        const loggedIn = Boolean(
+          state.profile &&
+            String(state.profile.name || '').trim() &&
+            String(state.profile.seat || '').trim() &&
+            String(state.profile.id || '').trim()
+        );
+        if (!loggedIn) {
+          openProfileModal(true);
+          showToast('請先完成學員登入（姓名、座號、學號）再開始遊玩', 'warn');
+          return false;
+        }
+        return true;
       }
 
       function bindEvents() {
@@ -1449,6 +1482,7 @@ function jsonResponse_(obj) {
         });
 
         const launchFirstAvailableGame = () => {
+          if (!ensureLoggedIn()) return;
           const readySlot = state.slots.find((s) => s.url && s.url.trim());
           if (readySlot) {
             openSlotPlayModal(readySlot);
@@ -1459,30 +1493,37 @@ function jsonResponse_(obj) {
 
         document.getElementById('quickLaunchFirstGameBtn').addEventListener('click', launchFirstAvailableGame);
 
-        // 學員資料 Modal
+        // 學員資料 / 登入 Modal
         document.getElementById('editProfileBtn').addEventListener('click', () => {
-          document.getElementById('inputStudentName').value = state.profile.name;
-          document.getElementById('inputStudentSeat').value = state.profile.seat;
-          document.getElementById('inputStudentId').value = state.profile.id;
-          document.getElementById('profileModal').classList.remove('hidden');
+          openProfileModal(false);
         });
         document.getElementById('closeProfileModalBtn').addEventListener('click', () => {
+          if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
           document.getElementById('profileModal').classList.add('hidden');
         });
         document.getElementById('cancelProfileBtn').addEventListener('click', () => {
+          if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
           document.getElementById('profileModal').classList.add('hidden');
         });
         document.getElementById('profileForm').addEventListener('submit', (e) => {
           e.preventDefault();
+          const nameVal = document.getElementById('inputStudentName').value.trim();
+          const seatVal = document.getElementById('inputStudentSeat').value.trim();
+          const idVal = document.getElementById('inputStudentId').value.trim();
+          if (!nameVal || !seatVal || !idVal) {
+            showToast('請完整填寫姓名、座號與學號', 'warn');
+            return;
+          }
           state.profile = {
-            name: document.getElementById('inputStudentName').value.trim() || '未命名學員',
-            seat: document.getElementById('inputStudentSeat').value.trim() || '00',
-            id: document.getElementById('inputStudentId').value.trim() || 'S000',
+            name: nameVal,
+            seat: seatVal,
+            id: idVal,
           };
           saveJson(STORAGE_KEYS.PROFILE, state.profile);
           syncProfileAndModeUI();
+          document.getElementById('profileModal').dataset.mandatory = 'false';
           document.getElementById('profileModal').classList.add('hidden');
-          showToast('已更新學員資料', 'success');
+          showToast(`歡迎 ${nameVal}（座號 ${seatVal}）完成登入`, 'success');
         });
 
         document.getElementById('demoModeToggle').addEventListener('click', () => {
@@ -1536,6 +1577,9 @@ function jsonResponse_(obj) {
       renderHistoryAndLeaderboard();
       if (!state.demoMode && state.gasUrl) {
         fetchRecordsFromGas(true);
+      }
+      if (!state.profile || !state.profile.name || !state.profile.seat || !state.profile.id) {
+        openProfileModal(true);
       }
     })();
   </script>
