@@ -58,8 +58,9 @@
     <div class="space-y-5">
       <!-- 品牌 LOGO -->
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-teal-400 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <div id="brandLogoBox" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-teal-400 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0 overflow-hidden">
+          <img id="brandLogoImg" src="./longan-logo.png" alt="LAPS遊戲平台 LOGO" class="hidden w-full h-full object-cover" />
+          <svg id="brandLogoFallbackSvg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
           </svg>
         </div>
@@ -289,79 +290,30 @@
       const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
       const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
       const HUB_TAB_KEY = 'starfleet_hub_active_tab_v1';
+      const HUB_LOGO_KEY = 'starfleet_hub_logo_url_v1';
 
+      // 10 款遊戲完整清單（避免 GAME_SLOTS 未定義造成渲染中斷）
       const GAME_SLOTS = [
-        {
-          id: 'voxel-survivor',
-          title: 'Voxel Survivor: Infinite Rush',
-          tag: '3D 生存射擊',
-          desc: '3D 體素生存射擊與技能進化，挑戰 BOSS 與無盡模式。',
-          href: './voxel-survivor.html',
-        },
-        {
-          id: 'reflex-rail',
-          title: '反應力光軌',
-          tag: '節奏反應',
-          desc: '三條光軌節奏與刺障閃避，越後面越快、連擊越高。',
-          href: './reflex-rail.html',
-        },
-        {
-          id: 'logic-grid',
-          title: '邏輯數陣',
-          tag: '矩陣解謎',
-          desc: '3×3 與 4×4 能量矩陣推演，讓每列每欄同時達標。',
-          href: './logic-grid.html',
-        },
-        {
-          id: 'word-dash',
-          title: '單字星際衝刺',
-          tag: '知識攔截',
-          desc: '快速攔截單字、資科與數學答案，越答越快並累積連擊。',
-          href: './word-dash.html',
-        },
-        {
-          id: 'core-guard',
-          title: '核心防禦',
-          tag: '策略守門',
-          desc: '守衛中央龍安核心，攔截能量球並在波次間選擇強化方向。',
-          href: './core-guard.html',
-        },
-        {
-          id: 'lantern-delve',
-          title: '幻影地牢',
-          tag: '光影探險',
-          desc: '提著暖光燈籠探索地牢、尋找鑰匙與寶石並開啟傳送門。',
-          href: './lantern-delve.html',
-        },
-        {
-          id: 'math-quest',
-          title: '星艦數學挑戰',
-          tag: '1～6年級數學',
-          desc: '支援 1～6 年級不同程度選擇，大按鈕點擊作答適合平板。',
-          href: './math-quest.html',
-        },
-        {
-          id: 'chinese-quest',
-          title: '星艦國文挑戰',
-          tag: '1～6年級國文',
-          desc: '支援 1～6 年級國語程度自選，涵蓋注音、詞語、成語與修辭。',
-          href: './chinese-quest.html',
-        },
-        {
-          id: 'math-forge',
-          title: '星艦算式拼組',
-          tag: '1～6年級算式建構',
-          desc: '點選數字牌與運算子牌拼出目標算式，支援 1～6 年級難度。',
-          href: './math-forge.html',
-        },
-        {
-          id: 'chinese-forge',
-          title: '星艦國文拼詞',
-          tag: '1～6年級拼詞鍛造',
-          desc: '看語意線索依序點選字卡拼出詞語或成語，支援 1～6 年級。',
-          href: './chinese-forge.html',
-        },
+        { id: 'voxel-survivor', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
+        { id: 'reflex-rail', title: '反應力光軌 Reflex Rail', tag: '三軌節奏反應', desc: '三條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
+        { id: 'logic-grid', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
+        { id: 'word-dash', title: '單字星際衝刺 Word Dash', tag: '知識攔截問答', desc: '涵蓋資訊、英文、數學、資安與邏輯題庫，隨答對加快節奏。', href: './word-dash.html' },
+        { id: 'core-guard', title: '核心防禦 Core Guard', tag: '環形防禦強化', desc: '守衛中央龍安核心，點擊攔截能量球與星標目標並選波次強化。', href: './core-guard.html' },
+        { id: 'lantern-delve', title: '幻影地牢 Lantern Delve', tag: '燈籠光影探險', desc: '暖光燈籠聚光燈探險，尋找鑰匙開啟傳送門並避開守衛陷阱。', href: './lantern-delve.html' },
+        { id: 'math-quest', title: '星艦數學挑戰 Math Quest', tag: '1～6年級數學', desc: '支援 1～6 年級程度切換，平板大按鈕點擊作答與連擊加分。', href: './math-quest.html' },
+        { id: 'chinese-quest', title: '星艦國文挑戰 Chinese Quest', tag: '1～6年級國文', desc: '涵蓋注音、量詞、多音字、成語與修辭，1～6 年級自選程度。', href: './chinese-quest.html' },
+        { id: 'math-forge', title: '星艦算式拼組 Math Forge', tag: '1～6年級算式拼組', desc: '點選數字牌與運算子牌拼出目標算式，動手算不靠猜選項。', href: './math-forge.html' },
+        { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' },
       ];
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
 
       const state = {
         profile: { id: 'GUEST', name: '訪客學員', seat: '01' },
@@ -370,13 +322,70 @@
         activeTab: 'games',
       };
 
-      function escapeHtml(str) {
-        return String(str)
-          .replaceAll('&', '&amp;')
-          .replaceAll('<', '&lt;')
-          .replaceAll('>', '&gt;')
-          .replaceAll('"', '&quot;')
-          .replaceAll("'", '&#39;');
+      function initBrandLogo() {
+        const imgEl = document.getElementById('brandLogoImg');
+        const svgEl = document.getElementById('brandLogoFallbackSvg');
+        const logoBox = document.getElementById('brandLogoBox');
+        if (!imgEl || !svgEl) return;
+
+        let customLogo = '';
+        try {
+          customLogo = (localStorage.getItem(HUB_LOGO_KEY) || '').trim();
+        } catch (err) {
+          customLogo = '';
+        }
+
+        const cacheBust = `?v=${Date.now()}`;
+        const rawCandidates = [
+          customLogo,
+          './longan-logo.png',
+          './LONGAN-LOGO.png',
+          './assets/longan-logo.png',
+          './logo.png',
+          './LOGO.png',
+          './logo.jpg',
+          './LOGO.jpg',
+          './logo.jpeg',
+          './logo.webp',
+          './logo.svg',
+          './assets/logo.png',
+          './assets/logo.jpg',
+          './assets/logo.svg',
+        ].filter(Boolean);
+
+        const candidates = rawCandidates.map((u) =>
+          u.startsWith('http') || u.startsWith('data:')
+            ? u
+            : `${u}${u.includes('?') ? '&' : '?'}t=${Date.now()}`
+        );
+        let idx = 0;
+
+        function tryNextLogo() {
+          if (idx >= candidates.length) {
+            imgEl.classList.add('hidden');
+            svgEl.classList.remove('hidden');
+            if (logoBox) {
+              logoBox.classList.remove('bg-slate-900', 'border', 'border-slate-700');
+              logoBox.classList.add('bg-gradient-to-br', 'from-indigo-500', 'via-purple-500', 'to-teal-400');
+            }
+            return;
+          }
+          const src = candidates[idx++];
+          imgEl.onload = () => {
+            imgEl.classList.remove('hidden');
+            svgEl.classList.add('hidden');
+            if (logoBox) {
+              logoBox.classList.remove('bg-gradient-to-br', 'from-indigo-500', 'via-purple-500', 'to-teal-400');
+              logoBox.classList.add('bg-slate-900', 'border', 'border-slate-700');
+            }
+          };
+          imgEl.onerror = () => {
+            tryNextLogo();
+          };
+          imgEl.src = src;
+        }
+
+        tryNextLogo();
       }
 
       function normalizeGameId(record) {
@@ -794,6 +803,7 @@
       }
 
       switchTab(initialTab);
+      initBrandLogo();
       loadProfile();
       syncAllData();
     })();
