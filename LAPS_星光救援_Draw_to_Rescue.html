@@ -68,8 +68,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
    <div class="overlay" id="startOverlay"><div class="modal">
     <div class="eyebrow">A LITTLE LINE · A BIG RESCUE</div>
     <h2>畫出希望的路</h2>
-    <p>小星球迷路了！用手指畫出橋梁、斜坡或防護牆，讓星星安全滾進光之基地。善用重力與反彈，避開危險障礙。</p>
-    <div class="badges"><span class="badge">✍ 手指畫線</span><span class="badge">◉ 物理碰撞</span><span class="badge">★ 八道關卡</span></div>
+    <p>小星球迷路了！用手指畫出橋梁、斜坡或翹翹板，讓星星安全滾進光之基地。善用支點槓桿與反彈，避開危險障礙。</p>
+    <div class="badges"><span class="badge">✍ 手指畫線</span><span class="badge">⚖ 翹翹板支點</span><span class="badge">★ 八道關卡</span></div>
     <button class="primary" id="startBtn" type="button">開始救援 →</button>
    </div></div>
    <div class="overlay hidden" id="resultOverlay"><div class="modal">
@@ -86,7 +86,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     <button class="tool" id="undoBtn" type="button">↶ 復原</button><button class="tool" id="clearBtn" type="button">✕ 清空</button>
    </div></div>
    <div class="card"><h3>MISSION / 任務</h3><div class="tip" id="mission">畫出一條安全的路，讓星星抵達基地！</div><div class="leveldots" id="dots"></div><button class="primary" id="launchBtn" type="button" style="margin-top:11px">▶ 開始模擬</button><button class="secondary" id="resetBtn" type="button" style="margin-top:6px">⟲ 重設關卡</button></div>
-   <div class="card"><h3>HOW TO PLAY / 操作</h3><div class="tip">1. 在畫面空白處<strong>按住並拖曳</strong>畫線。<br>2. 線條具彈性與助推，畫出<strong>下凹接球槽或斜坡</strong>可把球彈高。<br>3. 點擊「開始模擬」觀察，或按「回到畫線」微調。<br>4. 抵達光之基地即可過關。</div></div>
+   <div class="card"><h3>HOW TO PLAY / 操作</h3><div class="tip">1. 畫線跨過牆壁時，會以牆壁為支點形成<strong>翹翹板</strong>（顯示金色支點）。<br>2. 球壓在支點左側下沉時，右端會往上翹起把球彈高。<br>3. 也可畫斜坡或彈跳弧線接力抵達基地。</div></div>
   </aside>
  </main>
  <div class="bottomhint">DESIGNED FOR TABLETS · LANDSCAPE EXPERIENCE · LAPS GAME STUDIO</div>
@@ -117,16 +117,19 @@ function initGame(){
  $('backBtn').addEventListener('click',backHub);
 
  const W=1000,H=600;
- let scale=1,ox=0,oy=0,dpr=1,levelIndex=0,score=0,submitted=false,tool='draw',drawing=false,sim=false,won=false,failed=false,lines=[],currentLine=null,ball=null,particles=[],elapsed=0,ink=100,toastTimer;
+ let scale=1,ox=0,oy=0,dpr=1,levelIndex=0,score=0,submitted=false,tool='draw',drawing=false,sim=false,won=false,failed=false;
+ // 每條線結構：{ pts:[{x,y}], pivot:{x,y}|null, angle:0, angVel:0 }
+ let strokes=[],currentStroke=null,ball=null,particles=[],elapsed=0,ink=100,toastTimer;
+
  const levels=[
   {name:'第一道曙光',start:[110,115],goal:[875,485],mission:'畫一條斜坡，讓星星順著重力滑向基地。',walls:[],hazards:[],ink:100},
   {name:'跨越裂谷',start:[105,145],goal:[885,465],mission:'星星需要跨過中央裂谷。畫出一座穩固的橋！',walls:[[420,350,470,600],[560,350,610,600]],hazards:[],ink:100},
   {name:'避開尖刺',start:[110,115],goal:[890,480],mission:'尖刺會讓星星失敗。畫出安全的高架路線。',walls:[],hazards:[[440,485,540,540],[570,485,670,540]],ink:95},
-  {name:'彈跳時刻',start:[100,460],goal:[890,125],mission:'基地在高處！先畫下凹彈跳弧線接住星星，再往上彈跳越過牆面。',walls:[[500,290,560,600]],hazards:[],ink:100},
+  {name:'彈跳時刻',start:[100,460],goal:[890,125],mission:'畫一條線跨過中間牆壁形成翹翹板！球壓下左端時，右端會往上把球彈向基地。',walls:[[500,310,560,600]],hazards:[],ink:100},
   {name:'移動障礙',start:[100,140],goal:[890,460],mission:'小心巡邏能量球，設計一條不會碰撞的路徑。',walls:[],hazards:[[480,285,520,325]],ink:90,moving:true},
   {name:'雙重陷阱',start:[100,120],goal:[900,480],mission:'連續避開兩組尖刺，注意線條角度與落點。',walls:[],hazards:[[340,470,440,535],[620,470,720,535]],ink:85},
-  {name:'光之迷宮',start:[105,490],goal:[890,115],mission:'利用彈跳與斜坡穿越牆面缺口，讓星星抵達高處基地。',walls:[[300,260,350,600],[620,0,670,350]],hazards:[],ink:90},
-  {name:'最後的救援',start:[95,500],goal:[900,105],mission:'終極挑戰！結合彈跳弧線與安全路徑完成救援。',walls:[[260,340,310,600],[500,0,550,295],[730,310,780,600]],hazards:[[410,510,480,555],[620,340,690,385]],ink:90}
+  {name:'光之迷宮',start:[105,490],goal:[890,115],mission:'善用翹翹板或斜坡穿越牆面缺口，讓星星抵達高處基地。',walls:[[300,260,350,600],[620,0,670,350]],hazards:[],ink:90},
+  {name:'最後的救援',start:[95,500],goal:[900,105],mission:'終極挑戰！結合翹翹板支點與安全路徑完成救援。',walls:[[260,340,310,600],[500,0,550,295],[730,310,780,600]],hazards:[[410,510,480,555],[620,340,690,385]],ink:90}
  ];
  let movingHazard={x:500,y:305,r:24,dir:1};
 
@@ -138,11 +141,36 @@ function initGame(){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.style.opacity=0},1500);
  }
 
+ // 偵測線條是否跨過牆壁水平範圍，並以牆壁頂部中央作為翹翹板支點
+ function computePivot(pts){
+  if(!pts||pts.length<2)return null;
+  let minX=pts[0].x,maxX=pts[0].x;
+  for(const p of pts){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x}
+  for(const w of level().walls){
+   const wx1=w[0],wy1=w[1],wx2=w[2],wcx=(wx1+wx2)/2;
+   if(minX<wx1-10&&maxX>wx2+10){
+    // 找最靠近牆壁水平中心的點
+    let best=pts[0],bestD=Math.abs(pts[0].x-wcx);
+    for(const p of pts){const d=Math.abs(p.x-wcx);if(d<bestD){bestD=d;best=p}}
+    return {x:wcx,y:Math.min(best.y,wy1)};
+   }
+  }
+  return null;
+ }
+
+ // 取得經過翹翹板旋轉後的實際座標
+ function getWorldPt(stroke,p){
+  if(!stroke.pivot||!stroke.angle)return p;
+  const dx=p.x-stroke.pivot.x,dy=p.y-stroke.pivot.y;
+  const c=Math.cos(stroke.angle),s=Math.sin(stroke.angle);
+  return {x:stroke.pivot.x+dx*c-dy*s,y:stroke.pivot.y+dx*s+dy*c};
+ }
+
  function syncControls(){
   const locked=sim||won||failed;
   document.querySelectorAll('[data-tool]').forEach(b=>{b.disabled=locked});
-  $('undoBtn').disabled=locked||!lines.length;
-  $('clearBtn').disabled=locked||!lines.length;
+  $('undoBtn').disabled=locked||!strokes.length;
+  $('clearBtn').disabled=locked||!strokes.length;
   if(won||failed){$('launchBtn').textContent='▶ 開始模擬';$('launchBtn').disabled=true}
   else if(sim){$('launchBtn').textContent='⏸ 回到畫線';$('launchBtn').disabled=false}
   else{$('launchBtn').textContent='▶ 開始模擬';$('launchBtn').disabled=false}
@@ -180,8 +208,13 @@ function initGame(){
   return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};
  }
 
+ function resetStrokeAngles(){
+  for(const st of strokes){st.angle=0;st.angVel=0}
+ }
+
  function resetBallOnly(){
-  sim=false;won=false;failed=false;drawing=false;currentLine=null;elapsed=0;
+  sim=false;won=false;failed=false;drawing=false;currentStroke=null;elapsed=0;
+  resetStrokeAngles();
   ball={x:level().start[0],y:level().start[1],vx:0,vy:0,r:17,angle:0,spin:0};
   initMovingHazard();
   $('resultOverlay').classList.add('hidden');
@@ -190,7 +223,7 @@ function initGame(){
 
  function reset(){
   sim=false;won=false;failed=false;submitted=false;drawing=false;
-  lines=[];currentLine=null;particles=[];elapsed=0;ink=level().ink;
+  strokes=[];currentStroke=null;particles=[];elapsed=0;ink=level().ink;
   ball={x:level().start[0],y:level().start[1],vx:0,vy:0,r:17,angle:0,spin:0};
   initMovingHazard();
   $('resultOverlay').classList.add('hidden');
@@ -213,19 +246,20 @@ function initGame(){
   b.addEventListener('click',()=>{if(sim||won||failed)return;setTool(b.dataset.tool)});
  });
  $('undoBtn').addEventListener('click',()=>{
-  if(sim||won||failed||!lines.length)return;
-  lines.pop();ink=Math.min(level().ink,ink+10);updateHud();draw();
+  if(sim||won||failed||!strokes.length)return;
+  strokes.pop();ink=Math.min(level().ink,ink+10);updateHud();draw();
  });
  $('clearBtn').addEventListener('click',()=>{
   if(sim||won||failed)return;
-  lines=[];ink=level().ink;updateHud();draw();
+  strokes=[];ink=level().ink;updateHud();draw();
  });
  $('resetBtn').addEventListener('click',reset);
  $('retryBtn').addEventListener('click',resetBallOnly);
  $('launchBtn').addEventListener('click',()=>{
   if(won||failed)return;
   if(sim){resetBallOnly();toast('已回到畫線模式');return}
-  if(!lines.length){toast('先畫一條線再開始模擬吧！');return}
+  if(!strokes.length){toast('先畫一條線再開始模擬吧！');return}
+  resetStrokeAngles();
   sim=true;won=false;failed=false;
   ball.x=level().start[0];ball.y=level().start[1];ball.vx=0;ball.vy=0;ball.spin=0;elapsed=0;
   initMovingHazard();syncControls();toast('星星出發！');
@@ -240,30 +274,45 @@ function initGame(){
   if(tool==='draw'&&ink<=0.2){toast('墨水已用完，請擦除或復原！');return}
   drawing=true;
   try{canvas.setPointerCapture(e.pointerId)}catch(_){}
-  if(tool==='draw'){currentLine=[p];lines.push(currentLine);syncControls()}else eraseAt(p);
+  if(tool==='draw'){
+   currentStroke={pts:[p],pivot:null,angle:0,angVel:0};
+   strokes.push(currentStroke);
+   syncControls();
+  }else eraseAt(p);
   draw();
  }
 
  function pointerMove(e){
   if(!drawing||sim||won||failed)return;
   const p=pos(e);
-  if(tool==='draw'&¤tLine){
-   const last=currentLine[currentLine.length-1];
+  if(tool==='draw'&¤tStroke){
+   const pts=currentStroke.pts;
+   const last=pts[pts.length-1];
    const dist=Math.hypot(p.x-last.x,p.y-last.y);
    if(dist>7){
-    const cost=dist*.03;
-    if(ink>=cost){currentLine.push(p);ink=Math.max(0,ink-cost);updateHud()}
+    const cost=dist*.028;
+    if(ink>=cost){
+     pts.push(p);
+     currentStroke.pivot=computePivot(pts);
+     ink=Math.max(0,ink-cost);
+     updateHud();
+    }
    }
   }else if(tool==='erase'){eraseAt(p)}
   draw();
  }
 
  function pointerUp(){
-  if(currentLine&¤tLine.length<2){
-   const idx=lines.indexOf(currentLine);
-   if(idx!==-1)lines.splice(idx,1);
+  if(currentStroke){
+   if(currentStroke.pts.length<2){
+    const idx=strokes.indexOf(currentStroke);
+    if(idx!==-1)strokes.splice(idx,1);
+   }else{
+    currentStroke.pivot=computePivot(currentStroke.pts);
+    if(currentStroke.pivot)toast('已建立翹翹板支點！');
+   }
   }
-  drawing=false;currentLine=null;syncControls();
+  drawing=false;currentStroke=null;syncControls();
  }
 
  canvas.addEventListener('pointerdown',pointerDown);
@@ -278,18 +327,42 @@ function initGame(){
  }
 
  function eraseAt(p){
-  for(let i=lines.length-1;i>=0;i--){
-   const l=lines[i];
-   if(l.some((q,j)=>j&&pointSeg(p,q,l[j-1])<22)){
-    lines.splice(i,1);ink=Math.min(level().ink,ink+12);updateHud();break;
+  for(let i=strokes.length-1;i>=0;i--){
+   const pts=strokes[i].pts;
+   if(pts.some((q,j)=>j&&pointSeg(p,q,pts[j-1])<22)){
+    strokes.splice(i,1);ink=Math.min(level().ink,ink+12);updateHud();break;
    }
   }
  }
 
+ function updateSeesaws(dt){
+  for(const st of strokes){
+   if(!st.pivot)continue;
+   // 球在支點左側時：向下壓會使 angle 增加（右端向上翹起）
+   const relX=ball.x-st.pivot.x;
+   const relY=ball.y-st.pivot.y;
+   const nearArm=Math.abs(relX)<320&&Math.abs(relY)<95;
+   if(nearArm&&ball.vy>20){
+    const lever=clamp(relX/180,-1.4,1.4);
+    // 左側（lever < 0）往下壓 -> -lever > 0 -> angVel > 0 -> 右側上揚
+    st.angVel+=(-lever)*Math.min(ball.vy,360)*0.012*dt*60;
+   }
+   // 輕微回彈阻尼，限制最大偏轉角度避免翻過頭
+   st.angVel*=Math.pow(0.92,dt*60);
+   st.angle+=st.angVel*dt;
+   const maxAng=0.46;
+   if(st.angle>maxAng){st.angle=maxAng;st.angVel=Math.min(0,st.angVel)}
+   if(st.angle<-maxAng){st.angle=-maxAng;st.angVel=Math.max(0,st.angVel)}
+  }
+ }
+
  function lineCollision(dt){
-  for(const l of lines){
-   for(let i=1;i<l.length;i++){
-    const a=l[i-1],b=l[i],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  for(const st of strokes){
+   const pts=st.pts;
+   for(let i=1;i<pts.length;i++){
+    const a=getWorldPt(st,pts[i-1]);
+    const b=getWorldPt(st,pts[i]);
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
     if(len<2)continue;
     const t=clamp(((ball.x-a.x)*dx+(ball.y-a.y)*dy)/(len*len),0,1);
     const qx=a.x+t*dx,qy=a.y+t*dy;
@@ -299,17 +372,23 @@ function initGame(){
     if(ny>0.35&&ball.y>qy){nx=-nx;ny=-ny}
     ball.x+=nx*(ball.r+2-dist);
     ball.y+=ny*(ball.r+2-dist);
+
+    // 若此線段是翹翹板且正在往上翹，給予向上的彈射速度
+    if(st.pivot&&st.angVel>0.12&&(qx-st.pivot.x)>-20){
+     const lift=Math.min(440,st.angVel*380);
+     ball.vy=Math.min(ball.vy,-lift*0.75);
+     ball.vx+=lift*0.52;
+    }
+
     const vn=ball.vx*nx+ball.vy*ny;
     if(vn<0){
-     // 適度反彈讓球能靠下凹線槽彈起
-     const restitution=vn<-140?0.52:0.22;
+     const restitution=vn<-140?0.48:0.2;
      ball.vx-=(1+restitution)*vn*nx;
      ball.vy-=(1+restitution)*vn*ny;
      const tx=-ny,ty=nx;
      let vt=ball.vx*tx+ball.vy*ty;
-     // 若線段朝右上方延伸且球往右滾，給予輕微助推方便爬坡
      const slopeRightUp=(dx>0&&dy<0);
-     if(slopeRightUp&&ball.vx>15){vt+=140*dt*60}
+     if(slopeRightUp&&ball.vx>15){vt+=115*dt*60}
      const friction=Math.pow(0.955,dt*60);
      vt*=friction;
      ball.vx=vt*tx+(ball.vx-(ball.vx*tx+ball.vy*ty)*tx);
@@ -380,6 +459,7 @@ function initGame(){
  function update(dt){
   if(!sim)return;
   elapsed+=dt;
+  updateSeesaws(dt);
   const b=ball,steps=6,step=dt/steps;
   for(let k=0;k<steps;k++){
    b.vy+=430*step;
@@ -443,7 +523,23 @@ function initGame(){
   if(level().moving){ctx.save();ctx.shadowColor='#ff6e95';ctx.shadowBlur=24;ctx.fillStyle='#fa628d';ctx.beginPath();ctx.arc(movingHazard.x,movingHazard.y,movingHazard.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffd1dd';ctx.lineWidth=3;ctx.stroke();ctx.restore()}
   const g=level().goal;ctx.save();ctx.translate(g[0],g[1]);ctx.shadowColor='#ffd36e';ctx.shadowBlur=28;ctx.strokeStyle='#ffe5a4';ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,33+Math.sin(performance.now()/280)*3,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#63e7df';ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,22,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ffe8a9';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✦',0,1);ctx.restore();
   const s=level().start;ctx.fillStyle='#63e7df22';ctx.beginPath();ctx.arc(s[0],s[1],36,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#63e7df88';ctx.lineWidth=2;ctx.stroke();
-  for(const l of lines){if(l.length<2)continue;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='#62e6e0';ctx.shadowBlur=13;ctx.strokeStyle='#62e6e0';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(l[0].x,l[0].y);for(let i=1;i<l.length;i++)ctx.lineTo(l[i].x,l[i].y);ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#d8fffa';ctx.lineWidth=2;ctx.stroke();ctx.restore()}
+
+  for(const st of strokes){
+   if(st.pts.length<2)continue;
+   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.shadowColor='#62e6e0';ctx.shadowBlur=13;ctx.strokeStyle='#62e6e0';ctx.lineWidth=8;
+   ctx.beginPath();
+   const p0=getWorldPt(st,st.pts[0]);
+   ctx.moveTo(p0.x,p0.y);
+   for(let i=1;i<st.pts.length;i++){const wp=getWorldPt(st,st.pts[i]);ctx.lineTo(wp.x,wp.y)}
+   ctx.stroke();ctx.shadowBlur=0;ctx.strokeStyle='#d8fffa';ctx.lineWidth=2;ctx.stroke();
+   if(st.pivot){
+    ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(st.pivot.x,st.pivot.y,6,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#fff3c4';ctx.lineWidth=2;ctx.stroke();
+   }
+   ctx.restore();
+  }
+
   if(ball){ctx.save();ctx.translate(ball.x,ball.y);ctx.rotate(ball.angle||0);ctx.shadowColor='#ffe28a';ctx.shadowBlur=25;const gr=ctx.createRadialGradient(-6,-7,2,0,0,ball.r+4);gr.addColorStop(0,'#fffde8');gr.addColorStop(.35,'#ffe68d');gr.addColorStop(1,'#f29d42');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(0,0,ball.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff4c7';ctx.lineWidth=2;ctx.stroke();ctx.strokeStyle='#fff8d8aa';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,ball.r*.62,-.7,1.5);ctx.stroke();ctx.fillStyle='#fff';ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(-6,-7,4,0,Math.PI*2);ctx.fill();ctx.restore()}
   for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
   ctx.fillStyle='#a9c0dc';ctx.font='700 14px Inter, sans-serif';ctx.textAlign='left';ctx.fillText('START',s[0]-25,s[1]-48);ctx.textAlign='center';ctx.fillText('LIGHT BASE',g[0],g[1]+62);
