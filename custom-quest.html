@@ -188,7 +188,7 @@
         params.get('gasUrl') ||
         localStorage.getItem(HUB_GAS_KEY) ||
         DEFAULT_GAS_URL
-      ).trim().replace(/\\/+$/, '');
+      ).trim().replace(/\/+$/, '');
 
       let profile = { id: 'GUEST', name: '訪客學員', seat: '01' };
       try {
