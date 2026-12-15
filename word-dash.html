@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>星際單字／知識攔截 Word Dash — LAPS遊戲平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #090D16;
+      color: #F8FAFC;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .dash-bg {
+      background-image:
+        radial-gradient(circle at 25% 15%, rgba(45, 212, 191, 0.13), transparent 42%),
+        radial-gradient(circle at 80% 20%, rgba(251, 191, 36, 0.11), transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .option-card {
+      transition: transform 0.09s ease, border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .option-card:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="dash-bg min-h-screen flex flex-col">
+  <!-- 頂部狀態與返回列 -->
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
+        ← 返回 LAPS 首頁
+      </button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">星際單字／知識攔截 Word Dash</h1>
+          <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-teal-400/15 text-teal-300 border border-teal-400/30 truncate">
+            學員：載入中
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時數據 HUD -->
+    <div class="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">得分</div>
+        <div id="hudScore" class="text-base sm:text-lg font-extrabold text-amber-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">答對數</div>
+        <div id="hudCorrect" class="text-base sm:text-lg font-extrabold text-white">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">連擊</div>
+        <div id="hudCombo" class="text-base sm:text-lg font-extrabold text-teal-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">剩餘時間</div>
+        <div id="hudTime" class="text-base sm:text-lg font-extrabold text-rose-300">60.0s</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央攔截問答舞台 -->
+  <main class="relative flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl rounded-3xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-2xl space-y-5">
+      <!-- 題目類別與速度節奏列 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span id="questionCategoryBadge" class="px-2.5 py-1 rounded-lg bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
+            資訊科技
+          </span>
+          <span class="text-xs text-slate-400 font-mono">
+            節奏倍率：<span id="paceBadge" class="text-amber-300 font-bold">1.0x</span>
+          </span>
+        </div>
+        <div class="text-xs font-mono text-slate-400">
+          快捷鍵：<span class="text-slate-200 font-bold">1 / 2 / 3 / 4</span> 或直接點選方塊
+        </div>
+      </div>
+
+      <!-- 題目倒數進度條 -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between text-xs font-mono text-slate-400">
+          <span>本題攔截倒數</span>
+          <span id="questionTimerText" class="text-teal-300 font-bold">6.0s</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+          <div id="questionTimerBar" class="h-full w-full bg-gradient-to-r from-teal-400 via-amber-300 to-rose-400 transition-all duration-75"></div>
+        </div>
+      </div>
+
+      <!-- 上方提示詞卡片 -->
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-5 sm:p-6 text-center space-y-2">
+        <div id="questionSubHint" class="text-xs font-mono text-amber-300/90">
+          請在時間結束前攔截正確答案方塊
+        </div>
+        <h2 id="questionPrompt" class="text-xl sm:text-2xl md:text-3xl font-black text-white leading-snug">
+          準備出擊，攔截正確答案！
+        </h2>
+      </div>
+
+      <!-- 下方 3～4 個選項方塊網格 -->
+      <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 由 JS 動態渲染選項方塊 -->
+      </div>
+
+      <!-- 即時回饋列 -->
+      <div id="feedbackBanner" class="rounded-xl bg-slate-950/70 border border-slate-800/80 px-4 py-2.5 text-xs sm:text-sm text-slate-300 flex items-center justify-between gap-2">
+        <span id="feedbackText">答對加分並累積連擊；答錯會中斷連擊並扣除 2.5 秒時間！</span>
+        <span id="comboBonusPreview" class="font-mono text-xs text-amber-300 shrink-0">連擊加成 +0</span>
+      </div>
+    </div>
+
+    <!-- 開始遮罩 -->
+    <div id="startOverlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-slate-700/80 p-6 text-center space-y-4 shadow-2xl">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
+          60 SEC CHALLENGE · QUESTION BANK READY
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">星際單字／知識攔截</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          上方會顯示<span class="text-amber-300 font-bold">英文單字、資訊科概念或數學提示</span>，下方出現 3～4 個選項方塊。
+          在倒數結束前點選（或按 <span class="font-mono text-teal-300">1~4</span>）正確答案完成攔截！
+        </p>
+        <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 text-xs text-slate-300 space-y-1 text-left leading-relaxed">
+          <div>• <span class="text-teal-300 font-bold">越答越快：</span>隨著答對題數增加，每題倒數節奏會加快，考驗專注與反應。</div>
+          <div>• <span class="text-rose-400 font-bold">答錯代價：</span>答錯或逾時會中斷連擊並扣除 <span class="font-mono font-bold">2.5s</span> 時間。</div>
+          <div>• <span class="text-amber-300 font-bold">可換題庫：</span>程式碼頂部設有 <code class="font-mono text-teal-300">QUESTION_BANK</code> 陣列，日後可輕鬆替換科目題庫。</div>
+        </div>
+        <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
+          開始知識攔截
+        </button>
+        <div class="text-[11px] text-slate-400">創作者：龍安資科老師黃詠澂</div>
+      </div>
+    </div>
+
+    <!-- 結算遮罩 -->
+    <div id="endOverlay" class="hidden fixed inset-0 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-teal-400/40 p-6 text-center space-y-4 shadow-2xl">
+        <div class="text-xs font-mono uppercase tracking-widest text-teal-300">INTERCEPT COMPLETE</div>
+        <h2 class="text-2xl font-black text-white">本局結算</h2>
+        <div id="endPlayerInfo" class="text-xs text-slate-300 font-mono">學員：--</div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最終得分</div>
+            <div id="endScore" class="text-lg font-mono font-extrabold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">答對題數</div>
+            <div id="endCorrect" class="text-lg font-mono font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最高連擊</div>
+            <div id="endMaxCombo" class="text-lg font-mono font-extrabold text-teal-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+          正在同步成績紀錄...
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="replayBtn" type="button" class="flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+            再玩一次
+          </button>
+          <button id="endBackHubBtn" type="button" class="flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            返回 LAPS 首頁
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 可自訂替換的題庫陣列（日後換單字、資科或各科題庫只要改這裡）
+      // =====================================================================
+      const QUESTION_BANK = [
+        {
+          category: '資訊科技',
+          hint: '找出對應的程式或網路概念',
+          prompt: '在網頁中用來負責「結構與內容」的標準語言是？',
+          options: ['HTML', 'CSS', 'SQL', 'FTP'],
+          answerIndex: 0,
+        },
+        {
+          category: '資訊科技',
+          hint: '找出對應的程式或網路概念',
+          prompt: '二進位數「1010」轉換成十進位是多少？',
+          options: ['8', '10', '12', '14'],
+          answerIndex: 1,
+        },
+        {
+          category: '資訊科技',
+          hint: '找出對應的程式或網路概念',
+          prompt: '下列哪一種結構會按照「先進先出（FIFO）」順序運作？',
+          options: ['堆疊 (Stack)', '佇列 (Queue)', '二元樹 (Tree)', '雜湊表 (Hash)'],
+          answerIndex: 1,
+        },
+        {
+          category: '英文單字',
+          hint: '選出正確的中文詞彙意思',
+          prompt: '星艦指令：攔截單字 "ALGORITHM"',
+          options: ['演算法', '資料庫', '螢幕解析度', '防火牆'],
+          answerIndex: 0,
+        },
+        {
+          category: '英文單字',
+          hint: '選出正確的中文詞彙意思',
+          prompt: '星艦指令：攔截單字 "COLLABORATE"',
+          options: ['警告', '協作、合作', '忽略', '刪除'],
+          answerIndex: 1,
+        },
+        {
+          category: '英文單字',
+          hint: '選出正確的中文詞彙意思',
+          prompt: '星艦指令：攔截單字 "DISCOVER"',
+          options: ['發現', '隱藏', '修理', '旅行'],
+          answerIndex: 0,
+        },
+        {
+          category: '數學快算',
+          hint: '快速計算出正確數值',
+          prompt: '15 × 4 ＋ 20 ＝ ？',
+          options: ['70', '80', '90', '60'],
+          answerIndex: 1,
+        },
+        {
+          category: '數學快算',
+          hint: '快速計算出正確數值',
+          prompt: '一個正三角形的每一個內角都是幾度？',
+          options: ['45°', '60°', '90°', '120°'],
+          answerIndex: 1,
+        },
+        {
+          category: '數學快算',
+          hint: '快速計算出正確數值',
+          prompt: '若 3x ＋ 6 ＝ 21，則 x 等於多少？',
+          options: ['3', '5', '7', '9'],
+          answerIndex: 1,
+        },
+        {
+          category: '資安素養',
+          hint: '選擇最安全的資安做法',
+          prompt: '設定密碼時，下列哪一項做法最安全？',
+          options: ['生日當密碼', '所有網站用同一組', '長度足夠且混搭大小寫與符號', '寫在便利貼貼螢幕'],
+          answerIndex: 2,
+        },
+        {
+          category: '資安素養',
+          hint: '選擇最安全的資安做法',
+          prompt: '收到來路不明的「中獎通知」連結，最恰當的做法是？',
+          options: ['立刻輸入帳號密碼領獎', '不隨意點擊並向師長或官方查證', '轉發給全班同學確認', '直接關閉防火牆'],
+          answerIndex: 1,
+        },
+        {
+          category: '邏輯推理',
+          hint: '找出數列規律的下一個數字',
+          prompt: '數列 2, 6, 12, 20, 30, __ 下一個數字是？',
+          options: ['36', '40', '42', '48'],
+          answerIndex: 2,
+        },
+      ];
+
+      // =====================================================================
+      // 2. 平台參數、學員資料與 GAS 端點
+      // =====================================================================
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+      const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
+      const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      const paramId = (params.get('studentId') || '').trim();
+      const paramName = (params.get('studentName') || '').trim();
+      const paramGas = (params.get('gasUrl') || '').trim();
+      const paramReturnUrl = (params.get('returnUrl') || '').trim();
+
+      function readSavedProfile() {
+        try {
+          const raw = localStorage.getItem(HUB_PROFILE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      const savedProfile = readSavedProfile();
+      const student = {
+        id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
+        name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
+        seat: (savedProfile && savedProfile.seat) || '',
+      };
+
+      const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+      const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
+
+      document.getElementById('playerTagBadge').textContent =
+        student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
+
+      function goBackToHub() {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
+            return;
+          }
+        } catch (err) {
+          console.warn('無法通知外層視窗:', err);
+        }
+        window.location.href = paramReturnUrl || './index.html';
+      }
+
+      document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
+      document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
+
+      // =====================================================================
+      // 3. 輕量音效回饋
+      // =====================================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+
+      function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.07) {
+        if (!AudioCtx) return;
+        try {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {
+          // 忽略音訊限制
+        }
+      }
+
+      // =====================================================================
+      // 4. 遊戲狀態與出題引擎
+      // =====================================================================
+      const TOTAL_ROUND_SECONDS = 60.0;
+      const WRONG_TIME_PENALTY = 2.5;
+
+      const game = {
+        running: false,
+        ended: false,
+        timeLeft: TOTAL_ROUND_SECONDS,
+        elapsed: 0,
+        score: 0,
+        correctCount: 0,
+        combo: 0,
+        maxCombo: 0,
+        questionDuration: 6.5,
+        questionTimeLeft: 6.5,
+        currentQuestion: null,
+        recentIndices: [],
+        lockedAnswer: false,
+        lastTick: 0,
+        loopId: null,
+      };
+
+      function getPaceMultiplier() {
+        return Number((1 + Math.min(1.2, game.correctCount * 0.08)).toFixed(2));
+      }
+
+      function pickNextQuestion() {
+        const total = QUESTION_BANK.length;
+        let idx = Math.floor(Math.random() * total);
+        if (total > 1) {
+          let guard = 0;
+          while (game.recentIndices.includes(idx) && guard < 15) {
+            idx = Math.floor(Math.random() * total);
+            guard++;
+          }
+        }
+        game.recentIndices.push(idx);
+        if (game.recentIndices.length > Math.min(4, total - 1)) {
+          game.recentIndices.shift();
+        }
+
+        const raw = QUESTION_BANK[idx];
+        // 打亂選項順序並追蹤正確答案索引
+        const pairs = raw.options.map((text, i) => ({
+          text,
+          isCorrect: i === raw.answerIndex,
+        }));
+        for (let i = pairs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+        }
+
+        const pace = getPaceMultiplier();
+        const qDur = Math.max(3.2, 6.5 / pace);
+
+        game.currentQuestion = {
+          category: raw.category,
+          hint: raw.hint,
+          prompt: raw.prompt,
+          options: pairs,
+        };
+        game.questionDuration = qDur;
+        game.questionTimeLeft = qDur;
+        game.lockedAnswer = false;
+
+        renderQuestion();
+      }
+
+      function renderQuestion() {
+        const q = game.currentQuestion;
+        if (!q) return;
+
+        document.getElementById('questionCategoryBadge').textContent = q.category;
+        document.getElementById('questionSubHint').textContent = q.hint;
+        document.getElementById('questionPrompt').textContent = q.prompt;
+
+        const grid = document.getElementById('optionsGrid');
+        grid.innerHTML = q.options
+          .map((opt, idx) => `
+            <button type="button" data-opt-idx="${idx}" class="option-card w-full p-4 rounded-2xl bg-slate-950/90 hover:bg-slate-800/95 border-2 border-slate-700/85 hover:border-teal-300/70 text-left flex items-center gap-3 cursor-pointer">
+              <span class="w-7 h-7 rounded-xl bg-slate-800 border border-slate-600 text-amber-300 font-mono font-extrabold text-xs flex items-center justify-center shrink-0">
+                ${idx + 1}
+              </span>
+              <span class="text-sm sm:text-base font-bold text-white leading-snug">${escapeHtml(opt.text)}</span>
+            </button>
+          `)
+          .join('');
+
+        grid.querySelectorAll('[data-opt-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            handleOptionSelect(Number(btn.dataset.optIdx));
+          });
+        });
+      }
+
+      function handleOptionSelect(optIdx) {
+        if (!game.running || game.ended || game.lockedAnswer || !game.currentQuestion) return;
+        game.lockedAnswer = true;
+
+        const chosen = game.currentQuestion.options[optIdx];
+        const buttons = document.querySelectorAll('#optionsGrid [data-opt-idx]');
+
+        buttons.forEach((btn, idx) => {
+          const isOptCorrect = game.currentQuestion.options[idx].isCorrect;
+          if (idx === optIdx) {
+            btn.classList.remove('border-slate-700/85', 'bg-slate-950/90');
+            if (chosen && chosen.isCorrect) {
+              btn.classList.add('border-emerald-400', 'bg-emerald-500/20');
+            } else {
+              btn.classList.add('border-rose-400', 'bg-rose-500/20');
+            }
+          } else if (isOptCorrect && (!chosen || !chosen.isCorrect)) {
+            btn.classList.remove('border-slate-700/85');
+            btn.classList.add('border-emerald-400/60');
+          }
+        });
+
+        if (chosen && chosen.isCorrect) {
+          game.correctCount += 1;
+          game.combo += 1;
+          if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+
+          const speedBonus = Math.max(0, Math.round(game.questionTimeLeft * 15));
+          const comboBonus = (game.combo - 1) * 25;
+          const gained = 100 + speedBonus + comboBonus;
+          game.score += gained;
+
+          playTone(620 + Math.min(360, game.combo * 20), 0.09, 'triangle', 0.08);
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-emerald-300 font-bold">攔截成功！+${gained} 分</span>（連擊 ${game.combo}，速度加成 +${speedBonus}）`;
+        } else {
+          applyPenalty('答錯選項！');
+        }
+
+        updateHud();
+
+        setTimeout(() => {
+          if (!game.running || game.ended) return;
+          if (game.timeLeft <= 0) {
+            finishRound();
+            return;
+          }
+          pickNextQuestion();
+        }, 360);
+      }
+
+      function applyPenalty(reasonLabel) {
+        game.combo = 0;
+        game.timeLeft = Math.max(0, game.timeLeft - WRONG_TIME_PENALTY);
+        playTone(150, 0.16, 'sawtooth', 0.09);
+        document.getElementById('feedbackText').innerHTML =
+          `<span class="text-rose-400 font-bold">${reasonLabel}</span> 連擊中斷並扣除 ${WRONG_TIME_PENALTY}s 時間`;
+        updateHud();
+      }
+
+      function updateHud() {
+        const pace = getPaceMultiplier();
+        const comboBonus = Math.max(0, (game.combo - 1) * 25);
+        document.getElementById('hudScore').textContent = game.score.toLocaleString();
+        document.getElementById('hudCorrect').textContent = String(game.correctCount);
+        document.getElementById('hudCombo').textContent = String(game.combo);
+        document.getElementById('hudTime').textContent = `${Math.max(0, game.timeLeft).toFixed(1)}s`;
+        document.getElementById('paceBadge').textContent = `${pace.toFixed(2)}x`;
+        document.getElementById('comboBonusPreview').textContent = `連擊加成 +${comboBonus}`;
+
+        const qSec = Math.max(0, game.questionTimeLeft);
+        document.getElementById('questionTimerText').textContent = `${qSec.toFixed(1)}s`;
+        const pct = Math.max(0, Math.min(100, (qSec / Math.max(0.1, game.questionDuration)) * 100));
+        document.getElementById('questionTimerBar').style.width = `${pct}%`;
+      }
+
+      function gameLoop(now) {
+        if (!game.running || game.ended) return;
+        const dt = Math.min((now - game.lastTick) / 1000, 0.15);
+        game.lastTick = now;
+
+        game.elapsed += dt;
+        game.timeLeft -= dt;
+
+        if (!game.lockedAnswer) {
+          game.questionTimeLeft -= dt;
+          if (game.questionTimeLeft <= 0 && game.timeLeft > 0) {
+            game.lockedAnswer = true;
+            applyPenalty('本題倒數逾時！');
+            setTimeout(() => {
+              if (!game.running || game.ended) return;
+              if (game.timeLeft <= 0) finishRound();
+              else pickNextQuestion();
+            }, 380);
+          }
+        }
+
+        updateHud();
+
+        if (game.timeLeft <= 0) {
+          finishRound();
+          return;
+        }
+
+        game.loopId = requestAnimationFrame(gameLoop);
+      }
+
+      function startRound() {
+        if (game.loopId) cancelAnimationFrame(game.loopId);
+        game.running = true;
+        game.ended = false;
+        game.timeLeft = TOTAL_ROUND_SECONDS;
+        game.elapsed = 0;
+        game.score = 0;
+        game.correctCount = 0;
+        game.combo = 0;
+        game.maxCombo = 0;
+        game.recentIndices = [];
+        game.lockedAnswer = false;
+        game.lastTick = performance.now();
+
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+        document.getElementById('feedbackText').textContent =
+          '答對加分並累積連擊；答錯會中斷連擊並扣除 2.5 秒時間！';
+
+        playTone(540, 0.1, 'triangle', 0.08);
+        pickNextQuestion();
+        updateHud();
+        game.loopId = requestAnimationFrame(gameLoop);
+      }
+
+      async function finishRound() {
+        if (game.ended) return;
+        game.ended = true;
+        game.running = false;
+        if (game.loopId) {
+          cancelAnimationFrame(game.loopId);
+          game.loopId = null;
+        }
+
+        const durationSec = Math.max(1, Math.round(game.elapsed));
+        const record = {
+          timestamp: new Date().toISOString(),
+          studentId: student.id,
+          studentName: student.name,
+          gameId: 'word-dash',
+          gameName: '單字星際衝刺',
+          score: Number(game.score || 0),
+          wave: Math.max(1, game.correctCount),
+          durationSec,
+          status: demoMode || !gasUrl ? '本機紀錄' : '已送出至 GAS',
+        };
+
+        document.getElementById('endPlayerInfo').textContent = `學員：${student.name} (${student.id})`;
+        document.getElementById('endScore').textContent = record.score.toLocaleString();
+        document.getElementById('endCorrect').textContent = `${game.correctCount} 題`;
+        document.getElementById('endMaxCombo').textContent = String(game.maxCombo);
+        document.getElementById('syncStatusBox').textContent = '正在儲存成績至平台與 GAS 試算表...';
+        document.getElementById('endOverlay').classList.remove('hidden');
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(HUB_HISTORY_KEY) || '[]');
+          const list = Array.isArray(existing) ? existing : [];
+          list.unshift(record);
+          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn('儲存本機歷史紀錄失敗:', err);
+        }
+
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'ARCADE_SCORE_SUBMIT',
+              payload: record,
+            }, '*');
+          }
+        } catch (err) {
+          console.warn('postMessage 失敗:', err);
+        }
+
+        if (demoMode || !gasUrl) {
+          document.getElementById('syncStatusBox').textContent =
+            '本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+          return;
+        }
+
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(record),
+          });
+          document.getElementById('syncStatusBox').textContent =
+            '成績已送出至 Google Apps Script 試算表（GameLogs），返回首頁即可查看最新榜單！';
+        } catch (err) {
+          console.error('GAS 寫入失敗:', err);
+          document.getElementById('syncStatusBox').textContent =
+            'GAS 連線暫時無回應，成績已保留於本機紀錄。';
+        }
+      }
+
+      // =====================================================================
+      // 5. 工具與鍵盤事件綁定
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        if (!game.running || game.ended) {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            startRound();
+          }
+          return;
+        }
+        const keyMap = {
+          Digit1: 0,
+          Numpad1: 0,
+          Digit2: 1,
+          Numpad2: 1,
+          Digit3: 2,
+          Numpad3: 2,
+          Digit4: 3,
+          Numpad4: 3,
+        };
+        if (Object.prototype.hasOwnProperty.call(keyMap, e.code)) {
+          const targetIdx = keyMap[e.code];
+          if (game.currentQuestion && targetIdx < game.currentQuestion.options.length) {
+            handleOptionSelect(targetIdx);
+          }
+        }
+      });
+
+      document.getElementById('startBtn').addEventListener('click', startRound);
+      document.getElementById('replayBtn').addEventListener('click', startRound);
+
+      pickNextQuestion();
+      updateHud();
+    })();
+  </script>
+</body>
+</html>
