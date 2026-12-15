@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     <h2>畫出希望的路</h2>
     <p>小星球迷路了！用手指畫出橋梁、斜坡或翹翹板，讓星星安全滾進光之基地。善用支點槓桿與反彈，避開危險障礙。</p>
     <div class="badges"><span class="badge">✍ 手指畫線</span><span class="badge">⚖ 翹翹板支點</span><span class="badge">★ 八道關卡</span></div>
-    <button class="primary" id="startBtn" type="button" style="position:relative;z-index:20">開始救援 →</button>
+    <button class="primary" id="startBtn" type="button" onclick="window.__startRescue&&window.__startRescue()">開始救援 →</button>
    </div></div>
    <div class="overlay hidden" id="resultOverlay"><div class="modal">
     <div class="eyebrow" id="resultEyebrow">MISSION COMPLETE</div><h2 id="resultTitle">救援成功！</h2>
@@ -225,14 +225,19 @@ function reset(){
 }
 
 function startGame(){
- startOverlay.classList.add('hidden');
+ if(startOverlay){
+  startOverlay.classList.add('hidden');
+  startOverlay.style.display='none';
+ }
  resize();
  reset();
  toast('畫出你的救援路線！');
 }
-
-startBtn.onclick=startGame;
-startBtn.addEventListener('click',startGame);
+window.__startRescue=startGame;
+if(startBtn){
+ startBtn.onclick=startGame;
+ startBtn.addEventListener('click',startGame);
+}
 
 function setTool(t){
  tool=t;
@@ -263,7 +268,11 @@ $('launchBtn').onclick=()=>{
  initMovingHazard();syncControls();toast('星星出發！');
 };
 
-function isOverlayOpen(){return !startOverlay.classList.contains('hidden')||!$('resultOverlay').classList.contains('hidden')}
+function isOverlayOpen(){
+ const sHidden=!startOverlay||startOverlay.classList.contains('hidden')||startOverlay.style.display==='none';
+ const rHidden=!$('resultOverlay')||$('resultOverlay').classList.contains('hidden');
+ return !sHidden||!rHidden;
+}
 
 function pointerDown(e){
  if(sim||won||failed||isOverlayOpen())return;
