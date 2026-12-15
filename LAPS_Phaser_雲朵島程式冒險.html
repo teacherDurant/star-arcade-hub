@@ -73,7 +73,11 @@ class Game extends Phaser.Scene{
   this.physics.add.collider(this.enemies,this.solids);
   this.physics.add.overlap(this.player,this.coins,(p,c)=>{c.destroy();this.score+=10;this.updateHud();this.sparkle(p.x,p.y)},null,this);
   this.physics.add.overlap(this.player,this.enemies,this.enemyTouch,null,this);
-  this.physics.add.overlap(this.player,this.badgeItems,(p,b)=>{if(!b.active)return;b.body.enable=false;b.setVisible(false);this.askQuestion(b.getData('qi'))},null,this);
+  this.physics.add.overlap(this.player,this.badgeItems,(p,b)=>{
+   if(!b.active||b.getData('collected'))return;
+   b.setData('collected',true);b.body.enable=false;b.setVisible(false);
+   this.askQuestion(b.getData('qi'));
+  },null,this);
   this.physics.add.overlap(this.player,this.goal,()=>this.reachGoal(),null,this);
   this.cameras.main.startFollow(this.player,true,.09,.09);this.cameras.main.setDeadzone(250,100);
   this.cursors=this.input.keyboard.createCursorKeys();this.keys=this.input.keyboard.addKeys('A,D,W,SPACE');
@@ -92,8 +96,17 @@ class Game extends Phaser.Scene{
   [[430,420,150,25],[650,360,140,25],[870,305,150,25],[1110,405,170,25],[1390,350,160,25],[1630,290,150,25],[1900,410,170,25],[2160,350,150,25],[2440,300,170,25],[2710,410,180,25],[3000,350,160,25],[3260,300,160,25],[3500,400,180,25]].forEach(a=>this.platform(...a));
   for(let x=260;x<3700;x+=145){let y=Phaser.Math.Between(260,420);this.coins.create(x,y,'coin');}
   for(let x of [760,1240,1810,2320,2860,3380]){let e=this.enemies.create(x,470,'enemy');e.setBounce(1).setCollideWorldBounds(true).setVelocityX(Phaser.Math.Between(45,75));e.setSize(32,27);}
-  this.badgeItems=this.physics.add.staticGroup();
-  [[1000,260,0],[2050,300,1],[3150,250,2]].forEach(([x,y,qi])=>{let b=this.badgeItems.create(x,y,'badge');b.setData('qi',qi);this.tweenBadge(b)});
+  // 三枚知識徽章固定放在明顯且可抵達的平台上方，避免漂浮動畫造成靜態碰撞箱不同步
+  this.badgeItems=this.physics.add.group({allowGravity:false,immovable:true});
+  [[650,285,0],[1630,225,1],[2440,235,2]].forEach(([x,y,qi],i)=>{
+   const b=this.badgeItems.create(x,y,'badge').setDepth(8);
+   b.setData('qi',qi);b.setData('collected',false);
+   b.setCircle(22);b.body.setAllowGravity(false);b.setImmovable(true);
+   this.add.text(x-58,y-54,'程式挑戰 '+(i+1),{fontFamily:'sans-serif',fontSize:'15px',fontStyle:'bold',color:'#ffffff',stroke:'#28546b',strokeThickness:4}).setDepth(9);
+   const halo=this.add.circle(x,y,31,0xffe36e,0.18).setStrokeStyle(3,0xffe36e,0.9).setDepth(7);
+   this.tweens.add({targets:halo,scale:1.22,alpha:0.25,duration:700,yoyo:true,repeat:-1});
+   this.tweens.add({targets:b,y:y-9,duration:900,yoyo:true,repeat:-1,ease:'Sine.inOut'});
+  });
   this.goal=this.physics.add.staticImage(3770,420,'goal');this.goal.setScale(1.15);this.goal.refreshBody();
   this.add.text(3670,330,'終點！',{fontFamily:'sans-serif',fontSize:'25px',fontStyle:'bold',color:'#ffffff',stroke:'#356b75',strokeThickness:5}).setDepth(3);
   this.add.text(80,455,'START',{fontSize:'15px',fontStyle:'bold',color:'#ffffff'}).setDepth(4);
@@ -110,6 +123,7 @@ class Game extends Phaser.Scene{
   if(this.player.y>H+80)this.hurt();
   if(this.inv>0){this.inv--;this.player.setAlpha(this.inv%8<4?.35:1)}else this.player.setAlpha(1);
   this.enemies.children.iterate(e=>{if(!e||!e.active)return;if(e.body.blocked.left)e.setVelocityX(65);if(e.body.blocked.right)e.setVelocityX(-65);});
+  this.badgeItems.children.iterate(b=>{if(b&&b.active&&b.body)b.body.updateFromGameObject();});
  }
  enemyTouch(p,e){
   if(this.inv>0||this.over||this.locked)return;
