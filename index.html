@@ -53,7 +53,7 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
-  <!-- 左側側邊欄：品牌 LOGO、登入學員資訊、子分頁切換 -->
+  <!-- 左側側邊欄：品牌 LOGO、登入學員資訊、子分頁切換、教師工具 -->
   <aside class="w-full lg:w-72 shrink-0 bg-slate-950/90 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col justify-between p-4 lg:p-5">
     <div class="space-y-5">
       <!-- 品牌 LOGO -->
@@ -317,6 +317,22 @@
         { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' },
       ];
 
+      function safeStorageGet(storage, key) {
+        try {
+          return storage ? storage.getItem(key) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      function safeStorageSet(storage, key, val) {
+        try {
+          if (storage) storage.setItem(key, val);
+        } catch (err) {
+          // 忽略受限儲存空間
+        }
+      }
+
       function escapeHtml(str) {
         return String(str || '')
           .replaceAll('&', '&')
@@ -339,12 +355,7 @@
         const logoBox = document.getElementById('brandLogoBox');
         if (!imgEl || !svgEl) return;
 
-        let customLogo = '';
-        try {
-          customLogo = (localStorage.getItem(HUB_LOGO_KEY) || '').trim();
-        } catch (err) {
-          customLogo = '';
-        }
+        const customLogo = (safeStorageGet(window.localStorage, HUB_LOGO_KEY) || '').trim();
 
         const rawCandidates = [
           customLogo,
@@ -363,10 +374,11 @@
           './assets/logo.svg',
         ].filter(Boolean);
 
+        const stamp = Date.now();
         const candidates = rawCandidates.map((u) =>
           u.startsWith('http') || u.startsWith('data:')
             ? u
-            : `${u}${u.includes('?') ? '&' : '?'}t=${Date.now()}`
+            : `${u}${u.includes('?') ? '&' : '?'}t=${stamp}`
         );
         let idx = 0;
 
@@ -427,7 +439,7 @@
 
       function loadProfile() {
         try {
-          const raw = localStorage.getItem(HUB_PROFILE_KEY);
+          const raw = safeStorageGet(window.localStorage, HUB_PROFILE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
             state.profile = {
@@ -437,7 +449,7 @@
             };
           }
         } catch (err) {
-          console.warn('讀取學員資料失敗:', err);
+          // 忽略解析例外
         }
 
         const seatText = String(state.profile.seat || '01').padStart(2, '0');
@@ -449,7 +461,7 @@
 
       function loadLocalHistory() {
         try {
-          const raw = localStorage.getItem(HUB_HISTORY_KEY);
+          const raw = safeStorageGet(window.localStorage, HUB_HISTORY_KEY);
           const list = raw ? JSON.parse(raw) : [];
           return Array.isArray(list) ? list : [];
         } catch (err) {
@@ -477,7 +489,7 @@
       }
 
       async function fetchRemoteLogs() {
-        const url = (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+        const url = (safeStorageGet(window.localStorage, HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
         state.gasUrl = url;
         if (!url) return [];
         try {
@@ -488,7 +500,7 @@
             return data.records;
           }
         } catch (err) {
-          console.warn('讀取雲端榜單失敗:', err);
+          // 網路或 CORS 失敗時保留本機資料
         }
         return [];
       }
@@ -496,31 +508,32 @@
       async function syncAllData() {
         const barWrap = document.getElementById('progressBarWrap');
         const barFill = document.getElementById('progressBarFill');
-        barWrap.classList.remove('hidden');
-        barFill.style.width = '45%';
+        if (barWrap && barFill) {
+          barWrap.classList.remove('hidden');
+          barFill.style.width = '45%';
+        }
 
         const localRows = loadLocalHistory();
         state.history = mergeRecords(localRows, []);
         renderAll();
 
         const remoteRows = await fetchRemoteLogs();
-        barFill.style.width = '100%';
+        if (barFill) barFill.style.width = '100%';
         state.history = mergeRecords(localRows, remoteRows);
-        try {
-          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
-        } catch (err) {
-          // 忽略容量限制
-        }
+        safeStorageSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
         renderAll();
 
         setTimeout(() => {
-          barWrap.classList.add('hidden');
-          barFill.style.width = '30%';
+          if (barWrap && barFill) {
+            barWrap.classList.add('hidden');
+            barFill.style.width = '30%';
+          }
         }, 350);
       }
 
       function renderQuickMenu() {
         const menu = document.getElementById('quickMenuDropdown');
+        if (!menu) return;
         menu.innerHTML = GAME_SLOTS.map((g) => `
           <a href="${escapeHtml(buildGameHref(g.href))}" class="block px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-indigo-500/20 hover:text-amber-300 transition">
             ${escapeHtml(g.title)}
@@ -530,6 +543,7 @@
 
       function renderGamesGrid() {
         const grid = document.getElementById('gamesGrid');
+        if (!grid) return;
         grid.innerHTML = GAME_SLOTS.map((g) => `
           <div class="arcade-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
             <div class="space-y-2">
@@ -548,6 +562,7 @@
 
       function renderLeaderboardGrid() {
         const grid = document.getElementById('leaderboardGrid');
+        if (!grid) return;
         const barGradients = [
           'from-amber-400 to-amber-500',
           'from-teal-400 to-emerald-400',
@@ -619,9 +634,11 @@
       }
 
       function renderHistorySection() {
-        document.getElementById('sidebarRecordCount').textContent = String(state.history.length);
+        const countEl = document.getElementById('sidebarRecordCount');
+        if (countEl) countEl.textContent = String(state.history.length);
 
         const select = document.getElementById('historyFilterSelect');
+        if (!select) return;
         const currentFilter = select.value || 'ALL';
         select.innerHTML =
           '<option value="ALL">全部遊戲</option>' +
@@ -634,6 +651,7 @@
         });
 
         const tbody = document.getElementById('historyTableBody');
+        if (!tbody) return;
         if (filtered.length === 0) {
           tbody.innerHTML = `
             <tr>
@@ -671,11 +689,7 @@
         const next = valid.includes(tabName) ? tabName : 'games';
         state.activeTab = next;
 
-        try {
-          sessionStorage.setItem(HUB_TAB_KEY, next);
-        } catch (err) {
-          // 忽略限制
-        }
+        safeStorageSet(window.sessionStorage, HUB_TAB_KEY, next);
 
         document.getElementById('panel-games').classList.toggle('hidden', next !== 'games');
         document.getElementById('panel-leaderboard').classList.toggle('hidden', next !== 'leaderboard');
@@ -764,11 +778,7 @@
         const nextSeat = (document.getElementById('modalSeatInput').value || '').trim() || '01';
         const nextId = (document.getElementById('modalIdInput').value || '').trim() || 'GUEST';
         state.profile = { name: nextName, seat: nextSeat, id: nextId };
-        try {
-          localStorage.setItem(HUB_PROFILE_KEY, JSON.stringify(state.profile));
-        } catch (err) {
-          console.warn('儲存學員資料失敗:', err);
-        }
+        safeStorageSet(window.localStorage, HUB_PROFILE_KEY, JSON.stringify(state.profile));
         loadProfile();
         renderGamesGrid();
         renderQuickMenu();
@@ -779,11 +789,7 @@
         const data = event && event.data;
         if (!data || data.type !== 'ARCADE_SCORE_SUBMIT' || !data.payload) return;
         state.history = mergeRecords([data.payload], state.history);
-        try {
-          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
-        } catch (err) {
-          // 忽略限制
-        }
+        safeStorageSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
         renderAll();
       });
 
@@ -798,19 +804,13 @@
         }
       });
 
-      let initialTab = 'games';
-      try {
-        const savedTab = sessionStorage.getItem(HUB_TAB_KEY);
-        if (savedTab && ['games', 'leaderboard', 'history'].includes(savedTab)) {
-          initialTab = savedTab;
-        }
-      } catch (err) {
-        // 忽略限制
-      }
+      const savedTab = safeStorageGet(window.sessionStorage, HUB_TAB_KEY);
+      const initialTab = savedTab && ['games', 'leaderboard', 'history'].includes(savedTab) ? savedTab : 'games';
 
       switchTab(initialTab);
       initBrandLogo();
       loadProfile();
+      renderAll();
       syncAllData();
     })();
   </script>
