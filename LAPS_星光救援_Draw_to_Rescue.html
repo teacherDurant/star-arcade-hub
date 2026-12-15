@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
     <h2>畫出希望的路</h2>
     <p>小星球迷路了！用手指畫出橋梁、斜坡或翹翹板，讓星星安全滾進光之基地。善用支點槓桿與反彈，避開危險障礙。</p>
     <div class="badges"><span class="badge">✍ 手指畫線</span><span class="badge">⚖ 翹翹板支點</span><span class="badge">★ 八道關卡</span></div>
-    <button class="primary" id="startBtn" type="button" onclick="window.__startRescue&&window.__startRescue()">開始救援 →</button>
+    <button class="primary" id="startBtn" type="button">開始救援 →</button>
    </div></div>
    <div class="overlay hidden" id="resultOverlay"><div class="modal">
     <div class="eyebrow" id="resultEyebrow">MISSION COMPLETE</div><h2 id="resultTitle">救援成功！</h2>
@@ -142,14 +142,13 @@ function toast(t){
 
 function computePivot(pts){
  if(!pts||pts.length<2)return null;
- let minX=pts[0].x,maxX=pts[0].x;
- for(const p of pts){if(p.x<minX)minX=p.x;if(p.x>maxX)maxX=p.x}
+ let minX=Infinity,maxX=-Infinity;
+ for(const p of pts){minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x)}
  for(const w of level().walls){
-  const wx1=w[0],wy1=w[1],wx2=w[2],wcx=(wx1+wx2)/2;
-  if(minX<wx1-10&&maxX>wx2+10){
-   let best=pts[0],bestD=Math.abs(pts[0].x-wcx);
-   for(const p of pts){const d=Math.abs(p.x-wcx);if(d<bestD){bestD=d;best=p}}
-   return {x:wcx,y:Math.min(best.y,wy1)};
+  const wx1=w[0],wy1=w[1],wx2=w[2];
+  // 線段必須完整跨過牆體左右兩側；支點固定在牆頂中央，避免支點漂移。
+  if(minX<wx1-18&&maxX>wx2+18){
+   return {x:(wx1+wx2)/2,y:wy1};
   }
  }
  return null;
@@ -204,7 +203,7 @@ function pos(e){
  return{x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};
 }
 
-function resetStrokeAngles(){for(const st of strokes){st.angle=0;st.angVel=0}}
+function resetStrokeAngles(){for(const st of strokes){st.angle=0;st.angVel=0;st.launchCooldown=0}}
 
 function resetBallOnly(){
  sim=false;won=false;failed=false;drawing=false;currentStroke=null;elapsed=0;
@@ -235,8 +234,7 @@ function startGame(){
 }
 window.__startRescue=startGame;
 if(startBtn){
- startBtn.onclick=startGame;
- startBtn.addEventListener('click',startGame);
+ startBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();startGame();});
 }
 
 function setTool(t){
@@ -289,7 +287,7 @@ function pointerDown(e){
 function pointerMove(e){
  if(!drawing||sim||won||failed)return;
  const p=pos(e);
- if(tool==='draw'&¤tStroke){
+ if(tool==='draw'&&currentStroke){
   const pts=currentStroke.pts,last=pts[pts.length-1],dist=Math.hypot(p.x-last.x,p.y-last.y);
   if(dist>7){
    const cost=dist*.028;
@@ -328,14 +326,11 @@ function eraseAt(p){
 function updateSeesaws(dt){
  for(const st of strokes){
   if(!st.pivot)continue;
-  const relX=ball.x-st.pivot.x,relY=ball.y-st.pivot.y;
-  if(Math.abs(relX)<320&&Math.abs(relY)<95&&ball.vy>20){
-   const lever=clamp(relX/180,-1.4,1.4);
-   st.angVel+=(-lever)*Math.min(ball.vy,360)*0.012*dt*60;
-  }
-  st.angVel*=Math.pow(0.92,dt*60);
+  st.launchCooldown=Math.max(0,(st.launchCooldown||0)-dt);
+  // 阻尼讓翹翹板不會無限制震盪；角度由球撞擊時施加的力矩改變。
+  st.angVel*=Math.pow(0.965,dt*60);
   st.angle+=st.angVel*dt;
-  const maxAng=0.46;
+  const maxAng=0.38;
   if(st.angle>maxAng){st.angle=maxAng;st.angVel=Math.min(0,st.angVel)}
   if(st.angle<-maxAng){st.angle=-maxAng;st.angVel=Math.max(0,st.angVel)}
  }
@@ -351,15 +346,11 @@ function lineCollision(dt){
    const t=clamp(((ball.x-a.x)*dx+(ball.y-a.y)*dy)/(len*len),0,1);
    const qx=a.x+t*dx,qy=a.y+t*dy;
    let nx=ball.x-qx,ny=ball.y-qy,dist=Math.hypot(nx,ny);
-   if(dist>=ball.r+2)continue;
+   if(dist>=ball.r+3)continue;
    if(dist<.001){nx=dy/len;ny=-dx/len;dist=1}else{nx/=dist;ny/=dist}
    if(ny>0.35&&ball.y>qy){nx=-nx;ny=-ny}
-   ball.x+=nx*(ball.r+2-dist);ball.y+=ny*(ball.r+2-dist);
-   if(st.pivot&&st.angVel>0.12&&(qx-st.pivot.x)>-20){
-    const lift=Math.min(440,st.angVel*380);
-    ball.vy=Math.min(ball.vy,-lift*0.75);
-    ball.vx+=lift*0.52;
-   }
+   ball.x+=nx*(ball.r+3-dist);ball.y+=ny*(ball.r+3-dist);
+
    const vn=ball.vx*nx+ball.vy*ny;
    if(vn<0){
     const restitution=vn<-140?0.48:0.2;
@@ -367,11 +358,25 @@ function lineCollision(dt){
     const tx=-ny,ty=nx;let vt=ball.vx*tx+ball.vy*ty;
     if(dx>0&&dy<0&&ball.vx>15){vt+=115*dt*60}
     vt*=Math.pow(0.955,dt*60);
-    ball.vx=vt*tx+(ball.vx-(ball.vx*tx+ball.vy*ty)*tx);
-    ball.vy=vt*ty+(ball.vy-(ball.vy*tx+ball.vy*ty)*ty);
+    const oldVx=ball.vx,oldVy=ball.vy,oldT=oldVx*tx+oldVy*ty;
+    ball.vx=vt*tx+(oldVx-oldT*tx);
+    ball.vy=vt*ty+(oldVy-oldT*ty);
     const speed=Math.hypot(ball.vx,ball.vy);
     if(speed>540){ball.vx=ball.vx/speed*540;ball.vy=ball.vy/speed*540}
     ball.spin=vt/ball.r;
+   }
+
+   // 一般碰撞解算完成後，再施加翹翹板彈射，避免反彈計算抵銷向上力量。
+   const armX=st.pivot?qx-st.pivot.x:0;
+   const nearPivot=st.pivot&&Math.abs(armX)<360&&Math.abs(qy-st.pivot.y)<180;
+   if(st.pivot&&nearPivot&&armX< -12&&(st.launchCooldown||0)<=0){
+    const impact=Math.min(1.4,Math.abs(ball.vy)/360+Math.abs(ball.vx)/520);
+    st.angVel=-Math.max(1.15,1.15+impact*0.65);
+    st.launchCooldown=0.9;
+    ball.vx=Math.max(300,Math.abs(ball.vx)*0.55+300);
+    ball.vy=-Math.max(470,430+impact*90);
+    ball.spin=ball.vx/ball.r;
+    toast('翹翹板啟動！球被彈向右上方！');
    }
   }
  }
