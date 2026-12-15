@@ -90,7 +90,7 @@
       </div>
       <div>
         <div class="text-sm font-bold tracking-wide text-white">LAPS遊戲平台</div>
-        <div class="text-[11px] text-slate-400">龍安學生遊戲與學習歷程中心</div>
+        <div class="text-[11px] text-slate-400">學生遊戲中心</div>
       </div>
     </div>
     <button id="mobileMenuBtn" type="button" class="p-2.5 rounded-xl bg-cardbg border border-hairline text-slate-200 hover:bg-cardelev transition" aria-label="開啟選單">
@@ -117,7 +117,7 @@
             </div>
             <div class="min-w-0">
               <h1 class="text-base font-bold tracking-wide text-white leading-tight truncate">LAPS遊戲平台</h1>
-              <p class="text-xs font-mono text-amber-300/90 truncate">LONGAN · ARCADE HUB</p>
+              <p class="text-xs font-mono text-amber-300/90 truncate">LONGAN · ARCADE</p>
             </div>
           </div>
           <button id="openLogoConfigBtn" type="button" title="設定龍安 LOGO 路徑" class="p-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-slate-300 hover:text-amber-300 transition shrink-0" aria-label="設定龍安 LOGO 路徑">
@@ -146,51 +146,42 @@
               </div>
             </div>
           </div>
-          <!-- 模擬展示模式切換 -->
-          <div class="pt-2.5 border-t border-hairline flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-medium text-slate-200">模擬展示模式</div>
-              <div class="text-[11px] text-slate-400">無 GAS 也能完整體驗</div>
-            </div>
-            <button id="demoModeToggle" type="button" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors duration-200 ease-in-out focus:outline-none">
-              <span id="demoModeKnob" class="pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition duration-200 ease-in-out"></span>
-            </button>
-          </div>
         </div>
 
         <!-- 主選單切換 -->
         <nav class="space-y-1.5" aria-label="主要功能">
-          <div class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">平台導覽</div>
+          <div class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">選單</div>
           <button data-tab="lobby" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-amber-400/15 text-amber-200 border border-amber-400/30 transition">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
             </svg>
-            <span>遊戲大廳</span>
+            <span>遊戲選擇與排行榜</span>
           </button>
 
           <button data-tab="history" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-cardbg border border-transparent transition">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
             </svg>
-            <span>歷史紀錄與排行榜</span>
+            <span>完整紀錄明細</span>
           </button>
 
-          <button data-tab="gas" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-cardbg border border-transparent transition">
+          <button data-tab="gas" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-cardbg border border-transparent transition">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
-            <span>GAS 串接設定</span>
+            <span>教師 GAS 與系統設定</span>
           </button>
         </nav>
       </div>
 
-      <!-- 側邊欄底部連線狀態 -->
+      <!-- 側邊欄底部連線狀態與創作者 -->
       <div class="p-4 border-t border-hairline bg-obsidian/50 space-y-2">
         <div class="flex items-center justify-between text-xs">
-          <span class="text-slate-400">紀錄寫入狀態</span>
+          <span class="text-slate-400">紀錄狀態</span>
           <span id="sidebarConnectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
-            模擬展示模式
+            本機紀錄
           </span>
         </div>
         <div class="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-hairline/70">
@@ -205,132 +196,84 @@
 
     <!-- 右側主內容區 -->
     <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-8">
-      <!-- 頂部狀態列（桌機） -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-hairline">
+      <!-- 頂部簡潔列 -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-hairline">
         <div>
-          <p class="text-xs font-mono uppercase tracking-wider text-teal-300/90">LONGAN ELEMENTARY · LAPS ARCADE HUB</p>
-          <h2 id="pageHeading" class="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5">遊戲大廳</h2>
+          <h2 id="pageHeading" class="text-xl sm:text-2xl font-bold text-white tracking-tight">遊戲選擇與排行榜</h2>
+          <p id="pageSubheading" class="text-xs sm:text-sm text-slate-400 mt-0.5">挑選想玩的遊戲，挑戰各關卡排行榜高分</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
-          <button id="quickGasModalBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-xs sm:text-sm font-medium text-slate-200 transition">
-            <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-            </svg>
-            <span>GAS 網址設定</span>
-          </button>
-          <button id="downloadIndexBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-xs sm:text-sm font-medium text-teal-200 transition">
-            <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span>下載 index.html</span>
+        <div class="flex items-center gap-2.5">
+          <button id="syncNowHeaderBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-xs sm:text-sm font-medium text-teal-200 transition">
+            <span>重新整理榜單</span>
+            <span>↻</span>
           </button>
           <button id="launchHeroGameBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-amber-400/15 transition">
             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
               <path d="M8 5v14l11-7z" />
             </svg>
-            <span>立即啟動粒子射擊</span>
+            <span>快速開始：粒子射擊</span>
           </button>
         </div>
       </div>
 
-      <!-- GitHub Pages 託管環境偵測橫幅 -->
-      <div id="ghPagesBanner" class="rounded-2xl bg-cardbg/90 border border-hairline px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start sm:items-center gap-3">
-          <span id="ghEnvDot" class="mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-teal-300 shrink-0"></span>
-          <div class="space-y-0.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="ghEnvBadge" class="text-xs font-mono font-semibold text-teal-300">環境偵測中</span>
-              <span id="ghEnvOrigin" class="text-xs font-mono text-slate-400 break-all"></span>
-            </div>
-            <p id="ghEnvAdvice" class="text-xs text-slate-300 leading-relaxed"></p>
-          </div>
-        </div>
-        <button id="openGhGuideBtn" type="button" class="text-xs font-medium text-amber-300 hover:text-amber-200 underline underline-offset-4 shrink-0 self-end sm:self-center">
-          查看 GitHub 上傳步驟
-        </button>
-      </div>
-
       <!-- ========================================================= -->
-      <!-- 分頁 1：遊戲大廳                                          -->
+      <!-- 分頁 1：學生主首頁（遊戲選擇 ＋ 各遊戲排行榜基本數據）        -->
       <!-- ========================================================= -->
       <section id="tab-lobby" class="tab-panel space-y-8">
-        <!-- 主打遊戲英雄卡片：粒子射擊 -->
-        <div class="rounded-3xl bg-cardbg border border-hairline p-5 sm:p-7 lg:p-8 relative overflow-hidden">
-          <div class="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-amber-400/10 blur-3xl pointer-events-none"></div>
-          <div class="absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"></div>
-
-          <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-            <div class="lg:col-span-7 space-y-4">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-400/10 border border-teal-400/25 text-teal-300 text-xs font-medium">
-                <span class="w-2 h-2 rounded-full bg-teal-300 animate-pulse"></span>
-                已上線可玩 · 支援自動回傳 GAS 成績
-              </div>
-              <h3 class="text-2xl sm:text-3xl font-bold text-white leading-snug">
-                粒子射擊 <span class="font-mono text-lg sm:text-xl text-amber-300 font-semibold">Particle Blaster</span>
-              </h3>
-              <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-                駕駛星艦穿梭能量星域，擊碎帶有幾何標記的靶標並觸發絢麗粒子迸裂。累積連擊倍率挑戰高分，結算後自動將得分、波次與遊玩時長寫入班級試算表或本機紀錄。
-              </p>
-              <div class="flex flex-wrap gap-2 pt-1 text-xs text-slate-300 font-mono">
-                <span class="px-2.5 py-1 rounded-lg bg-obsidian/80 border border-hairline">滑鼠 / 觸控 / WASD 移動</span>
-                <span class="px-2.5 py-1 rounded-lg bg-obsidian/80 border border-hairline">空白鍵 / 點擊射擊 / 自動火力</span>
-                <span class="px-2.5 py-1 rounded-lg bg-obsidian/80 border border-hairline">即時連擊與粒子特效</span>
-              </div>
-              <div class="pt-2 flex flex-wrap items-center gap-3">
-                <button id="heroPlayBtn" type="button" class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-lg shadow-amber-400/20 transition">
-                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M8 5v14l11-7z" />
-                  </svg>
-                  <span>進入粒子射擊關卡</span>
-                </button>
-                <button id="heroHowToEmbedBtn" type="button" class="px-4 py-3 rounded-2xl bg-cardelev hover:bg-slate-700/70 border border-hairline text-slate-200 font-medium text-sm transition">
-                  如何串接其他遊戲？
-                </button>
-              </div>
-            </div>
-
-            <!-- 英雄右側：粒子射擊規格摘要 -->
-            <div class="lg:col-span-5">
-              <div class="rounded-2xl bg-obsidian/80 border border-hairline p-5 space-y-4">
-                <div class="flex items-center justify-between border-b border-hairline pb-3">
-                  <span class="text-xs font-mono text-slate-400">TELEMETRY PAYLOAD</span>
-                  <span class="text-xs font-mono text-teal-300">JSON / POST</span>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                  <div class="p-3 rounded-xl bg-cardbg border border-hairline">
-                    <div class="text-[11px] text-slate-400">個人最佳紀錄</div>
-                    <div id="heroBestScore" class="text-xl font-mono font-bold text-amber-300 mt-0.5">0</div>
-                  </div>
-                  <div class="p-3 rounded-xl bg-cardbg border border-hairline">
-                    <div class="text-[11px] text-slate-400">累計遊玩場次</div>
-                    <div id="heroPlayCount" class="text-xl font-mono font-bold text-teal-300 mt-0.5">0</div>
-                  </div>
-                </div>
-                <div class="text-xs text-slate-400 leading-relaxed font-mono bg-cardbg/70 p-3 rounded-xl border border-hairline">
-                  { studentId, studentName, gameId, gameName, score, wave, durationSec, timestamp }
-                </div>
-              </div>
-            </div>
+        <!-- 各遊戲排行榜基本數據總覽 -->
+        <div class="space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base sm:text-lg font-bold text-white">各遊戲排行榜基本數據</h3>
+            <span class="text-xs font-mono text-slate-400">TOP 3 PER GAME</span>
+          </div>
+          <div id="perGameLeaderboardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- 由 JS 動態渲染各遊戲排行榜基本數據 -->
           </div>
         </div>
 
-        <!-- 擴充遊戲插槽網格 -->
+        <!-- 遊戲選擇介面 -->
         <div class="space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <h3 class="text-lg font-bold text-white">館藏與擴充遊戲插槽</h3>
-              <p class="text-xs sm:text-sm text-slate-400">您手邊已有的其他遊戲網，可透過下方插槽填入外部網址或內嵌連結，並搭配 postMessage 回傳分數。</p>
+              <h3 class="text-base sm:text-lg font-bold text-white">選擇遊戲開始挑戰</h3>
+              <p class="text-xs sm:text-sm text-slate-400">點選下方遊戲卡片即可開始遊玩，成績會自動記錄到排行榜。</p>
             </div>
           </div>
 
-          <div id="gameSlotsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-            <!-- 由 JS 動態渲染遊戲卡片與預留插槽 -->
+          <!-- 主打內建遊戲：粒子射擊 -->
+          <div class="rounded-3xl bg-cardbg border border-hairline p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 hover:border-amber-400/40 transition">
+            <div class="space-y-2 max-w-2xl">
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-medium">
+                內建小遊戲 · 粒子射擊
+              </div>
+              <h4 class="text-xl sm:text-2xl font-bold text-white">粒子射擊 <span class="text-sm font-mono text-teal-300 font-normal">Particle Blaster</span></h4>
+              <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                操控星艦擊碎能量靶標、累積連擊倍率，挑戰最高得分與波次。
+              </p>
+              <div class="flex flex-wrap items-center gap-4 pt-1 text-xs font-mono text-slate-400">
+                <span>我的最高分：<strong id="heroBestScore" class="text-amber-300">0</strong></span>
+                <span>遊玩場次：<strong id="heroPlayCount" class="text-teal-300">0</strong></span>
+              </div>
+            </div>
+            <div class="shrink-0">
+              <button id="heroPlayBtn" type="button" class="w-full md:w-auto px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 shadow-lg shadow-amber-400/20 transition">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <span>開始遊戲</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 其他遊戲選擇卡片網格 -->
+          <div id="gameSlotsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <!-- 由 JS 動態渲染其他遊戲卡片 -->
           </div>
         </div>
       </section>
 
       <!-- ========================================================= -->
-      <!-- 分頁 2：歷史紀錄與排行榜                                  -->
+      <!-- 分頁 2：完整紀錄明細                                      -->
       <!-- ========================================================= -->
       <section id="tab-history" class="tab-panel hidden space-y-6">
         <!-- 摘要統計卡 -->
@@ -338,7 +281,7 @@
           <div class="rounded-2xl bg-cardbg border border-hairline p-4">
             <div class="text-xs text-slate-400">總紀錄筆數</div>
             <div id="statTotalRecords" class="text-2xl font-mono font-bold text-white mt-1">0</div>
-            <div id="statDataSourceNote" class="text-[11px] text-amber-300 mt-1">模擬展示資料</div>
+            <div id="statDataSourceNote" class="text-[11px] text-amber-300 mt-1">本機 / 雲端紀錄</div>
           </div>
           <div class="rounded-2xl bg-cardbg border border-hairline p-4">
             <div class="text-xs text-slate-400">最高單場得分</div>
@@ -348,11 +291,11 @@
           <div class="rounded-2xl bg-cardbg border border-hairline p-4">
             <div class="text-xs text-slate-400">累計遊玩時長</div>
             <div id="statTotalDuration" class="text-2xl font-mono font-bold text-teal-300 mt-1">0s</div>
-            <div id="statDurationSub" class="text-[11px] text-slate-400 mt-1">含所有已記錄場次</div>
+            <div class="text-[11px] text-slate-400 mt-1">含所有已記錄場次</div>
           </div>
           <div class="rounded-2xl bg-cardbg border border-hairline p-4">
-            <div class="text-xs text-slate-400">目前 GAS 狀態</div>
-            <div id="statGasStatus" class="text-lg font-bold text-slate-200 mt-1">模擬模式</div>
+            <div class="text-xs text-slate-400">紀錄同步狀態</div>
+            <div id="statGasStatus" class="text-lg font-bold text-slate-200 mt-1">就緒</div>
             <button id="refreshHistoryBtn" type="button" class="text-xs text-teal-300 hover:text-teal-200 font-medium mt-1 inline-flex items-center gap-1">
               <span>重新同步紀錄</span>
               <span>↻</span>
@@ -360,26 +303,15 @@
           </div>
         </div>
 
-        <!-- 排行榜前五名 -->
-        <div class="rounded-2xl bg-cardbg border border-hairline p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-white">星艦榮譽排行榜（Top 5）</h3>
-            <span class="text-xs font-mono text-slate-400">SORT BY SCORE</span>
-          </div>
-          <div id="leaderboardList" class="grid grid-cols-1 md:grid-cols-5 gap-3">
-            <!-- 由 JS 渲染 -->
-          </div>
-        </div>
-
         <!-- 篩選列與歷史紀錄表格 -->
         <div class="rounded-2xl bg-cardbg border border-hairline p-5 space-y-4">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <h3 class="text-base font-bold text-white">遊玩歷史紀錄明細</h3>
+            <h3 class="text-base font-bold text-white">遊玩紀錄明細</h3>
             <div class="flex flex-col sm:flex-row gap-2.5">
-              <input id="filterStudentInput" type="text" placeholder="搜尋學生姓名或座號..." class="px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/60" />
+              <input id="filterStudentInput" type="text" placeholder="搜尋學生姓名或學號..." class="px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/60" />
               <select id="filterGameSelect" class="px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white focus:outline-none focus:border-amber-400/60">
                 <option value="ALL">全部遊戲</option>
-                <option value="particle-blaster">粒子射擊 (Particle Blaster)</option>
+                <option value="particle-blaster">粒子射擊</option>
                 <option value="voxel-survivor">Voxel Survivor</option>
                 <option value="logic-grid">邏輯數陣</option>
                 <option value="word-dash">單字星際衝刺</option>
@@ -396,7 +328,7 @@
                   <th class="py-3 px-3">學生</th>
                   <th class="py-3 px-3">遊戲</th>
                   <th class="py-3 px-3 text-right">得分</th>
-                  <th class="py-3 px-3 text-right">波次/進度</th>
+                  <th class="py-3 px-3 text-right">波次</th>
                   <th class="py-3 px-3 text-right">時長</th>
                   <th class="py-3 px-3">狀態</th>
                 </tr>
@@ -410,15 +342,21 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- 分頁 3：GAS 串接設定與教學                                -->
+      <!-- 分頁 3：教師 GAS 與系統設定（學生平常可忽略）                -->
       <!-- ========================================================= -->
       <section id="tab-gas" class="tab-panel hidden space-y-6">
-        <!-- GAS Web App 網址設定卡 -->
+        <!-- 模擬模式與 GAS 網址設定卡 -->
         <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-hairline">
             <div>
-              <h3 class="text-lg font-bold text-white">Google Apps Script (GAS) 網頁應用程式網址</h3>
-              <p class="text-xs sm:text-sm text-slate-400">將部署後的 <code class="font-mono text-amber-300">https://script.google.com/macros/s/.../exec</code> 貼入下方，即可把學生遊玩紀錄寫入 Google 試算表。</p>
+              <h3 class="text-lg font-bold text-white">教師 GAS 試算表串接與模式設定</h3>
+              <p class="text-xs sm:text-sm text-slate-400">設定 Google Apps Script 網址（<code class="font-mono text-amber-300">/exec</code>）以彙整學生紀錄，或切換本機模擬模式。</p>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-xs text-slate-300">本機模擬模式</span>
+              <button id="demoModeToggle" type="button" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-slate-700 transition-colors duration-200 ease-in-out focus:outline-none">
+                <span id="demoModeKnob" class="pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow transition duration-200 ease-in-out"></span>
+              </button>
             </div>
           </div>
 
@@ -428,75 +366,37 @@
               儲存設定
             </button>
             <button id="testGasPingBtn" type="button" class="px-4 py-2.5 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-teal-300 font-medium text-sm transition shrink-0">
-              測試連線 (Test Ping)
+              測試連線
             </button>
           </div>
           <div id="gasDiagnosticBox" class="text-xs font-mono text-slate-400 bg-obsidian/70 border border-hairline rounded-xl p-3">
-            尚未執行連線測試。若未填寫 GAS 網址或開啟「模擬展示模式」，系統會自動將紀錄存於瀏覽器本機供測試。
+            尚未執行連線測試。
           </div>
         </div>
 
-        <!-- 部署步驟與外部遊戲串接說明 -->
+        <!-- 檔案下載與部署說明 -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div id="githubDeployGuideCard" class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
-            <h4 class="text-base font-bold text-white">GitHub Pages 上傳與部署步驟</h4>
-            <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed">
-              <li>登入 GitHub 並建立新的 <span class="text-amber-300 font-medium">Repository</span>（例如 <code class="font-mono text-xs text-teal-300">star-arcade-hub</code>，描述可填 <code class="font-mono text-xs text-slate-200">LAPS遊戲平台</code>，建議設為 Public 以便免費啟用 GitHub Pages）。</li>
-              <li>將 <code class="font-mono text-xs text-white">index.html</code>、<code class="font-mono text-xs text-white">voxel-survivor.html</code> 與 <code class="font-mono text-xs text-white">longan-logo.png</code> 放至儲存庫根目錄並 Commit。</li>
-              <li>前往 Repository 的 <span class="text-teal-300 font-medium">Settings → Pages</span>，在 Build and deployment 的 Branch 選擇 <code class="font-mono text-xs text-amber-300">main</code> 與 <code class="font-mono text-xs text-amber-300">/ (root)</code>，按 Save。</li>
-              <li>等待約 1～2 分鐘部署完成，即可透過 <code class="font-mono text-xs text-slate-200">https://teacherdurant.github.io/star-arcade-hub/</code> 讓學生連線遊玩。</li>
-            </ol>
-            <div class="rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 text-xs text-amber-100 leading-relaxed space-y-1">
-              <div class="font-bold text-amber-300">HTTPS × GAS 跨來源（CORS）與重新導向提醒</div>
-              <p>GitHub Pages 全站使用 <code class="font-mono">https://</code>。從瀏覽器呼叫 Google Apps Script Web App 時，GAS 部署務必設定「誰可以存取」為<span class="font-semibold text-white">「所有人 (Anyone)」</span>，且前端送出 <code class="font-mono">doPost</code> 建議搭配 <code class="font-mono">text/plain</code> 與重新導向相容方式（本平台已內建），以避免跨來源預檢封鎖；若 <code class="font-mono">doGet</code> 讀取遭瀏覽器 CORS 阻擋，系統仍會保留本機紀錄並提示檢查權限。</p>
-            </div>
-          </div>
-
-          <div class="space-y-6">
-            <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
-              <h4 class="text-base font-bold text-white">四步驟建立 GAS 試算表後端</h4>
-              <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed">
-                <li>開啟新的 <span class="text-amber-300 font-medium">Google 試算表</span>，點選上方選單「擴充功能」→「Apps Script」。</li>
-                <li>將下方完整的 <code class="font-mono text-teal-300">Code.gs</code> 程式碼貼上並儲存（Ctrl/Cmd + S）。</li>
-                <li>點選右上角「部署」→「新增部署作業」，類型選擇<span class="text-white font-medium">「網頁應用程式」</span>。</li>
-                <li>「執行身分」選「我」，「誰可以存取」選<span class="text-amber-300 font-medium">「所有人」</span>，完成授權後複製產生的 <code class="font-mono text-xs text-slate-200">/exec</code> 網址貼入上方。</li>
-              </ol>
-            </div>
-
-            <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
-              <h4 class="text-base font-bold text-white">如何串接您手邊現有的遊戲網？</h4>
-              <p class="text-sm text-slate-300 leading-relaxed">
-                在「遊戲大廳」任何插槽填入您的遊戲網址（如同 Repo 下的 <code class="font-mono text-xs text-teal-300">./voxel-survivor.html</code> 相對路徑或外部網址）後，開啟時會自動帶入學生參數（<code class="font-mono text-xs text-teal-300">?studentId=...&studentName=...&gasUrl=...</code>）。
-              </p>
-              <p class="text-sm text-slate-300 leading-relaxed">
-                若您的遊戲以 <code class="font-mono text-xs text-amber-300">iframe</code> 內嵌於本頁，遊戲結束時只要呼叫：
-              </p>
-              <pre class="bg-obsidian border border-hairline rounded-xl p-3 text-xs font-mono text-teal-200 overflow-x-auto">window.parent.postMessage({
-  type: 'ARCADE_SCORE_SUBMIT',
-  payload: { gameId: 'my-game', gameName: '我的遊戲', score: 1200, wave: 3, durationSec: 45 }
-}, '*');</pre>
-              <p class="text-xs text-slate-400">本平台會自動接收事件並寫入 GAS 試算表與歷史紀錄！</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- 可一鍵複製與下載的 Code.gs -->
-        <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h4 class="text-base font-bold text-white font-mono">Code.gs（複製或下載至 Google Apps Script）</h4>
-              <p class="text-xs text-slate-400">支援 <code class="font-mono">doPost(e)</code> 寫入紀錄與 <code class="font-mono">doGet(e)</code> 讀取近期紀錄與排行榜。</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button id="downloadGasCodeBtn" type="button" class="px-4 py-2 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-amber-200 text-xs sm:text-sm font-semibold transition">
+          <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-4">
+            <h4 class="text-base font-bold text-white">檔案匯出與新遊戲串接</h4>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              可在遊戲插槽點「設定」填入其他遊戲網址（例如 <code class="font-mono text-xs text-teal-300">./voxel-survivor.html</code>），或讓外部遊戲於結算時呼叫 <code class="font-mono text-xs text-amber-300">ARCADE_SCORE_SUBMIT</code> 回傳成績。
+            </p>
+            <div class="flex flex-wrap gap-2.5 pt-1">
+              <button id="downloadIndexBtn" type="button" class="px-4 py-2 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-teal-200 text-xs sm:text-sm font-medium transition">
+                下載 index.html
+              </button>
+              <button id="downloadGasCodeBtn" type="button" class="px-4 py-2 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-amber-200 text-xs sm:text-sm font-medium transition">
                 下載 Code.gs
               </button>
-              <button id="copyGasCodeBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/35 text-teal-200 text-xs sm:text-sm font-semibold transition">
-                複製 GAS 程式碼
+              <button id="copyGasCodeBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/35 text-teal-200 text-xs sm:text-sm font-medium transition">
+                複製 Code.gs
               </button>
             </div>
           </div>
-          <pre id="gasCodeBlock" class="bg-obsidian border border-hairline rounded-2xl p-4 text-xs font-mono text-slate-200 overflow-x-auto max-h-[420px] leading-relaxed">function doGet(e) {
+
+          <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-2.5">
+            <h4 class="text-base font-bold text-white font-mono">Code.gs 範本</h4>
+            <pre id="gasCodeBlock" class="bg-obsidian border border-hairline rounded-2xl p-3.5 text-xs font-mono text-slate-200 overflow-x-auto max-h-56 leading-relaxed">function doGet(e) {
   try {
     var sheet = getOrCreateLogSheet_();
     var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? String(e.parameter.action) : 'logs';
@@ -562,17 +462,7 @@ function doPost(e) {
 
     return jsonResponse_({
       ok: true,
-      message: '成績已寫入試算表',
-      saved: {
-        timestamp: ts,
-        studentId: studentId,
-        studentName: studentName,
-        gameId: gameId,
-        gameName: gameName,
-        score: score,
-        wave: wave,
-        durationSec: durationSec
-      }
+      message: '成績已寫入試算表'
     });
   } catch (err) {
     return jsonResponse_({
@@ -608,6 +498,7 @@ function jsonResponse_(obj) {
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }</pre>
+          </div>
         </div>
       </section>
     </main>
@@ -946,11 +837,18 @@ function jsonResponse_(obj) {
         state.activeTab = targetTab;
 
         const headingMap = {
-          lobby: '遊戲大廳',
-          history: '歷史紀錄與排行榜',
-          gas: 'GAS 串接設定',
+          lobby: '遊戲選擇與排行榜',
+          history: '完整紀錄明細',
+          gas: '教師 GAS 與系統設定',
+        };
+        const subheadingMap = {
+          lobby: '挑選想玩的遊戲，挑戰各關卡排行榜高分',
+          history: '查詢各款遊戲的遊玩紀錄與得分明細',
+          gas: '管理 GAS 試算表連線、模擬模式與匯出檔案',
         };
         document.getElementById('pageHeading').textContent = headingMap[targetTab];
+        const subEl = document.getElementById('pageSubheading');
+        if (subEl) subEl.textContent = subheadingMap[targetTab];
 
         document.querySelectorAll('.tab-panel').forEach((panel) => {
           panel.classList.toggle('hidden', panel.id !== `tab-${targetTab}`);
@@ -1004,17 +902,17 @@ function jsonResponse_(obj) {
         if (state.demoMode || !state.gasUrl) {
           badge.className =
             'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium';
-          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>模擬展示模式';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>本機紀錄';
           if (gasStatusCard) {
-            gasStatusCard.textContent = state.demoMode ? '模擬模式' : '尚未設定 GAS';
+            gasStatusCard.textContent = state.demoMode ? '本機模擬模式' : '未設定 GAS';
             gasStatusCard.className = 'text-lg font-bold text-amber-300 mt-1';
           }
         } else {
           badge.className =
             'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-medium';
-          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>GAS 已就緒';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>雲端已連線';
           if (gasStatusCard) {
-            gasStatusCard.textContent = 'GAS 已連線設定';
+            gasStatusCard.textContent = 'GAS 已連線';
             gasStatusCard.className = 'text-lg font-bold text-emerald-300 mt-1';
           }
         }
@@ -1039,37 +937,39 @@ function jsonResponse_(obj) {
         grid.innerHTML = state.slots
           .map((slot) => {
             const hasUrl = Boolean(slot.url && slot.url.trim());
+            const gameRecords = state.history.filter(
+              (r) => r.gameId === slot.id || r.gameName === slot.title
+            );
+            const topScore = gameRecords.reduce(
+              (max, r) => Math.max(max, Number(r.score || 0)),
+              0
+            );
             return `
-              <div class="rounded-2xl bg-cardbg border border-hairline p-5 flex flex-col justify-between gap-4 hover:border-amber-400/30 transition">
-                <div class="space-y-2.5">
+              <div class="rounded-2xl bg-cardbg border border-hairline p-5 flex flex-col justify-between gap-4 hover:border-amber-400/35 transition">
+                <div class="space-y-2">
                   <div class="flex items-center justify-between gap-2">
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-teal-400/10 text-teal-300 border border-teal-400/25">
-                      ${escapeHtml(slot.tag || '擴充插槽')}
+                      ${escapeHtml(slot.tag || '遊戲關卡')}
                     </span>
-                    <span class="text-[11px] font-mono ${hasUrl ? 'text-emerald-300' : 'text-slate-500'}">
-                      ${hasUrl ? '已連結' : '待設定網址'}
+                    <span class="text-xs font-mono text-amber-300">
+                      最高 ${topScore.toLocaleString()} 分
                     </span>
                   </div>
                   <h4 class="text-base font-bold text-white">${escapeHtml(slot.title)}</h4>
                   <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(slot.description || '')}</p>
-                  ${
-                    hasUrl
-                      ? `<div class="text-[11px] font-mono text-slate-400 truncate bg-obsidian/70 px-2.5 py-1.5 rounded-lg border border-hairline">${escapeHtml(slot.url)}</div>`
-                      : ''
-                  }
                 </div>
 
                 <div class="flex items-center gap-2 pt-2 border-t border-hairline">
                   <button type="button" data-play-slot="${escapeAttr(slot.id)}" ${
                     hasUrl ? '' : 'disabled'
-                  } class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition ${
+                  } class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition ${
                     hasUrl
                       ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
                       : 'bg-obsidian/60 text-slate-500 cursor-not-allowed'
                   }">
-                    ${hasUrl ? '開啟遊戲' : '尚未設定'}
+                    ${hasUrl ? '開始遊戲' : '尚未開放'}
                   </button>
-                  <button type="button" data-config-slot="${escapeAttr(slot.id)}" class="py-2 px-3 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-xs font-medium transition">
+                  <button type="button" data-config-slot="${escapeAttr(slot.id)}" class="py-2.5 px-3 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-xs font-medium transition">
                     設定
                   </button>
                 </div>
@@ -1391,9 +1291,76 @@ function jsonResponse_(obj) {
         }
       }
 
-      // 5. 歷史紀錄與排行榜渲染
       // =====================================================================
+      // 5. 各遊戲排行榜基本數據與歷史紀錄渲染
+      // =====================================================================
+      function renderPerGameLeaderboards() {
+        const container = document.getElementById('perGameLeaderboardGrid');
+        if (!container) return;
+
+        const gameCatalog = [
+          { id: 'particle-blaster', name: '粒子射擊' },
+          { id: 'voxel-survivor', name: 'Voxel Survivor' },
+          ...state.slots.map((s) => ({ id: s.id, name: s.title })),
+        ];
+
+        // 依 gameId 去重
+        const uniqueGames = [];
+        const seenIds = new Set();
+        for (const g of gameCatalog) {
+          if (!seenIds.has(g.id)) {
+            seenIds.add(g.id);
+            uniqueGames.push(g);
+          }
+        }
+
+        container.innerHTML = uniqueGames
+          .slice(0, 4)
+          .map((game) => {
+            const rows = state.history
+              .filter((r) => r.gameId === game.id || r.gameName === game.name)
+              .sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+
+            const topScore = rows.length > 0 ? Number(rows[0].score || 0) : 0;
+            const plays = rows.length;
+            const top3 = rows.slice(0, 3);
+
+            const listHtml =
+              top3.length === 0
+                ? '<div class="text-xs text-slate-500 py-2">尚無紀錄，快來搶下第一名！</div>'
+                : top3
+                    .map((r, idx) => {
+                      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : '🥉';
+                      return `
+                        <div class="flex items-center justify-between text-xs py-1 border-b border-hairline/50 last:border-b-0 gap-2">
+                          <span class="truncate text-slate-200">${medal} ${escapeHtml(r.studentName || '學員')}</span>
+                          <span class="font-mono font-bold text-amber-300 shrink-0">${Number(r.score || 0).toLocaleString()}</span>
+                        </div>
+                      `;
+                    })
+                    .join('');
+
+            return `
+              <div class="rounded-2xl bg-cardbg border border-hairline p-4 flex flex-col justify-between gap-3">
+                <div class="flex items-start justify-between gap-2 pb-2 border-b border-hairline">
+                  <div class="min-w-0">
+                    <h4 class="text-sm font-bold text-white truncate">${escapeHtml(game.name)}</h4>
+                    <p class="text-[11px] font-mono text-slate-400 mt-0.5">
+                      最高 <span class="text-amber-300 font-semibold">${topScore.toLocaleString()}</span> · ${plays} 場
+                    </p>
+                  </div>
+                </div>
+                <div class="space-y-0.5">${listHtml}</div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
       function renderHistoryAndLeaderboard() {
+        renderPerGameLeaderboards();
+        renderGameSlots();
+
         const studentQuery = (document.getElementById('filterStudentInput').value || '').trim().toLowerCase();
         const gameFilter = document.getElementById('filterGameSelect').value || 'ALL';
 
@@ -1415,42 +1382,15 @@ function jsonResponse_(obj) {
 
         document.getElementById('statTotalRecords').textContent = String(totalCount);
         document.getElementById('statDataSourceNote').textContent =
-          state.demoMode || !state.gasUrl ? '模擬展示 / 本機資料' : 'GAS 同步 + 本機快取';
+          state.demoMode || !state.gasUrl ? '本機紀錄' : 'GAS 雲端同步';
         document.getElementById('statHighestScore').textContent = Number(highestRecord.score || 0).toLocaleString();
         document.getElementById('statHighestHolder').textContent =
           highestRecord.score > 0 ? `${highestRecord.studentName}（${highestRecord.gameName || '遊戲'}）` : '尚無紀錄';
         document.getElementById('statTotalDuration').textContent = `${totalDuration}s`;
 
-        const sortedByScore = [...filtered].sort((a, b) => Number(b.score || 0) - Number(a.score || 0)).slice(0, 5);
-        const lbContainer = document.getElementById('leaderboardList');
-        if (sortedByScore.length === 0) {
-          lbContainer.innerHTML = '<div class="col-span-full text-sm text-slate-400 py-4">目前沒有符合篩選條件的排行榜資料。</div>';
-        } else {
-          lbContainer.innerHTML = sortedByScore
-            .map((r, idx) => {
-              const rankColors = [
-                'text-amber-300 border-amber-400/40 bg-amber-400/10',
-                'text-slate-200 border-slate-400/30 bg-slate-500/10',
-                'text-orange-300 border-orange-400/30 bg-orange-400/10',
-              ];
-              const badgeClass = rankColors[idx] || 'text-slate-400 border-hairline bg-obsidian/60';
-              return `
-                <div class="rounded-xl border p-3.5 ${badgeClass} space-y-1.5">
-                  <div class="flex items-center justify-between text-xs font-mono">
-                    <span>#${idx + 1}</span>
-                    <span>${escapeHtml(r.gameName || r.gameId || '')}</span>
-                  </div>
-                  <div class="text-sm font-bold text-white truncate">${escapeHtml(r.studentName || '匿名')}</div>
-                  <div class="text-lg font-mono font-bold text-amber-300">${Number(r.score || 0).toLocaleString()} <span class="text-xs font-normal text-slate-400">分</span></div>
-                </div>
-              `;
-            })
-            .join('');
-        }
-
         const tbody = document.getElementById('historyTableBody');
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">查無符合的遊玩紀錄，快去玩一場「粒子射擊」吧！</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">查無符合的遊玩紀錄，快去挑一款遊戲玩吧！</td></tr>';
           return;
         }
 
@@ -2007,17 +1947,19 @@ function jsonResponse_(obj) {
 
         document.getElementById('mobileMenuBtn').addEventListener('click', openMobileSidebar);
         document.getElementById('mobileOverlay').addEventListener('click', closeMobileSidebar);
-
-        document.getElementById('quickGasModalBtn').addEventListener('click', () => switchTab('gas'));
-        document.getElementById('heroHowToEmbedBtn').addEventListener('click', () => switchTab('gas'));
         document.getElementById('openLogoConfigBtn').addEventListener('click', openLogoConfigModal);
-        document.getElementById('openGhGuideBtn').addEventListener('click', () => {
-          switchTab('gas');
-          setTimeout(() => {
-            const card = document.getElementById('githubDeployGuideCard');
-            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          }, 80);
-        });
+
+        const triggerSyncRefresh = () => {
+          renderHistoryAndLeaderboard();
+          if (!state.demoMode && state.gasUrl) {
+            fetchRecordsFromGas(false);
+          } else {
+            showToast('已重新整理榜單', 'info');
+          }
+        };
+
+        document.getElementById('syncNowHeaderBtn').addEventListener('click', triggerSyncRefresh);
+        document.getElementById('refreshHistoryBtn').addEventListener('click', triggerSyncRefresh);
 
         document.getElementById('downloadIndexBtn').addEventListener('click', () => {
           const fullHtml = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
@@ -2096,14 +2038,6 @@ function jsonResponse_(obj) {
 
         document.getElementById('filterStudentInput').addEventListener('input', renderHistoryAndLeaderboard);
         document.getElementById('filterGameSelect').addEventListener('change', renderHistoryAndLeaderboard);
-        document.getElementById('refreshHistoryBtn').addEventListener('click', () => {
-          renderHistoryAndLeaderboard();
-          if (!state.demoMode && state.gasUrl) {
-            fetchRecordsFromGas(false);
-          } else {
-            showToast('已重新整理本機與模擬紀錄', 'info');
-          }
-        });
 
         document.getElementById('startRoundBtn').addEventListener('click', startNewRound);
         document.getElementById('replayRoundBtn').addEventListener('click', startNewRound);
