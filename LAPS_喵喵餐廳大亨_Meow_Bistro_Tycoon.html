@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#25172a">
+<title>LAPS｜喵喵餐廳大亨 Meow Bistro Tycoon</title>
+<style>
+:root{--ink:#4a3040;--cream:#fff7e8;--pink:#ff9fbd;--coral:#ff806e;--mint:#86d9bb;--gold:#ffd36d;--purple:#a78bfa;--brown:#875b49}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;touch-action:manipulation;font-family:"Trebuchet MS","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:#f8d9d7}
+body{background:radial-gradient(circle at 15% 15%,#fff2cf 0,transparent 30%),linear-gradient(135deg,#f8d9d7,#f6c7df 55%,#d6dafa)}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+#app{height:100dvh;max-width:1700px;margin:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+header{height:58px;flex:none;border:3px solid #fff;border-radius:20px;background:linear-gradient(90deg,#fff8e9,#ffe8ed);box-shadow:0 5px 0 #d99caf,0 10px 22px #9b607033;display:flex;align-items:center;padding:6px 12px;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;min-width:225px}.mascot{width:42px;height:42px;border-radius:15px;background:linear-gradient(145deg,#ffca79,#ff8d91);display:grid;place-items:center;font-size:26px;box-shadow:inset 0 2px 0 #fff8,0 3px 0 #db8d83}.brand strong{font-size:16px;letter-spacing:.04em}.brand small{display:block;font-size:9px;letter-spacing:.15em;color:#a27b8c;margin-top:2px}
+.stats{display:flex;gap:clamp(10px,2.8vw,36px);margin:auto}.stat{text-align:center;min-width:54px}.stat label{display:block;font-size:9px;color:#a17b8a;font-weight:900;letter-spacing:.1em}.stat b{font-size:18px;color:#b96a46;font-variant-numeric:tabular-nums}.stat:nth-child(2) b{color:#54a88b}.stat:nth-child(3) b{color:#9674ce}
+#homeBtn{border:2px solid #fff;background:#f5d2dc;color:#754d64;border-radius:13px;padding:9px 13px;font-size:12px;font-weight:1000;box-shadow:0 3px 0 #d5a2b3;white-space:nowrap}
+main{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 292px;gap:8px}
+#restaurant{position:relative;min-width:0;min-height:0;border:4px solid #fff;border-radius:22px;overflow:hidden;background:#fff0d8;box-shadow:0 6px 0 #d89ca9,0 12px 25px #94566a30}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.panel{border:3px solid #fff;border-radius:18px;background:linear-gradient(145deg,#fff9ec,#ffe9ef);padding:11px;box-shadow:0 4px 0 #dba5b5,0 8px 18px #a76c7822}
+.panel h3{margin:0 0 8px;font-size:10px;letter-spacing:.15em;color:#a8798c}
+#orders{display:flex;flex-direction:column;gap:6px}
+.order{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #f5d4dc;border-radius:13px;padding:7px;min-height:48px;text-align:left;color:var(--ink);width:100%}
+.order.active{border-color:#ffad55;box-shadow:0 0 0 2px #ffda8b88}.face{font-size:23px}.order strong{font-size:11px;display:block}.order small{font-size:9px;color:#a17c8c}.patience{height:5px;background:#f2dce0;border-radius:9px;overflow:hidden;margin-top:4px}.patience i{display:block;height:100%;background:#79cba7;border-radius:9px}
+#stations{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.station{border:2px solid #f3cbd4;border-radius:13px;background:#fff;padding:8px 5px;color:#654557;min-height:65px;text-align:center}.station.selected{background:#fff0c9;border-color:#f0ad50;box-shadow:0 0 0 2px #ffdb8d66}.station:disabled{opacity:.45}.station span{font-size:21px;display:block}.station b{font-size:10px;display:block}.station small{font-size:9px;color:#a17c8c}
+#cookBtn,#serveBtn,#upgradeBtn,#nextDayBtn{width:100%;border:0;border-radius:13px;padding:11px 8px;font-size:12px;font-weight:1000;margin-top:6px;background:linear-gradient(135deg,#ffca72,#ff9e78);color:#673e37;box-shadow:0 4px 0 #d98272}
+#serveBtn{background:linear-gradient(135deg,#9de7c7,#62c5a1);box-shadow:0 4px 0 #4eaa88;color:#245e4d}
+#upgradeBtn{background:linear-gradient(135deg,#d8c5ff,#ad9ae9);box-shadow:0 4px 0 #8976c9;color:#45386e}
+#nextDayBtn{background:linear-gradient(135deg,#ffe38d,#ffbd65);box-shadow:0 4px 0 #dfa34d}
+#hint{font-size:10px;line-height:1.55;color:#966e7f;min-height:31px}
+#toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:4;padding:8px 14px;border-radius:99px;background:#fff9e9;border:2px solid white;box-shadow:0 3px 0 #d8a3ae;color:#80556b;font-weight:900;font-size:12px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+#overlay{position:absolute;inset:0;z-index:5;background:#49324699;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:14px}
+.dialog{width:min(510px,94%);padding:23px;border:4px solid #fff;border-radius:25px;background:linear-gradient(145deg,#fff9e9,#ffe3ed);box-shadow:0 8px 0 #d18fa3,0 25px 60px #48263c66;text-align:center}
+.dialog .eyebrow{font-size:10px;letter-spacing:.2em;color:#b27a91;font-weight:1000}.dialog h1{font-size:clamp(24px,4vw,38px);margin:8px 0;color:#70485c}.dialog p{font-size:12px;line-height:1.8;color:#916d7d}.primary{border:0;border-radius:14px;background:linear-gradient(135deg,#ffce76,#ff947f);box-shadow:0 4px 0 #d97c70;padding:13px 25px;color:#673d3d;font-weight:1000}
+@media(max-width:760px){#app{padding:5px;gap:5px}header{height:49px;padding:4px 7px;gap:6px}.brand{min-width:0}.mascot{width:34px;height:34px;font-size:21px}.brand strong{font-size:11px}.brand small{display:none}.stats{gap:6px}.stat{min-width:40px}.stat label{font-size:7px}.stat b{font-size:14px}#homeBtn{padding:7px 8px;font-size:10px}main{grid-template-columns:minmax(0,1fr) 205px;gap:5px}.panel{padding:8px;border-width:2px;border-radius:13px}.order{min-height:42px;padding:5px}.face{font-size:19px}}
+@media(max-width:540px){main{grid-template-columns:minmax(0,1fr) 150px}.brand strong{max-width:82px;line-height:1.1}.stats{gap:3px}.stat{min-width:34px}.stat b{font-size:12px}.panel h3{font-size:9px}.station{min-height:59px;padding:5px 2px}.station span{font-size:18px}.station b{font-size:9px}.station small{font-size:8px}.order{gap:4px}.order strong{font-size:9px}.order small{font-size:8px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><div class="mascot">🐱</div><div><strong>喵喵餐廳大亨</strong><small>LAPS ARCADE · MEOW BISTRO TYCOON</small></div></div>
+ <div class="stats">
+  <div class="stat"><label>COINS</label><b id="coins">120</b></div>
+  <div class="stat"><label>REPUTATION</label><b id="rep">⭐ 1</b></div>
+  <div class="stat"><label>DAY</label><b id="day">1 / 5</b></div>
+  <div class="stat"><label>SERVED</label><b id="served">0</b></div>
+ </div>
+ <button id="homeBtn">↩ 首頁</button>
+</header>
+<main>
+<section id="restaurant"><canvas id="scene"></canvas><div id="toast"></div>
+ <div id="overlay"><div class="dialog"><div class="eyebrow">LAPS ARCADE · LITTLE CHEF PROJECT</div><h1>🐾 喵喵餐廳開張！</h1><p>歡迎來到喵喵餐廳！接待客人、製作餐點、準時送餐賺取金幣。<br>升級廚房設備，提升效率與餐廳評價，在五天內成為人氣店長！</p><button class="primary" id="startBtn">開始營業</button></div></div>
+</section>
+<aside id="side">
+ <section class="panel"><h3>GUESTS / 等候客人</h3><div id="orders"><div id="emptyOrders" style="font-size:10px;color:#a17c8c">目前沒有客人，準備迎接第一位客人！</div></div></section>
+ <section class="panel"><h3>KITCHEN / 廚房工作站</h3><div id="stations">
+  <button class="station selected" data-food="burger"><span>🍔</span><b>漢堡餐檯</b><small>漢堡 · 4 秒</small></button>
+  <button class="station" data-food="pizza"><span>🍕</span><b>披薩烤爐</b><small>披薩 · 5 秒</small></button>
+  <button class="station" data-food="noodle"><span>🍜</span><b>拉麵爐台</b><small>拉麵 · 4 秒</small></button>
+  <button class="station" data-food="drink"><span>🧋</span><b>飲料吧台</b><small>奶茶 · 2 秒</small></button>
+ </div><button id="cookBtn">🍳 製作餐點</button><button id="serveBtn">🍽️ 送出餐點</button></section>
+ <section class="panel"><h3>MANAGEMENT / 店長管理</h3><div id="upgradeInfo" style="font-size:10px;color:#916d7d;line-height:1.6">升級廚房設備可縮短製作時間，提升餐廳效率。</div><button id="upgradeBtn">⬆ 升級廚房（80 金幣）</button><button id="nextDayBtn" style="display:none">🌙 結束營業，進入下一天</button></section>
+ <section class="panel"><h3>DAILY REPORT / 營業狀況</h3><div id="hint">先點選一位客人，再選擇對應的廚房工作站製作餐點。</div></section>
+</aside>
+</main>
+</div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d');
+const params=new URLSearchParams(location.search),studentId=params.get('studentId')||'',studentName=params.get('studentName')||'',gasUrl=params.get('gasUrl')||'',returnUrl=params.get('returnUrl')||'./index.html';
+const GAME_ID='meow-bistro-tycoon',GAME_NAME='喵喵餐廳大亨';
+const foods={burger:{name:'漢堡',icon:'🍔',time:4,price:32,station:'burger'},pizza:{name:'披薩',icon:'🍕',time:5,price:42,station:'pizza'},noodle:{name:'拉麵',icon:'🍜',time:4,price:36,station:'noodle'},drink:{name:'奶茶',icon:'🧋',time:2,price:22,station:'drink'}};
+const customers=[{face:'🐻',name:'熊熊先生'},{face:'🐰',name:'兔兔小姐'},{face:'🐼',name:'熊貓同學'},{face:'🦊',name:'狐狸先生'},{face:'🐸',name:'青蛙先生'},{face:'🐱',name:'貓咪客人'},{face:'🐶',name:'狗狗同學'},{face:'🐹',name:'倉鼠店長'}];
+let coins=120,rep=1,day=1,served=0,dayServed=0,dayRevenue=0,dayGoal=5,upgrade=0,selectedFood='burger',selectedCustomer=null,orders=[],ready=[],cooking=null,spawnClock=0,dayTime=0,dayLength=95,active=false,ended=false,score=0,missed=0,combo=0,maxCombo=0,lastServe=0,submitted=false;
+let W=1100,H=680,dpr=1,scale=1,ox=0,oy=0,now=0,last=0,decor=[];
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2}
+new ResizeObserver(resize).observe(canvas);resize();
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1500)}
+function ui(){ $('coins').textContent=coins;$('rep').textContent='⭐ '+rep;$('day').textContent=day+' / 5';$('served').textContent=served;$('upgradeInfo').textContent=`廚房等級 Lv.${upgrade+1}｜製作速度提升 ${upgrade*15}%｜升級費用 ${80+upgrade*60} 金幣。`; $('upgradeBtn').textContent=upgrade>=4?'🏆 廚房已滿級':'⬆ 升級廚房（'+(80+upgrade*60)+' 金幣）';$('upgradeBtn').disabled=upgrade>=4}
+function showOrders(){const el=$('orders');if(!orders.length){el.innerHTML='<div style="font-size:10px;color:#a17c8c">目前沒有客人，準備迎接下一位！</div>';return}el.innerHTML=orders.map(o=>`<button class="order ${selectedCustomer===o.id?'active':''}" data-id="${o.id}"><span class="face">${o.face}</span><span style="flex:1;min-width:0"><strong>${o.name}</strong><small>想吃：${foods[o.food].icon} ${foods[o.food].name} · ${foods[o.food].price} 金幣</small><span class="patience"><i style="width:${Math.max(0,o.patience/o.maxPatience*100)}%;background:${o.patience<5?'#f27b83':'#79cba7'}"></i></span></span></button>`).join('');el.querySelectorAll('.order').forEach(b=>b.onclick=()=>{selectedCustomer=Number(b.dataset.id);const o=orders.find(x=>x.id===selectedCustomer);if(o){selectedFood=o.food;selectFood(o.food);showOrders();toast(o.name+' 點了'+foods[o.food].name)}})}
+function selectFood(f){selectedFood=f;document.querySelectorAll('.station').forEach(b=>b.classList.toggle('selected',b.dataset.food===f))}
+document.querySelectorAll('.station').forEach(b=>b.onclick=()=>selectFood(b.dataset.food));
+function makeCustomer(){if(orders.length>=4)return;const c=customers[Math.floor(Math.random()*customers.length)],f=Object.keys(foods)[Math.floor(Math.random()*4)];orders.push({id:Date.now()+Math.random(),face:c.face,name:c.name,food:f,patience:32+Math.random()*12,maxPatience:44});showOrders();toast('新客人來了！')}
+function cook(){if(!active||cooking)return;if(!selectedCustomer){toast('請先選擇一位客人');return}const o=orders.find(x=>x.id===selectedCustomer);if(!o){toast('這位客人已離開');selectedCustomer=null;return}if(o.food!==selectedFood){toast('餐點不符合客人需求！');return}const f=foods[selectedFood],time=Math.max(1.1,f.time*(1-upgrade*.13));cooking={food:selectedFood,customerId:o.id,remaining:time,total:time};toast(f.icon+' 開始製作！')}
+function serve(){if(!active)return;if(!ready.length){toast('還沒有完成的餐點');return}const dish=ready[0],o=orders.find(x=>x.id===dish.customerId);if(!o){ready.shift();toast('客人已離開，餐點報廢');return}if(o.food!==dish.food){toast('餐點不符合這位客人！');return}const base=foods[dish.food].price,tip=Math.round(o.patience/8),quick=(now-lastServe<8&&lastServe>0)?5:0;combo++;maxCombo=Math.max(combo,maxCombo);coins+=base+tip+quick;score+=base*10+tip*5+quick*3;dayRevenue+=base+tip+quick;served++;dayServed++;lastServe=now;orders=orders.filter(x=>x.id!==o.id);ready.shift();selectedCustomer=null;rep=Math.min(5,1+Math.floor(served/8));showOrders();ui();toast(`送餐成功！ +${base+tip+quick} 金幣 ${combo>1?'🔥 '+combo+' 連續服務':''}`);if(dayServed>=dayGoal){$('nextDayBtn').style.display='block';$('hint').textContent='今日目標達成！可以繼續服務賺取額外金幣，或結束營業進入下一天。'}}
+$('cookBtn').onclick=cook;$('serveBtn').onclick=serve;
+$('upgradeBtn').onclick=()=>{const cost=80+upgrade*60;if(upgrade>=4)return;if(coins<cost){toast('金幣不足，先服務更多客人！');return}coins-=cost;upgrade++;score+=100;ui();toast('廚房升級成功！製作速度提升')};
+$('nextDayBtn').onclick=()=>{if(day>=5){finish(true);return}day++;dayServed=0;dayRevenue=0;dayGoal=5+day;dayTime=0;orders=[];ready=[];cooking=null;selectedCustomer=null;$('nextDayBtn').style.display='none';showOrders();ui();toast('第 '+day+' 天開始營業！')};
+function pos(e){const r=canvas.getBoundingClientRect();return{x:((e.clientX-r.left)*dpr-ox)/scale,y:((e.clientY-r.top)*dpr-oy)/scale}}
+canvas.addEventListener('pointerdown',e=>{if(!active)return;const p=pos(e);if(p.y>500&&p.x>760){if(ready.length)serve();else cook()}});
+function update(dt){if(!active||ended)return;now+=dt;dayTime+=dt;spawnClock-=dt;if(spawnClock<=0&&orders.length<4){makeCustomer();spawnClock=Math.max(5,10-day*.7)}for(const o of [...orders]){o.patience-=dt;if(o.patience<=0){orders=orders.filter(x=>x.id!==o.id);if(selectedCustomer===o.id)selectedCustomer=null;missed++;combo=0;toast(o.name+' 等太久離開了…');showOrders()}}if(cooking){cooking.remaining-=dt;if(cooking.remaining<=0){ready.push({food:cooking.food,customerId:cooking.customerId});toast(foods[cooking.food].icon+' 餐點完成！快送給客人');cooking=null}}if(dayTime>=dayLength){$('nextDayBtn').style.display='block';$('hint').textContent='營業時間結束！請結算今日營業，進入下一天。';}}
+function rounded(x,y,w,h,r,fill,stroke){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=3;ctx.stroke()}}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);
+const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#fff1d5');bg.addColorStop(1,'#f8cbd9');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+// wall and tiles
+rounded(18,18,W-36,355,22,'#ffe8d2','#fff');ctx.fillStyle='#f7c6cf';ctx.fillRect(20,330,W-40,42);for(let x=30;x<W;x+=75){ctx.strokeStyle='#fff7e8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,330);ctx.lineTo(x,372);ctx.stroke()}
+ctx.fillStyle='#bd8e8a';ctx.font='bold 18px sans-serif';ctx.textAlign='center';ctx.fillText('🐾 M E O W   B I S T R O 🐾',550,55);
+rounded(55,95,990,210,18,'#d9b29a','#fff'); // counter
+rounded(75,112,950,175,14,'#fff5e5','#e8c4ad');
+for(let i=0;i<5;i++){const x=115+i*215;ctx.fillStyle=['#f5c3a7','#f9d7a2','#c6e7d8','#e1d2f5','#f7c4d4'][i];ctx.beginPath();ctx.arc(x+65,190,42,0,Math.PI*2);ctx.fill();ctx.font='36px sans-serif';ctx.fillText(['🍰','🍩','🥐','🧁','🍓'][i],x+65,202)}
+// hanging lights
+for(let x of [180,550,920]){ctx.strokeStyle='#b78c86';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,18);ctx.lineTo(x,75);ctx.stroke();ctx.fillStyle='#ffd97d';ctx.beginPath();ctx.arc(x,86,15,0,Math.PI*2);ctx.fill()}
+// customers seated at counter
+const seats=[160,380,600,820];orders.forEach((o,i)=>{const x=seats[i],selected=selectedCustomer===o.id;ctx.save();ctx.shadowColor=selected?'#f5a64e':'#a86f7d';ctx.shadowBlur=selected?18:4;ctx.fillStyle=selected?'#ffdf9a':'#fff';ctx.beginPath();ctx.arc(x,145,32,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.font='36px sans-serif';ctx.fillText(o.face,x,157);ctx.restore();ctx.fillStyle='#775166';ctx.font='bold 12px sans-serif';ctx.fillText(o.name,x,235);ctx.fillStyle='#fff';ctx.fillRect(x-35,246,70,8);ctx.fillStyle=o.patience<8?'#f07d88':'#77caa5';ctx.fillRect(x-35,246,70*Math.max(0,o.patience/o.maxPatience),8);ctx.font='17px sans-serif';ctx.fillText(foods[o.food].icon,x,278);});
+// kitchen bottom
+rounded(40,400,1020,225,20,'#f5d4b9','#fff');ctx.fillStyle='#9b6c5d';ctx.font='bold 16px sans-serif';ctx.fillText('KITCHEN',550,428);
+const stations=[{x:145,icon:'🍔',name:'BURGER'},{x:370,icon:'🍕',name:'PIZZA'},{x:595,icon:'🍜',name:'NOODLE'},{x:820,icon:'🧋',name:'DRINK'}];stations.forEach((s,i)=>{const f=['burger','pizza','noodle','drink'][i],sel=f===selectedFood;rounded(s.x-75,450,150,130,16,sel?'#fff0bd':'#fff8ed',sel?'#f1ad54':'#fff');ctx.font='45px sans-serif';ctx.fillText(s.icon,s.x,510);ctx.fillStyle='#8a6270';ctx.font='bold 11px sans-serif';ctx.fillText(s.name,s.x,548);if(cooking&&cooking.food===f){ctx.fillStyle='#efdde0';ctx.fillRect(s.x-48,558,96,9);ctx.fillStyle='#71c9a5';ctx.fillRect(s.x-48,558,96*(1-cooking.remaining/cooking.total),9)}})
+if(ready.length){rounded(900,445,125,145,14,'#fff0c5','#f1b65d');ctx.font='34px sans-serif';ctx.fillText(foods[ready[0].food].icon,962,500);ctx.fillStyle='#8c5a4d';ctx.font='bold 11px sans-serif';ctx.fillText('READY!',962,530);ctx.font='22px sans-serif';ctx.fillText('🍽️',962,565)}
+// small plants / decor
+ctx.font='34px sans-serif';ctx.fillText('🪴',52,365);ctx.fillText('🪴',1040,365);
+if(cooking){ctx.fillStyle='#865c69';ctx.font='bold 13px sans-serif';ctx.fillText('正在製作 '+foods[cooking.food].name+'… '+Math.ceil(cooking.remaining)+'s',550,605)}
+if(!active){ctx.fillStyle='#9b7080';ctx.font='bold 14px sans-serif';ctx.fillText('準備好迎接客人了嗎？',550,660)}
+}
+function submit(win){if(submitted)return;submitted=true;const record={gameId:GAME_ID,gameName:GAME_NAME,studentId,studentName,score:Math.max(0,Math.floor(score)),level:day,served,coins,missed,success:win,playedAt:new Date().toISOString()};try{const key='starfleet_hub_history_v1',a=JSON.parse(localStorage.getItem(key)||'[]');a.unshift(record);localStorage.setItem(key,JSON.stringify(a.slice(0,100)))}catch(e){}try{parent.postMessage({type:'ARCADE_SCORE_SUBMIT',...record},'*')}catch(e){}if(gasUrl){try{fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(record),keepalive:true}).catch(()=>{})}catch(e){}}}
+function finish(win){if(ended)return;ended=true;active=false;submit(win);$('overlay').style.display='flex';$('overlay').innerHTML=`<div class="dialog"><div class="eyebrow">${win?'TYCOON ACHIEVED':'BUSINESS REPORT'}</div><h1>${win?'🏆 喵喵餐廳大亨！':'🌙 今日營業結束'}</h1><p>經營天數：${day} / 5<br>服務客人：${served} 位　離店客人：${missed} 位<br>累積金幣：${coins}　餐廳等級：${rep}<br>最終分數：${score.toLocaleString()}<br>${studentName?'店長：'+studentName:''}</p><button class="primary" id="againBtn">重新開店</button></div>`;$('againBtn').onclick=()=>location.href=location.pathname+location.search}
+function start(){if(active)return;active=true;$('overlay').style.display='none';spawnClock=.8;toast('喵喵餐廳正式營業！');}
+$('startBtn').onclick=start;
+$('homeBtn').onclick=()=>{try{parent.postMessage({type:'ARCADE_CLOSE_MODAL'},'*')}catch(e){}if(window.parent===window)location.href=returnUrl;else{try{parent.postMessage({type:'ARCADE_NAVIGATE',url:returnUrl},'*')}catch(e){location.href=returnUrl}}};
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
+ui();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
