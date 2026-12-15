@@ -1,0 +1,1997 @@
+
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星艦學園 Arcade Hub — 學生遊戲平台與 GAS 串接中心</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0D1117',
+            slatebase: '#11151C',
+            cardbg: '#181E29',
+            cardelev: '#1F2735',
+            hairline: 'rgba(148, 163, 184, 0.14)',
+            amberstar: '#F59E0B',
+            tealpulse: '#2DD4BF',
+            coralsignal: '#FB7185',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* 質感深色底色與微光氛圍 */
+    body {
+      background-color: #11151C;
+      color: #F1F5F9;
+      font-family: 'Noto Sans TC', 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .ambient-grid {
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(245, 158, 11, 0.08), transparent 36%),
+        radial-gradient(circle at 85% 18%, rgba(45, 212, 191, 0.07), transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    /* 客製捲軸 */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #11151C;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283244;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #38465F;
+    }
+
+    /* 遊戲畫布自適應樣式 */
+    #particleCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="ambient-grid min-h-screen text-slate-100 antialiased selection:bg-amber-400/25 selection:text-amber-200">
+  <!-- 全域訊息提示列（取代 alert） -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- 行動版頂部列 -->
+  <header class="lg:hidden sticky top-0 z-30 bg-slatebase/90 backdrop-blur-md border-b border-hairline px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
+        <!-- 星艦 SVG 圖示 -->
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+        </svg>
+      </div>
+      <div>
+        <div class="text-sm font-bold tracking-wide text-white">星艦學園 Arcade Hub</div>
+        <div class="text-[11px] text-slate-400">學生遊戲與學習歷程中心</div>
+      </div>
+    </div>
+    <button id="mobileMenuBtn" type="button" class="p-2.5 rounded-xl bg-cardbg border border-hairline text-slate-200 hover:bg-cardelev transition" aria-label="開啟選單">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  </header>
+
+  <!-- 主版面容器 -->
+  <div class="max-w-[1440px] mx-auto flex min-h-screen">
+    <!-- 左側導覽側邊欄 -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-slatebase/95 lg:bg-slatebase/75 backdrop-blur-xl border-r border-hairline flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0">
+      <div class="p-5 space-y-6 overflow-y-auto">
+        <!-- 品牌標題 -->
+        <div class="hidden lg:flex items-center gap-3 pb-4 border-b border-hairline">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400/20 to-teal-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300 shadow-inner">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-wide text-white leading-tight">星艦學園</h1>
+            <p class="text-xs font-mono text-amber-300/90">ARCADE HUB · EDU</p>
+          </div>
+        </div>
+
+        <!-- 學生檔案卡片 -->
+        <div class="rounded-2xl bg-cardbg border border-hairline p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400">目前登入學員</span>
+            <button id="editProfileBtn" type="button" class="text-xs text-amber-300 hover:text-amber-200 font-medium transition">
+              編輯資料
+            </button>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="avatarBadge" class="w-11 h-11 rounded-xl bg-teal-400/15 border border-teal-400/30 text-teal-300 font-mono font-bold flex items-center justify-center text-sm shrink-0">
+              07
+            </div>
+            <div class="min-w-0">
+              <div id="displayStudentName" class="text-sm font-semibold text-white truncate">林子晴</div>
+              <div class="text-xs text-slate-400 font-mono truncate">
+                座號 <span id="displayStudentSeat">07</span> · 學號 <span id="displayStudentId">S114007</span>
+              </div>
+            </div>
+          </div>
+          <!-- 模擬展示模式切換 -->
+          <div class="pt-2.5 border-t border-hairline flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-slate-200">模擬展示模式</div>
+              <div class="text-[11px] text-slate-400">無 GAS 也能完整體驗</div>
+            </div>
+            <button id="demoModeToggle" type="button" role="switch" aria-checked="true" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors duration-200 ease-in-out focus:outline-none">
+              <span id="demoModeKnob" class="pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition duration-200 ease-in-out"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 主選單切換 -->
+        <nav class="space-y-1.5" aria-label="主要功能">
+          <div class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">平台導覽</div>
+          <button data-tab="lobby" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-amber-400/15 text-amber-200 border border-amber-400/30 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+            </svg>
+            <span>遊戲大廳</span>
+          </button>
+
+          <button data-tab="history" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-cardbg border border-transparent transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            <span>歷史紀錄與排行榜</span>
+          </button>
+
+          <button data-tab="gas" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-cardbg border border-transparent transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+            <span>GAS 串接設定</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- 側邊欄底部連線狀態 -->
+      <div class="p-4 border-t border-hairline bg-obsidian/50">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-400">紀錄寫入狀態</span>
+          <span id="sidebarConnectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
+            模擬展示模式
+          </span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 行動版遮罩 -->
+    <div id="mobileOverlay" class="fixed inset-0 z-30 bg-black/60 backdrop-blur-xs hidden lg:hidden"></div>
+
+    <!-- 右側主內容區 -->
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-8">
+      <!-- 頂部狀態列（桌機） -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-hairline">
+        <div>
+          <p class="text-xs font-mono uppercase tracking-wider text-teal-300/90">STARFLEET ACADEMY · LEARNING ARCADE</p>
+          <h2 id="pageHeading" class="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5">遊戲大廳</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="quickGasModalBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-xs sm:text-sm font-medium text-slate-200 transition">
+            <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span>GAS 網址設定</span>
+          </button>
+          <button id="downloadIndexBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-cardbg hover:bg-cardelev border border-hairline text-xs sm:text-sm font-medium text-teal-200 transition">
+            <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>下載 index.html</span>
+          </button>
+          <button id="launchHeroGameBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-bold shadow-lg shadow-amber-400/15 transition">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <span>立即啟動粒子射擊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- GitHub Pages 託管環境偵測橫幅 -->
+      <div id="ghPagesBanner" class="rounded-2xl bg-cardbg/90 border border-hairline px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <span id="ghEnvDot" class="mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-teal-300 shrink-0"></span>
+          <div class="space-y-0.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="ghEnvBadge" class="text-xs font-mono font-semibold text-teal-300">環境偵測中</span>
+              <span id="ghEnvOrigin" class="text-xs font-mono text-slate-400 break-all"></span>
+            </div>
+            <p id="ghEnvAdvice" class="text-xs text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+        <button id="openGhGuideBtn" type="button" class="text-xs font-medium text-amber-300 hover:text-amber-200 underline underline-offset-4 shrink-0 self-end sm:self-center">
+          查看 GitHub 上傳步驟
+        </button>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- 分頁 1：遊戲大廳                                          -->
+      <!-- ========================================================= -->
+      <section id="tab-lobby" class="tab-panel space-y-8">
+        <!-- 主打遊戲英雄卡片：粒子射擊 -->
+        <div class="rounded-3xl bg-cardbg border border-hairline p-5 sm:p-7 lg:p-8 relative overflow-hidden">
+          <div class="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-amber-400/10 blur-3xl pointer-events-none"></div>
+          <div class="absolute -left-20 -bottom-24 w-72 h-72 rounded-full bg-teal-400/10 blur-3xl pointer-events-none"></div>
+
+          <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-400/10 border border-teal-400/25 text-teal-300 text-xs font-medium">
+                <span class="w-2 h-2 rounded-full bg-teal-300 animate-pulse"></span>
+                已上線可玩 · 支援自動回傳 GAS 成績
+              </div>
+              <h3 class="text-2xl sm:text-3xl font-bold text-white leading-snug">
+                粒子射擊 <span class="font-mono text-lg sm:text-xl text-amber-300 font-semibold">Particle Blaster</span>
+              </h3>
+              <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                駕駛星艦穿梭能量星域，擊碎帶有幾何標記的靶標並觸發絢麗粒子迸裂。累積連擊倍率挑戰高分，結算後自動將得分、波次與遊玩時長寫入班級試算表或本機紀錄。
+              </p>
+              <div class="flex flex-wrap gap-2 pt-1 text-xs text-slate-300 font-mono">
+                <span class="px-2.5 py-1 rounded-lg bg-obsidian/80 border border-hairline">滑鼠 / 觸控 / WASD 移動</span>
+                <span class="px-2.5 py-1 rounded-lg bg-obsidian/80 border border-hairline">空白鍵 / 點擊射擊 / 自動火力</span>
+                <span class="px-2.5 py-1 rounded-lg bg-obsidian/80 border border-hairline">即時連擊與粒子特效</span>
+              </div>
+              <div class="pt-2 flex flex-wrap items-center gap-3">
+                <button id="heroPlayBtn" type="button" class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm inline-flex items-center gap-2 shadow-lg shadow-amber-400/20 transition">
+                  <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z" />
+                  </svg>
+                  <span>進入粒子射擊關卡</span>
+                </button>
+                <button id="heroHowToEmbedBtn" type="button" class="px-4 py-3 rounded-2xl bg-cardelev hover:bg-slate-700/70 border border-hairline text-slate-200 font-medium text-sm transition">
+                  如何串接其他遊戲？
+                </button>
+              </div>
+            </div>
+
+            <!-- 英雄右側：粒子射擊規格摘要 -->
+            <div class="lg:col-span-5">
+              <div class="rounded-2xl bg-obsidian/80 border border-hairline p-5 space-y-4">
+                <div class="flex items-center justify-between border-b border-hairline pb-3">
+                  <span class="text-xs font-mono text-slate-400">TELEMETRY PAYLOAD</span>
+                  <span class="text-xs font-mono text-teal-300">JSON / POST</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div class="p-3 rounded-xl bg-cardbg border border-hairline">
+                    <div class="text-[11px] text-slate-400">個人最佳紀錄</div>
+                    <div id="heroBestScore" class="text-xl font-mono font-bold text-amber-300 mt-0.5">0</div>
+                  </div>
+                  <div class="p-3 rounded-xl bg-cardbg border border-hairline">
+                    <div class="text-[11px] text-slate-400">累計遊玩場次</div>
+                    <div id="heroPlayCount" class="text-xl font-mono font-bold text-teal-300 mt-0.5">0</div>
+                  </div>
+                </div>
+                <div class="text-xs text-slate-400 leading-relaxed font-mono bg-cardbg/70 p-3 rounded-xl border border-hairline">
+                  { studentId, studentName, gameId, gameName, score, wave, durationSec, timestamp }
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 擴充遊戲插槽網格 -->
+        <div class="space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-white">館藏與擴充遊戲插槽</h3>
+              <p class="text-xs sm:text-sm text-slate-400">您手邊已有的其他遊戲網，可透過下方插槽填入外部網址或內嵌連結，並搭配 postMessage 回傳分數。</p>
+            </div>
+          </div>
+
+          <div id="gameSlotsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- 由 JS 動態渲染遊戲卡片與預留插槽 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 分頁 2：歷史紀錄與排行榜                                  -->
+      <!-- ========================================================= -->
+      <section id="tab-history" class="tab-panel hidden space-y-6">
+        <!-- 摘要統計卡 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="rounded-2xl bg-cardbg border border-hairline p-4">
+            <div class="text-xs text-slate-400">總紀錄筆數</div>
+            <div id="statTotalRecords" class="text-2xl font-mono font-bold text-white mt-1">0</div>
+            <div id="statDataSourceNote" class="text-[11px] text-amber-300 mt-1">模擬展示資料</div>
+          </div>
+          <div class="rounded-2xl bg-cardbg border border-hairline p-4">
+            <div class="text-xs text-slate-400">最高單場得分</div>
+            <div id="statHighestScore" class="text-2xl font-mono font-bold text-amber-300 mt-1">0</div>
+            <div id="statHighestHolder" class="text-[11px] text-slate-400 mt-1 truncate">尚無紀錄</div>
+          </div>
+          <div class="rounded-2xl bg-cardbg border border-hairline p-4">
+            <div class="text-xs text-slate-400">累計遊玩時長</div>
+            <div id="statTotalDuration" class="text-2xl font-mono font-bold text-teal-300 mt-1">0s</div>
+            <div class="text-[11px] text-slate-400 mt-1">含所有已記錄場次</div>
+          </div>
+          <div class="rounded-2xl bg-cardbg border border-hairline p-4">
+            <div class="text-xs text-slate-400">目前 GAS 狀態</div>
+            <div id="statGasStatus" class="text-lg font-bold text-slate-200 mt-1">模擬模式</div>
+            <button id="refreshHistoryBtn" type="button" class="text-xs text-teal-300 hover:text-teal-200 font-medium mt-1 inline-flex items-center gap-1">
+              <span>重新同步紀錄</span>
+              <span>↻</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 排行榜前五名 -->
+        <div class="rounded-2xl bg-cardbg border border-hairline p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white">星艦榮譽排行榜（Top 5）</h3>
+            <span class="text-xs font-mono text-slate-400">SORT BY SCORE</span>
+          </div>
+          <div id="leaderboardList" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <!-- 由 JS 渲染 -->
+          </div>
+        </div>
+
+        <!-- 篩選列與歷史紀錄表格 -->
+        <div class="rounded-2xl bg-cardbg border border-hairline p-5 space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <h3 class="text-base font-bold text-white">遊玩歷史紀錄明細</h3>
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <input id="filterStudentInput" type="text" placeholder="搜尋學生姓名或座號..." class="px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/60" />
+              <select id="filterGameSelect" class="px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white focus:outline-none focus:border-amber-400/60">
+                <option value="ALL">全部遊戲</option>
+                <option value="particle-blaster">粒子射擊 (Particle Blaster)</option>
+                <option value="logic-grid">邏輯數陣</option>
+                <option value="word-dash">單字星際衝刺</option>
+                <option value="reflex-rail">反應力光軌</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-hairline text-xs font-mono text-slate-400">
+                  <th class="py-3 px-3">時間</th>
+                  <th class="py-3 px-3">學生</th>
+                  <th class="py-3 px-3">遊戲</th>
+                  <th class="py-3 px-3 text-right">得分</th>
+                  <th class="py-3 px-3 text-right">波次/進度</th>
+                  <th class="py-3 px-3 text-right">時長</th>
+                  <th class="py-3 px-3">狀態</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody" class="divide-y divide-hairline text-sm">
+                <!-- 由 JS 渲染 -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- 分頁 3：GAS 串接設定與教學                                -->
+      <!-- ========================================================= -->
+      <section id="tab-gas" class="tab-panel hidden space-y-6">
+        <!-- GAS Web App 網址設定卡 -->
+        <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-white">Google Apps Script (GAS) 網頁應用程式網址</h3>
+              <p class="text-xs sm:text-sm text-slate-400">將部署後的 <code class="font-mono text-amber-300">https://script.google.com/macros/s/.../exec</code> 貼入下方，即可把學生遊玩紀錄寫入 Google 試算表。</p>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-4 py-2.5 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-amber-400/60" />
+            <button id="saveGasUrlBtn" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition shrink-0">
+              儲存設定
+            </button>
+            <button id="testGasPingBtn" type="button" class="px-4 py-2.5 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-teal-300 font-medium text-sm transition shrink-0">
+              測試連線 (Test Ping)
+            </button>
+          </div>
+          <div id="gasDiagnosticBox" class="text-xs font-mono text-slate-400 bg-obsidian/70 border border-hairline rounded-xl p-3">
+            尚未執行連線測試。若未填寫 GAS 網址或開啟「模擬展示模式」，系統會自動將紀錄存於瀏覽器本機供測試。
+          </div>
+        </div>
+
+        <!-- 部署步驟與外部遊戲串接說明 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div id="githubDeployGuideCard" class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
+            <h4 class="text-base font-bold text-white">GitHub Pages 上傳與部署步驟</h4>
+            <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed">
+              <li>登入 GitHub 並建立新的 <span class="text-amber-300 font-medium">Repository</span>（例如 <code class="font-mono text-xs text-teal-300">starfleet-arcade</code>，建議設為 Public 以便免費啟用 GitHub Pages）。</li>
+              <li>點擊上方「下載 index.html」取得最新單檔，或直接於 Repository 點選「Add file」→「Upload files」上傳 <code class="font-mono text-xs text-white">index.html</code> 至根目錄並 Commit。</li>
+              <li>前往 Repository 的 <span class="text-teal-300 font-medium">Settings → Pages</span>，在 Build and deployment 的 Branch 選擇 <code class="font-mono text-xs text-amber-300">main</code> 與 <code class="font-mono text-xs text-amber-300">/ (root)</code>，按 Save。</li>
+              <li>等待約 1～2 分鐘部署完成，即可透過 <code class="font-mono text-xs text-slate-200">https://你的帳號.github.io/starfleet-arcade/</code> 讓學生連線遊玩。</li>
+            </ol>
+            <div class="rounded-xl bg-amber-400/10 border border-amber-400/30 p-3 text-xs text-amber-100 leading-relaxed space-y-1">
+              <div class="font-bold text-amber-300">HTTPS × GAS 跨來源（CORS）與重新導向提醒</div>
+              <p>GitHub Pages 全站使用 <code class="font-mono">https://</code>。從瀏覽器呼叫 Google Apps Script Web App 時，GAS 部署務必設定「誰可以存取」為<span class="font-semibold text-white">「所有人 (Anyone)」</span>，且前端送出 <code class="font-mono">doPost</code> 建議搭配 <code class="font-mono">text/plain</code> 與重新導向相容方式（本平台已內建），以避免跨來源預檢封鎖；若 <code class="font-mono">doGet</code> 讀取遭瀏覽器 CORS 阻擋，系統仍會保留本機紀錄並提示檢查權限。</p>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
+              <h4 class="text-base font-bold text-white">四步驟建立 GAS 試算表後端</h4>
+              <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed">
+                <li>開啟新的 <span class="text-amber-300 font-medium">Google 試算表</span>，點選上方選單「擴充功能」→「Apps Script」。</li>
+                <li>將下方完整的 <code class="font-mono text-teal-300">Code.gs</code> 程式碼貼上並儲存（Ctrl/Cmd + S）。</li>
+                <li>點選右上角「部署」→「新增部署作業」，類型選擇<span class="text-white font-medium">「網頁應用程式」</span>。</li>
+                <li>「執行身分」選「我」，「誰可以存取」選<span class="text-amber-300 font-medium">「所有人」</span>，完成授權後複製產生的 <code class="font-mono text-xs text-slate-200">/exec</code> 網址貼入上方。</li>
+              </ol>
+            </div>
+
+            <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
+              <h4 class="text-base font-bold text-white">如何串接您手邊現有的遊戲網？</h4>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                在「遊戲大廳」任何插槽填入您的遊戲網址（如同 Repo 下的 <code class="font-mono text-xs text-teal-300">./games/logic/index.html</code> 相對路徑或外部網址）後，開啟時會自動帶入學生參數（<code class="font-mono text-xs text-teal-300">?studentId=...&studentName=...</code>）。
+              </p>
+              <p class="text-sm text-slate-300 leading-relaxed">
+                若您的遊戲以 <code class="font-mono text-xs text-amber-300">iframe</code> 內嵌於本頁，遊戲結束時只要呼叫：
+              </p>
+              <pre class="bg-obsidian border border-hairline rounded-xl p-3 text-xs font-mono text-teal-200 overflow-x-auto">window.parent.postMessage({
+  type: 'ARCADE_SCORE_SUBMIT',
+  payload: { gameId: 'my-game', gameName: '我的遊戲', score: 1200, wave: 3, durationSec: 45 }
+}, '*');</pre>
+              <p class="text-xs text-slate-400">本平台會自動接收事件並寫入 GAS 試算表與歷史紀錄！</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 可一鍵複製與下載的 Code.gs -->
+        <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-base font-bold text-white font-mono">Code.gs（複製或下載至 Google Apps Script）</h4>
+              <p class="text-xs text-slate-400">支援 <code class="font-mono">doPost(e)</code> 寫入紀錄與 <code class="font-mono">doGet(e)</code> 讀取近期紀錄與排行榜。</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="downloadGasCodeBtn" type="button" class="px-4 py-2 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-amber-200 text-xs sm:text-sm font-semibold transition">
+                下載 Code.gs
+              </button>
+              <button id="copyGasCodeBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-400/15 hover:bg-teal-400/25 border border-teal-400/35 text-teal-200 text-xs sm:text-sm font-semibold transition">
+                複製 GAS 程式碼
+              </button>
+            </div>
+          </div>
+          <pre id="gasCodeBlock" class="bg-obsidian border border-hairline rounded-2xl p-4 text-xs font-mono text-slate-200 overflow-x-auto max-h-[420px] leading-relaxed">function doGet(e) {
+  try {
+    var sheet = getOrCreateLogSheet_();
+    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : 'logs';
+
+    if (action === 'ping') {
+      return jsonResponse_({
+        ok: true,
+        message: '星艦學園 GAS 連線正常',
+        timestamp: new Date().toISOString()
+      });
+    }
+
+    var lastRow = sheet.getLastRow();
+    var records = [];
+    if (lastRow &gt; 1) {
+      var startRow = Math.max(2, lastRow - 199);
+      var numRows = lastRow - startRow + 1;
+      var rows = sheet.getRange(startRow, 1, numRows, 8).getValues();
+      for (var i = rows.length - 1; i &gt;= 0; i--) {
+        var r = rows[i];
+        records.push({
+          timestamp: r[0] ? String(r[0]) : '',
+          studentId: r[1] ? String(r[1]) : '',
+          studentName: r[2] ? String(r[2]) : '',
+          gameId: r[3] ? String(r[3]) : '',
+          gameName: r[4] ? String(r[4]) : '',
+          score: Number(r[5] || 0),
+          wave: Number(r[6] || 1),
+          durationSec: Number(r[7] || 0),
+          status: '已同步 GAS'
+        });
+      }
+    }
+
+    return jsonResponse_({
+      ok: true,
+      records: records
+    });
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      error: err.message || String(err)
+    });
+  }
+}
+
+function doPost(e) {
+  try {
+    var rawData = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var payload = JSON.parse(rawData);
+    var sheet = getOrCreateLogSheet_();
+
+    var ts = payload.timestamp || new Date().toISOString();
+    var studentId = payload.studentId || 'UNKNOWN';
+    var studentName = payload.studentName || '匿名學員';
+    var gameId = payload.gameId || 'particle-blaster';
+    var gameName = payload.gameName || '粒子射擊';
+    var score = Number(payload.score || 0);
+    var wave = Number(payload.wave || 1);
+    var durationSec = Number(payload.durationSec || 0);
+
+    sheet.appendRow([ts, studentId, studentName, gameId, gameName, score, wave, durationSec]);
+
+    return jsonResponse_({
+      ok: true,
+      message: '成績已寫入試算表',
+      saved: {
+        timestamp: ts,
+        studentId: studentId,
+        studentName: studentName,
+        gameId: gameId,
+        gameName: gameName,
+        score: score,
+        wave: wave,
+        durationSec: durationSec
+      }
+    });
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      error: err.message || String(err)
+    });
+  }
+}
+
+function getOrCreateLogSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheetName = 'GameLogs';
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow([
+      'Timestamp',
+      'StudentId',
+      'StudentName',
+      'GameId',
+      'GameName',
+      'Score',
+      'Wave',
+      'DurationSec'
+    ]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function jsonResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 粒子射擊遊戲舞台 Modal                                     -->
+  <!-- ========================================================= -->
+  <div id="gameModal" class="fixed inset-0 z-50 hidden bg-obsidian/90 backdrop-blur-md flex items-center justify-center p-2 sm:p-5">
+    <div class="w-full max-w-5xl rounded-3xl bg-cardbg border border-hairline shadow-2xl overflow-hidden flex flex-col max-h-[95vh]">
+      <!-- 遊戲頂部 HUD -->
+      <div class="px-4 sm:px-6 py-3.5 bg-slatebase border-b border-hairline flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-mono font-bold">
+            PARTICLE BLASTER
+          </span>
+          <div class="flex items-center gap-4 text-xs sm:text-sm font-mono">
+            <div>得分 <span id="hudScore" class="text-amber-300 font-bold text-base">0</span></div>
+            <div>連擊 <span id="hudCombo" class="text-teal-300 font-bold">x1</span></div>
+            <div>波次 <span id="hudWave" class="text-white font-bold">1</span></div>
+            <div>生命 <span id="hudLives" class="text-rose-400 font-bold">♥♥♥</span></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="toggleAutoFireBtn" type="button" class="px-3 py-1.5 rounded-xl bg-teal-400/15 border border-teal-400/30 text-teal-200 text-xs font-medium transition">
+            自動射擊：開
+          </button>
+          <button id="pauseGameBtn" type="button" class="px-3 py-1.5 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-xs font-medium transition">
+            暫停
+          </button>
+          <button id="closeGameModalBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-200 text-xs font-medium transition">
+            結束並離開
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas 遊戲畫布區域 -->
+      <div class="relative flex-1 min-h-[380px] sm:min-h-[480px] bg-obsidian">
+        <canvas id="particleCanvas"></canvas>
+
+        <!-- 遊戲開始 / 結束覆蓋層 -->
+        <div id="gameOverlay" class="absolute inset-0 bg-obsidian/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div id="overlayStartBox" class="max-w-md w-full rounded-2xl bg-cardbg border border-hairline p-6 text-center space-y-4">
+            <h4 class="text-xl font-bold text-white">準備好迎戰粒子星群了嗎？</h4>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              移動星艦閃避能量靶標並擊碎它們，連續命中可提升連擊倍率。遊戲結束後將自動上傳本局紀錄。
+            </p>
+            <div class="text-xs font-mono text-slate-400 bg-obsidian/80 rounded-xl p-3 border border-hairline">
+              操作：滑鼠 / 手指拖曳或方向鍵、WASD 移動；空白鍵射擊
+            </div>
+            <button id="startRoundBtn" type="button" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition">
+              開始出擊
+            </button>
+          </div>
+
+          <div id="overlayEndBox" class="hidden max-w-md w-full rounded-2xl bg-cardbg border border-hairline p-6 text-center space-y-4">
+            <div class="text-xs font-mono uppercase tracking-wider text-teal-300">MISSION COMPLETE</div>
+            <h4 class="text-2xl font-bold text-white">本局結算</h4>
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="p-3 rounded-xl bg-obsidian border border-hairline">
+                <div class="text-[11px] text-slate-400">最終得分</div>
+                <div id="endScoreText" class="text-lg font-mono font-bold text-amber-300">0</div>
+              </div>
+              <div class="p-3 rounded-xl bg-obsidian border border-hairline">
+                <div class="text-[11px] text-slate-400">抵達波次</div>
+                <div id="endWaveText" class="text-lg font-mono font-bold text-white">1</div>
+              </div>
+              <div class="p-3 rounded-xl bg-obsidian border border-hairline">
+                <div class="text-[11px] text-slate-400">遊玩秒數</div>
+                <div id="endDurationText" class="text-lg font-mono font-bold text-teal-300">0s</div>
+              </div>
+            </div>
+            <div id="submitStatusText" class="text-xs font-mono text-slate-300 bg-obsidian/70 border border-hairline rounded-xl py-2.5 px-3">
+              正在準備寫入紀錄...
+            </div>
+            <div class="flex gap-3">
+              <button id="replayRoundBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition">
+                再玩一次
+              </button>
+              <button id="viewHistoryFromEndBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-white font-medium text-sm transition">
+                查看紀錄
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 學生資料編輯 Modal                                        -->
+  <!-- ========================================================= -->
+  <div id="profileModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-cardbg border border-hairline p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-white">編輯學員資料</h3>
+        <button id="closeProfileModalBtn" type="button" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="profileForm" class="space-y-3.5">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">學員姓名 / 暱稱</label>
+          <input id="inputStudentName" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white focus:outline-none focus:border-amber-400/60" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">座號</label>
+            <input id="inputStudentSeat" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white focus:outline-none focus:border-amber-400/60" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">學號 / ID</label>
+            <input id="inputStudentId" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white focus:outline-none focus:border-amber-400/60" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2.5">
+          <button id="cancelProfileBtn" type="button" class="px-4 py-2 rounded-xl bg-cardelev text-slate-300 text-sm font-medium">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold">儲存學員資料</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 外部遊戲插槽設定 / 內嵌舞台 Modal                          -->
+  <!-- ========================================================= -->
+  <div id="slotModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-4xl rounded-3xl bg-cardbg border border-hairline overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-3.5 bg-slatebase border-b border-hairline flex items-center justify-between gap-2">
+        <h3 id="slotModalTitle" class="text-base sm:text-lg font-bold text-white">遊戲插槽</h3>
+        <button id="closeSlotModalBtn" type="button" class="px-3 py-1 rounded-lg bg-cardelev hover:bg-slate-700 text-slate-200 text-xs font-medium">關閉</button>
+      </div>
+      <div id="slotModalBody" class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- 由 JS 動態填入設定表單或 iframe 舞台 -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 狀態管理與本機儲存常數
+      // =====================================================================
+      const STORAGE_KEYS = {
+        PROFILE: 'starfleet_hub_profile_v1',
+        GAS_URL: 'starfleet_hub_gas_url_v1',
+        DEMO_MODE: 'starfleet_hub_demo_mode_v1',
+        HISTORY: 'starfleet_hub_history_v1',
+        SLOTS: 'starfleet_hub_slots_v1',
+      };
+
+      const DEFAULT_PROFILE = {
+        name: '林子晴',
+        seat: '07',
+        id: 'S114007',
+      };
+
+      const DEFAULT_SLOTS = [
+        {
+          id: 'logic-grid',
+          title: '邏輯數陣',
+          subtitle: '推理與矩陣運算插槽',
+          status: 'reserved',
+          url: '',
+          embedMode: 'iframe',
+          description: '預留給您的邏輯或數理挑戰遊戲網。填入網址後可直接在館內開啟或另開視窗。',
+        },
+        {
+          id: 'word-dash',
+          title: '單字星際衝刺',
+          subtitle: '語文詞彙反應插槽',
+          status: 'reserved',
+          url: '',
+          embedMode: 'iframe',
+          description: '預留給單字、成語或雙語拼字小遊戲。支援接收 postMessage 回傳分數。',
+        },
+        {
+          id: 'reflex-rail',
+          title: '反應力光軌',
+          subtitle: '專注與節奏訓練插槽',
+          status: 'reserved',
+          url: '',
+          embedMode: 'iframe',
+          description: '預留給反應速度或節奏類網頁遊戲，可隨時替換為您手邊已完成的遊戲連結。',
+        },
+      ];
+
+      const SEED_DEMO_RECORDS = [
+        {
+          timestamp: '2026-12-14T10:15:00.000Z',
+          studentId: 'S114007',
+          studentName: '林子晴',
+          gameId: 'particle-blaster',
+          gameName: '粒子射擊',
+          score: 3450,
+          wave: 4,
+          durationSec: 68,
+          status: '模擬紀錄',
+        },
+        {
+          timestamp: '2026-12-14T10:22:00.000Z',
+          studentId: 'S114012',
+          studentName: '陳宇軒',
+          gameId: 'particle-blaster',
+          gameName: '粒子射擊',
+          score: 4820,
+          wave: 5,
+          durationSec: 84,
+          status: '模擬紀錄',
+        },
+        {
+          timestamp: '2026-12-14T11:05:00.000Z',
+          studentId: 'S114019',
+          studentName: '張家豪',
+          gameId: 'particle-blaster',
+          gameName: '粒子射擊',
+          score: 2190,
+          wave: 3,
+          durationSec: 52,
+          status: '模擬紀錄',
+        },
+        {
+          timestamp: '2026-12-15T08:40:00.000Z',
+          studentId: 'S114007',
+          studentName: '林子晴',
+          gameId: 'particle-blaster',
+          gameName: '粒子射擊',
+          score: 5280,
+          wave: 6,
+          durationSec: 95,
+          status: '模擬紀錄',
+        },
+      ];
+
+      let state = {
+        profile: loadJson(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE),
+        gasUrl: localStorage.getItem(STORAGE_KEYS.GAS_URL) || '',
+        demoMode: localStorage.getItem(STORAGE_KEYS.DEMO_MODE) !== 'false',
+        history: loadJson(STORAGE_KEYS.HISTORY, SEED_DEMO_RECORDS),
+        slots: loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS),
+        activeTab: 'lobby',
+      };
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+        } catch (err) {
+          console.warn('讀取本機儲存失敗:', key, err);
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveJson(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (err) {
+          console.warn('寫入本機儲存失敗:', key, err);
+        }
+      }
+
+      // 訊息提示框（不依賴 alert）
+      function showToast(message, tone = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const toneClasses = {
+          info: 'bg-cardelev border-teal-400/35 text-teal-100',
+          success: 'bg-cardelev border-emerald-400/40 text-emerald-100',
+          warn: 'bg-cardelev border-amber-400/40 text-amber-100',
+          error: 'bg-cardelev border-rose-500/40 text-rose-100',
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-xl transition-all duration-200 ${toneClasses[tone] || toneClasses.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3200);
+      }
+
+      // =====================================================================
+      // 2. 導覽分頁、側邊欄與學員資料控制
+      // =====================================================================
+      const tabTitles = {
+        lobby: '遊戲大廳',
+        history: '歷史紀錄與排行榜',
+        gas: 'GAS 串接設定',
+      };
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.getElementById('pageHeading').textContent = tabTitles[tabName] || '星艦學園';
+
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        });
+
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          btn.className = active
+            ? 'nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium bg-amber-400/15 text-amber-200 border border-amber-400/30 transition'
+            : 'nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:text-white hover:bg-cardbg border border-transparent transition';
+        });
+
+        // 行動版關閉側邊欄
+        closeMobileSidebar();
+
+        if (tabName === 'history') {
+          renderHistoryAndLeaderboard();
+          if (!state.demoMode && state.gasUrl) {
+            fetchRecordsFromGas(true);
+          }
+        }
+      }
+
+      function openMobileSidebar() {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('mobileOverlay').classList.remove('hidden');
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobileOverlay').classList.add('hidden');
+      }
+
+      function syncProfileAndModeUI() {
+        const { name, seat, id } = state.profile;
+        document.getElementById('avatarBadge').textContent = seat || '00';
+        document.getElementById('displayStudentName').textContent = name || '未命名學員';
+        document.getElementById('displayStudentSeat').textContent = seat || '--';
+        document.getElementById('displayStudentId').textContent = id || '--';
+
+        const toggleBtn = document.getElementById('demoModeToggle');
+        const knob = document.getElementById('demoModeKnob');
+        const badge = document.getElementById('sidebarConnectionBadge');
+        const statGas = document.getElementById('statGasStatus');
+
+        toggleBtn.setAttribute('aria-checked', String(state.demoMode));
+        if (state.demoMode) {
+          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors duration-200 ease-in-out';
+          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition duration-200 ease-in-out';
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>模擬展示模式';
+          if (statGas) statGas.textContent = '模擬展示模式';
+        } else {
+          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-slate-700 transition-colors duration-200 ease-in-out';
+          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-0.5 transform rounded-full bg-white shadow transition duration-200 ease-in-out';
+          if (state.gasUrl) {
+            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-teal-400/15 text-teal-300 border border-teal-400/25 font-medium';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-teal-300"></span>已設定 GAS';
+            if (statGas) statGas.textContent = 'GAS 正式連線';
+          } else {
+            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/25 font-medium';
+            badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>未填寫網址';
+            if (statGas) statGas.textContent = '尚未設定 GAS';
+          }
+        }
+
+        document.getElementById('gasUrlInput').value = state.gasUrl;
+        updateHeroMetrics();
+      }
+
+      function updateHeroMetrics() {
+        const myRecords = state.history.filter(
+          (r) => r.studentId === state.profile.id || r.studentName === state.profile.name
+        );
+        const bestScore = myRecords.reduce((max, r) => Math.max(max, Number(r.score || 0)), 0);
+        document.getElementById('heroBestScore').textContent = bestScore.toLocaleString();
+        document.getElementById('heroPlayCount').textContent = String(myRecords.length);
+      }
+
+      // =====================================================================
+      // 3. 遊戲大廳插槽渲染與自訂遊戲連結管理
+      // =====================================================================
+      function renderGameSlots() {
+        const grid = document.getElementById('gameSlotsGrid');
+        if (!grid) return;
+
+        grid.innerHTML = state.slots
+          .map((slot) => {
+            const hasUrl = Boolean(slot.url && slot.url.trim());
+            return `
+              <div class="rounded-2xl bg-cardbg border border-hairline p-5 flex flex-col justify-between gap-4 hover:border-slate-500/40 transition">
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono ${
+                      hasUrl
+                        ? 'bg-teal-400/15 text-teal-300 border border-teal-400/30'
+                        : 'bg-slate-800 text-slate-400 border border-hairline'
+                    }">
+                      ${hasUrl ? '已連結遊戲' : '預留插槽'}
+                    </span>
+                    <button data-config-slot="${slot.id}" type="button" class="text-xs text-amber-300 hover:text-amber-200 font-medium">
+                      設定網址
+                    </button>
+                  </div>
+                  <h4 class="text-base font-bold text-white">${escapeHtml(slot.title)}</h4>
+                  <p class="text-xs text-slate-400">${escapeHtml(slot.subtitle)}</p>
+                  <p class="text-xs text-slate-300/90 leading-relaxed">${escapeHtml(slot.description)}</p>
+                </div>
+                <div class="pt-2 border-t border-hairline flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-mono text-slate-500 truncate">${hasUrl ? escapeHtml(slot.url) : '尚未填入外部遊戲網址'}</span>
+                  <button data-launch-slot="${slot.id}" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 transition ${
+                    hasUrl
+                      ? 'bg-teal-400/20 hover:bg-teal-400/30 text-teal-200 border border-teal-400/35'
+                      : 'bg-cardelev hover:bg-slate-700 text-slate-300 border border-hairline'
+                  }">
+                    ${hasUrl ? '啟動遊戲' : '填入連結'}
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        grid.querySelectorAll('[data-config-slot]').forEach((btn) => {
+          btn.addEventListener('click', () => openSlotConfigModal(btn.dataset.configSlot));
+        });
+        grid.querySelectorAll('[data-launch-slot]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const slot = state.slots.find((s) => s.id === btn.dataset.launchSlot);
+            if (slot && slot.url && slot.url.trim()) {
+              openSlotPlayModal(slot);
+            } else {
+              openSlotConfigModal(btn.dataset.launchSlot);
+            }
+          });
+        });
+      }
+
+      function openSlotConfigModal(slotId) {
+        const slot = state.slots.find((s) => s.id === slotId);
+        if (!slot) return;
+
+        document.getElementById('slotModalTitle').textContent = `設定插槽：${slot.title}`;
+        document.getElementById('slotModalBody').innerHTML = `
+          <form id="slotConfigForm" class="space-y-4">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">遊戲名稱</label>
+              <input name="title" type="text" value="${escapeAttr(slot.title)}" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">外部遊戲網址（支援 http / https 或本機相對路徑）</label>
+              <input name="url" type="text" value="${escapeAttr(slot.url || '')}" placeholder="https://example.com/my-student-game/" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">開啟方式</label>
+              <select name="embedMode" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white">
+                <option value="iframe" ${slot.embedMode === 'iframe' ? 'selected' : ''}>在館內視窗內嵌 (iframe)</option>
+                <option value="newtab" ${slot.embedMode === 'newtab' ? 'selected' : ''}>另開新分頁</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">說明文字</label>
+              <textarea name="description" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white">${escapeHtml(slot.description)}</textarea>
+            </div>
+            <div class="flex justify-end gap-2.5 pt-2">
+              <button type="button" id="cancelSlotConfigBtn" class="px-4 py-2 rounded-xl bg-cardelev text-slate-300 text-sm">取消</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold">儲存插槽</button>
+            </div>
+          </form>
+        `;
+        document.getElementById('slotModal').classList.remove('hidden');
+
+        document.getElementById('cancelSlotConfigBtn').addEventListener('click', closeSlotModal);
+        document.getElementById('slotConfigForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          slot.title = String(fd.get('title') || slot.title).trim();
+          slot.url = String(fd.get('url') || '').trim();
+          slot.embedMode = String(fd.get('embedMode') || 'iframe');
+          slot.description = String(fd.get('description') || '').trim();
+          saveJson(STORAGE_KEYS.SLOTS, state.slots);
+          renderGameSlots();
+          closeSlotModal();
+          showToast(`已更新「${slot.title}」插槽設定`, 'success');
+        });
+      }
+
+      function openSlotPlayModal(slot) {
+        const sep = slot.url.includes('?') ? '&' : '?';
+        const fullUrl = `${slot.url}${sep}studentId=${encodeURIComponent(state.profile.id)}&studentName=${encodeURIComponent(state.profile.name)}`;
+
+        if (slot.embedMode === 'newtab') {
+          window.open(fullUrl, '_blank', 'noopener,noreferrer');
+          showToast(`已於新分頁開啟「${slot.title}」`, 'info');
+          return;
+        }
+
+        document.getElementById('slotModalTitle').textContent = `${slot.title} — 學員：${state.profile.name}`;
+        document.getElementById('slotModalBody').innerHTML = `
+          <div class="space-y-3">
+            <div class="text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
+              <span>已帶入學員參數：<code class="font-mono text-teal-300">studentId=${escapeHtml(state.profile.id)}</code></span>
+              <a href="${escapeAttr(fullUrl)}" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:underline">若無法內嵌，點此另開分頁 ↗</a>
+            </div>
+            <div class="w-full h-[62vh] rounded-2xl overflow-hidden border border-hairline bg-obsidian">
+              <iframe src="${escapeAttr(fullUrl)}" class="w-full h-full border-0" allowfullscreen></iframe>
+            </div>
+          </div>
+        `;
+        document.getElementById('slotModal').classList.remove('hidden');
+      }
+
+      function closeSlotModal() {
+        document.getElementById('slotModal').classList.add('hidden');
+        document.getElementById('slotModalBody').innerHTML = '';
+      }
+
+      // 接收外部遊戲 postMessage 回傳分數
+      window.addEventListener('message', (event) => {
+        const data = event.data;
+        if (!data || data.type !== 'ARCADE_SCORE_SUBMIT' || !data.payload) return;
+        const p = data.payload;
+        submitGameResult({
+          gameId: p.gameId || 'external-game',
+          gameName: p.gameName || '外部遊戲',
+          score: Number(p.score || 0),
+          wave: Number(p.wave || 1),
+          durationSec: Number(p.durationSec || 0),
+        });
+      });
+
+      // =====================================================================
+      // 4. GAS 串接、測試連線與歷史紀錄同步
+      // =====================================================================
+      async function submitGameResult(result) {
+        const record = {
+          timestamp: new Date().toISOString(),
+          studentId: state.profile.id,
+          studentName: state.profile.name,
+          gameId: result.gameId,
+          gameName: result.gameName,
+          score: Number(result.score || 0),
+          wave: Number(result.wave || 1),
+          durationSec: Number(result.durationSec || 0),
+          status: state.demoMode || !state.gasUrl ? '本機模擬紀錄' : '傳送中...',
+        };
+
+        // 先寫入本機歷史清單確保即時可見
+        state.history.unshift(record);
+        saveJson(STORAGE_KEYS.HISTORY, state.history);
+        updateHeroMetrics();
+        renderHistoryAndLeaderboard();
+
+        if (state.demoMode || !state.gasUrl) {
+          record.status = '本機模擬紀錄';
+          saveJson(STORAGE_KEYS.HISTORY, state.history);
+          renderHistoryAndLeaderboard();
+          return { synced: false, mode: 'demo' };
+        }
+
+        try {
+          // GAS Web App 搭配 CORS 時，使用 text/plain 避免預檢封鎖，GAS 端仍可 JSON.parse(e.postData.contents)
+          await fetch(state.gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(record),
+          });
+          record.status = '已送出至 GAS';
+          saveJson(STORAGE_KEYS.HISTORY, state.history);
+          renderHistoryAndLeaderboard();
+          showToast('成績已送出至 Google Apps Script 試算表', 'success');
+          return { synced: true, mode: 'gas' };
+        } catch (err) {
+          console.error('GAS 寫入失敗:', err);
+          record.status = '已存本機（GAS 連線異常）';
+          saveJson(STORAGE_KEYS.HISTORY, state.history);
+          renderHistoryAndLeaderboard();
+          showToast('GAS 連線異常，成績已保留於本機紀錄', 'warn');
+          return { synced: false, mode: 'fallback' };
+        }
+      }
+
+      async function fetchRecordsFromGas(silent = false) {
+        if (!state.gasUrl) {
+          if (!silent) showToast('請先在 GAS 串接設定填入網頁應用程式網址', 'warn');
+          return;
+        }
+        try {
+          const sep = state.gasUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${state.gasUrl}${sep}action=logs&t=${Date.now()}`);
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.records)) {
+            // 合併 GAS 雲端紀錄與本機未同步紀錄
+            const localOnly = state.history.filter((r) => String(r.status || '').includes('模擬'));
+            state.history = [...data.records, ...localOnly];
+            saveJson(STORAGE_KEYS.HISTORY, state.history);
+            updateHeroMetrics();
+            renderHistoryAndLeaderboard();
+            if (!silent) showToast(`已從 GAS 同步 ${data.records.length} 筆雲端紀錄`, 'success');
+          } else if (!silent) {
+            showToast('GAS 回傳格式未包含 records，已顯示現有紀錄', 'warn');
+          }
+        } catch (err) {
+          console.warn('讀取 GAS 紀錄失敗:', err);
+          if (!silent) showToast('無法直接讀取 GAS JSON，請確認部署權限設為「所有人」', 'warn');
+        }
+      }
+
+      async function testGasPing() {
+        const url = document.getElementById('gasUrlInput').value.trim();
+        const diag = document.getElementById('gasDiagnosticBox');
+        if (!url) {
+          diag.textContent = '請先輸入有效的 GAS /exec 網址。';
+          showToast('請先輸入 GAS 網址', 'warn');
+          return;
+        }
+        state.gasUrl = url;
+        localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+        syncProfileAndModeUI();
+
+        diag.textContent = '正在測試連線至 GAS 端點...';
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}action=ping&t=${Date.now()}`);
+          const data = await res.json();
+          if (data && data.ok) {
+            diag.textContent = `連線成功！回應：${data.message}（${data.timestamp || ''}）`;
+            showToast('GAS 連線測試成功', 'success');
+          } else {
+            diag.textContent = `已收到回應，但狀態非 ok：${JSON.stringify(data)}`;
+            showToast('GAS 連線有回應，請檢查回傳內容', 'warn');
+          }
+        } catch (err) {
+          diag.textContent = `連線測試提示：${err.message || err}。若您的 GAS 尚未部署或權限非「所有人」，瀏覽器可能阻擋讀取；但 POST 寫入仍可嘗試。`;
+          showToast('無法取得 Ping JSON，請檢查 GAS 部署設定', 'warn');
+        }
+      }
+
+      // =====================================================================
+      // 5. 歷史紀錄與排行榜渲染
+      // =====================================================================
+      function renderHistoryAndLeaderboard() {
+        const studentQuery = (document.getElementById('filterStudentInput').value || '').trim().toLowerCase();
+        const gameFilter = document.getElementById('filterGameSelect').value || 'ALL';
+
+        const filtered = state.history.filter((item) => {
+          const matchGame = gameFilter === 'ALL' || item.gameId === gameFilter;
+          const matchStudent =
+            !studentQuery ||
+            String(item.studentName || '').toLowerCase().includes(studentQuery) ||
+            String(item.studentId || '').toLowerCase().includes(studentQuery);
+          return matchGame && matchStudent;
+        });
+
+        // 統計卡
+        const totalCount = filtered.length;
+        const highestRecord = filtered.reduce(
+          (best, r) => (Number(r.score || 0) > Number(best.score || 0) ? r : best),
+          { score: 0, studentName: '尚無紀錄' }
+        );
+        const totalDuration = filtered.reduce((sum, r) => sum + Number(r.durationSec || 0), 0);
+
+        document.getElementById('statTotalRecords').textContent = String(totalCount);
+        document.getElementById('statDataSourceNote').textContent =
+          state.demoMode || !state.gasUrl ? '模擬展示 / 本機資料' : 'GAS 同步 + 本機快取';
+        document.getElementById('statHighestScore').textContent = Number(highestRecord.score || 0).toLocaleString();
+        document.getElementById('statHighestHolder').textContent =
+          highestRecord.score > 0 ? `${highestRecord.studentName}（${highestRecord.gameName || '遊戲'}）` : '尚無紀錄';
+        document.getElementById('statTotalDuration').textContent = `${totalDuration}s`;
+
+        // 排行榜 Top 5
+        const sortedByScore = [...filtered].sort((a, b) => Number(b.score || 0) - Number(a.score || 0)).slice(0, 5);
+        const lbContainer = document.getElementById('leaderboardList');
+        if (sortedByScore.length === 0) {
+          lbContainer.innerHTML = '<div class="col-span-full text-sm text-slate-400 py-4">目前沒有符合篩選條件的排行榜資料。</div>';
+        } else {
+          lbContainer.innerHTML = sortedByScore
+            .map((r, idx) => {
+              const rankColors = [
+                'text-amber-300 border-amber-400/40 bg-amber-400/10',
+                'text-slate-200 border-slate-400/30 bg-slate-500/10',
+                'text-orange-300 border-orange-400/30 bg-orange-400/10',
+              ];
+              const badgeClass = rankColors[idx] || 'text-slate-400 border-hairline bg-obsidian/60';
+              return `
+                <div class="rounded-xl border p-3.5 ${badgeClass} space-y-1.5">
+                  <div class="flex items-center justify-between text-xs font-mono">
+                    <span>#${idx + 1}</span>
+                    <span>${escapeHtml(r.gameName || r.gameId || '')}</span>
+                  </div>
+                  <div class="text-sm font-bold text-white truncate">${escapeHtml(r.studentName || '匿名')}</div>
+                  <div class="text-lg font-mono font-bold text-amber-300">${Number(r.score || 0).toLocaleString()} <span class="text-xs font-normal text-slate-400">分</span></div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        // 歷史紀錄表格
+        const tbody = document.getElementById('historyTableBody');
+        if (filtered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">查無符合的遊玩紀錄，快去玩一場「粒子射擊」吧！</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered
+          .map((r) => {
+            const timeFormatted = formatTimestamp(r.timestamp);
+            return `
+              <tr class="hover:bg-obsidian/40 transition">
+                <td class="py-3 px-3 font-mono text-xs text-slate-400 whitespace-nowrap">${escapeHtml(timeFormatted)}</td>
+                <td class="py-3 px-3 font-medium text-white whitespace-nowrap">
+                  ${escapeHtml(r.studentName || '')} <span class="text-xs font-mono text-slate-400">(${escapeHtml(r.studentId || '')})</span>
+                </td>
+                <td class="py-3 px-3 text-slate-200 whitespace-nowrap">${escapeHtml(r.gameName || r.gameId || '')}</td>
+                <td class="py-3 px-3 text-right font-mono font-bold text-amber-300">${Number(r.score || 0).toLocaleString()}</td>
+                <td class="py-3 px-3 text-right font-mono text-xs text-slate-300">W${Number(r.wave || 1)}</td>
+                <td class="py-3 px-3 text-right font-mono text-xs text-teal-300">${Number(r.durationSec || 0)}s</td>
+                <td class="py-3 px-3 whitespace-nowrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs bg-obsidian border border-hairline text-slate-300">${escapeHtml(r.status || '已記錄')}</span>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function formatTimestamp(isoStr) {
+        if (!isoStr) return '--';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return String(isoStr);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
+      // =====================================================================
+      // 6. 粒子射擊（Particle Blaster）HTML5 Canvas 遊戲引擎
+      // =====================================================================
+      const gameModal = document.getElementById('gameModal');
+      const canvas = document.getElementById('particleCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const gameEngine = {
+        running: false,
+        paused: false,
+        autoFire: true,
+        score: 0,
+        combo: 1,
+        comboTimer: 0,
+        wave: 1,
+        lives: 3,
+        elapsedSec: 0,
+        lastFrameTime: 0,
+        spawnTimer: 0,
+        fireCooldown: 0,
+        ship: { x: 400, y: 360, r: 18, speed: 340 },
+        bullets: [],
+        enemies: [],
+        particles: [],
+        stars: [],
+        keys: {},
+        pointerActive: false,
+        pointerX: null,
+        pointerY: null,
+      };
+
+      function resizeGameCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(320, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const w = rect.width;
+        const h = rect.height;
+        gameEngine.ship.x = Math.min(Math.max(gameEngine.ship.x, 28), w - 28);
+        gameEngine.ship.y = Math.min(Math.max(gameEngine.ship.y, 28), h - 28);
+
+        if (gameEngine.stars.length === 0) {
+          for (let i = 0; i < 65; i++) {
+            gameEngine.stars.push({
+              x: Math.random() * w,
+              y: Math.random() * h,
+              r: Math.random() * 1.8 + 0.5,
+              speed: Math.random() * 45 + 15,
+              alpha: Math.random() * 0.6 + 0.2,
+            });
+          }
+        }
+      }
+
+      function openGameModal() {
+        gameModal.classList.remove('hidden');
+        document.getElementById('overlayStartBox').classList.remove('hidden');
+        document.getElementById('overlayEndBox').classList.add('hidden');
+        document.getElementById('gameOverlay').classList.remove('hidden');
+        gameEngine.running = false;
+        gameEngine.paused = false;
+        resizeGameCanvas();
+        const rect = canvas.parentElement.getBoundingClientRect();
+        gameEngine.ship.x = rect.width / 2;
+        gameEngine.ship.y = rect.height * 0.78;
+        updateHud();
+      }
+
+      function closeGameModal() {
+        if (gameEngine.running) {
+          finishRound();
+        }
+        gameEngine.running = false;
+        gameEngine.paused = false;
+        gameModal.classList.add('hidden');
+      }
+
+      function startNewRound() {
+        resizeGameCanvas();
+        const rect = canvas.parentElement.getBoundingClientRect();
+        gameEngine.running = true;
+        gameEngine.paused = false;
+        gameEngine.score = 0;
+        gameEngine.combo = 1;
+        gameEngine.comboTimer = 0;
+        gameEngine.wave = 1;
+        gameEngine.lives = 3;
+        gameEngine.elapsedSec = 0;
+        gameEngine.spawnTimer = 0.4;
+        gameEngine.fireCooldown = 0;
+        gameEngine.bullets = [];
+        gameEngine.enemies = [];
+        gameEngine.particles = [];
+        gameEngine.ship.x = rect.width / 2;
+        gameEngine.ship.y = rect.height * 0.78;
+        gameEngine.lastFrameTime = performance.now();
+
+        document.getElementById('gameOverlay').classList.add('hidden');
+        document.getElementById('overlayStartBox').classList.add('hidden');
+        document.getElementById('overlayEndBox').classList.add('hidden');
+        document.getElementById('pauseGameBtn').textContent = '暫停';
+        updateHud();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function togglePauseGame() {
+        if (!gameEngine.running) return;
+        gameEngine.paused = !gameEngine.paused;
+        document.getElementById('pauseGameBtn').textContent = gameEngine.paused ? '繼續' : '暫停';
+        if (!gameEngine.paused) {
+          gameEngine.lastFrameTime = performance.now();
+          requestAnimationFrame(gameLoop);
+        }
+      }
+
+      function spawnEnemy(width) {
+        const waveScale = 1 + (gameEngine.wave - 1) * 0.14;
+        const radius = Math.random() * 12 + 16;
+        const sides = [3, 4, 5, 6][Math.floor(Math.random() * 4)];
+        const palette = ['#F59E0B', '#2DD4BF', '#FB7185', '#A78BFA'];
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        gameEngine.enemies.push({
+          x: Math.random() * (width - radius * 2 - 32) + radius + 16,
+          y: -radius - 10,
+          r: radius,
+          sides,
+          color,
+          vy: (Math.random() * 65 + 75) * waveScale,
+          vx: (Math.random() - 0.5) * 55,
+          hp: gameEngine.wave >= 3 && Math.random() < 0.35 ? 2 : 1,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 2.5,
+        });
+      }
+
+      function spawnBurstParticles(x, y, color, count = 18) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const speed = Math.random() * 190 + 50;
+          gameEngine.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: Math.random() * 0.45 + 0.3,
+            maxLife: 0.75,
+            size: Math.random() * 3.5 + 1.5,
+            color,
+          });
+        }
+      }
+
+      function fireBullet() {
+        const s = gameEngine.ship;
+        gameEngine.bullets.push({
+          x: s.x,
+          y: s.y - s.r - 4,
+          vy: -560,
+          r: 4.5,
+        });
+      }
+
+      function gameLoop(now) {
+        if (!gameEngine.running || gameEngine.paused) return;
+        const dt = Math.min((now - gameEngine.lastFrameTime) / 1000, 0.05);
+        gameEngine.lastFrameTime = now;
+
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+
+        gameEngine.elapsedSec += dt;
+        gameEngine.wave = Math.floor(gameEngine.elapsedSec / 14) + 1;
+
+        if (gameEngine.comboTimer > 0) {
+          gameEngine.comboTimer -= dt;
+          if (gameEngine.comboTimer <= 0) {
+            gameEngine.combo = 1;
+          }
+        }
+
+        // 移動星艦（鍵盤 + 指標）
+        const ship = gameEngine.ship;
+        let moveX = 0;
+        let moveY = 0;
+        if (gameEngine.keys['ArrowLeft'] || gameEngine.keys['KeyA']) moveX -= 1;
+        if (gameEngine.keys['ArrowRight'] || gameEngine.keys['KeyD']) moveX += 1;
+        if (gameEngine.keys['ArrowUp'] || gameEngine.keys['KeyW']) moveY -= 1;
+        if (gameEngine.keys['ArrowDown'] || gameEngine.keys['KeyS']) moveY += 1;
+
+        if (moveX !== 0 || moveY !== 0) {
+          const len = Math.hypot(moveX, moveY);
+          ship.x += (moveX / len) * ship.speed * dt;
+          ship.y += (moveY / len) * ship.speed * dt;
+        } else if (gameEngine.pointerActive && gameEngine.pointerX !== null && gameEngine.pointerY !== null) {
+          const dx = gameEngine.pointerX - ship.x;
+          const dy = gameEngine.pointerY - ship.y;
+          ship.x += dx * Math.min(1, dt * 14);
+          ship.y += dy * Math.min(1, dt * 14);
+        }
+
+        ship.x = Math.min(Math.max(ship.x, ship.r + 10), w - ship.r - 10);
+        ship.y = Math.min(Math.max(ship.y, ship.r + 10), h - ship.r - 10);
+
+        // 射擊冷卻
+        gameEngine.fireCooldown -= dt;
+        const wantFire = gameEngine.autoFire || Boolean(gameEngine.keys['Space']) || gameEngine.pointerActive;
+        if (wantFire && gameEngine.fireCooldown <= 0) {
+          fireBullet();
+          gameEngine.fireCooldown = 0.16;
+        }
+
+        // 生成靶標
+        gameEngine.spawnTimer -= dt;
+        const spawnInterval = Math.max(0.28, 0.85 - (gameEngine.wave - 1) * 0.08);
+        if (gameEngine.spawnTimer <= 0) {
+          spawnEnemy(w);
+          gameEngine.spawnTimer = spawnInterval;
+        }
+
+        // 更新子彈
+        for (let i = gameEngine.bullets.length - 1; i >= 0; i--) {
+          const b = gameEngine.bullets[i];
+          b.y += b.vy * dt;
+          if (b.y < -20) {
+            gameEngine.bullets.splice(i, 1);
+          }
+        }
+
+        // 更新靶標與碰撞偵測
+        for (let i = gameEngine.enemies.length - 1; i >= 0; i--) {
+          const e = gameEngine.enemies[i];
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          e.rot += e.vRot * dt;
+
+          if (e.x < e.r + 8 || e.x > w - e.r - 8) {
+            e.vx *= -1;
+          }
+
+          // 子彈擊中靶標
+          let destroyed = false;
+          for (let j = gameEngine.bullets.length - 1; j >= 0; j--) {
+            const b = gameEngine.bullets[j];
+            const dist = Math.hypot(e.x - b.x, e.y - b.y);
+            if (dist < e.r + b.r) {
+              gameEngine.bullets.splice(j, 1);
+              e.hp -= 1;
+              spawnBurstParticles(b.x, b.y, e.color, 6);
+              if (e.hp <= 0) {
+                destroyed = true;
+                gameEngine.combo = Math.min(8, gameEngine.combo + 1);
+                gameEngine.comboTimer = 2.8;
+                gameEngine.score += 100 * gameEngine.combo;
+                spawnBurstParticles(e.x, e.y, e.color, 22);
+              }
+              break;
+            }
+          }
+
+          if (destroyed) {
+            gameEngine.enemies.splice(i, 1);
+            continue;
+          }
+
+          // 星艦碰撞靶標
+          const shipDist = Math.hypot(e.x - ship.x, e.y - ship.y);
+          if (shipDist < e.r + ship.r - 3) {
+            spawnBurstParticles(e.x, e.y, '#FB7185', 24);
+            gameEngine.enemies.splice(i, 1);
+            gameEngine.lives -= 1;
+            gameEngine.combo = 1;
+            if (gameEngine.lives <= 0) {
+              finishRound();
+              return;
+            }
+            continue;
+          }
+
+          // 靶標飛出底部
+          if (e.y - e.r > h + 20) {
+            gameEngine.enemies.splice(i, 1);
+          }
+        }
+
+        // 更新粒子
+        for (let i = gameEngine.particles.length - 1; i >= 0; i--) {
+          const p = gameEngine.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 0.96;
+          p.vy *= 0.96;
+          p.life -= dt;
+          if (p.life <= 0) {
+            gameEngine.particles.splice(i, 1);
+          }
+        }
+
+        // 更新背景星塵
+        for (const st of gameEngine.stars) {
+          st.y += (st.speed + gameEngine.wave * 8) * dt;
+          if (st.y > h) {
+            st.y = -4;
+            st.x = Math.random() * w;
+          }
+        }
+
+        renderScene(w, h);
+        updateHud();
+        requestAnimationFrame(gameLoop);
+      }
+
+      function renderScene(w, h) {
+        ctx.clearRect(0, 0, w, h);
+
+        // 背景星塵
+        for (const st of gameEngine.stars) {
+          ctx.fillStyle = `rgba(226, 232, 240, ${st.alpha})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 能量彈
+        ctx.fillStyle = '#FBBF24';
+        for (const b of gameEngine.bullets) {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 幾何靶標
+        for (const e of gameEngine.enemies) {
+          ctx.save();
+          ctx.translate(e.x, e.y);
+          ctx.rotate(e.rot);
+          ctx.strokeStyle = e.color;
+          ctx.fillStyle = `${e.color}22`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let s = 0; s < e.sides; s++) {
+            const ang = (Math.PI * 2 * s) / e.sides;
+            const px = Math.cos(ang) * e.r;
+            const py = Math.sin(ang) * e.r;
+            if (s === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          if (e.hp > 1) {
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 星艦本體
+        const s = gameEngine.ship;
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.fillStyle = '#2DD4BF';
+        ctx.strokeStyle = '#99F6E4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -s.r - 4);
+        ctx.lineTo(s.r * 0.88, s.r);
+        ctx.lineTo(0, s.r * 0.55);
+        ctx.lineTo(-s.r * 0.88, s.r);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // 迸裂粒子
+        for (const p of gameEngine.particles) {
+          const alpha = Math.max(0, p.life / p.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function updateHud() {
+        document.getElementById('hudScore').textContent = gameEngine.score.toLocaleString();
+        document.getElementById('hudCombo').textContent = `x${gameEngine.combo}`;
+        document.getElementById('hudWave').textContent = String(gameEngine.wave);
+        const hearts = '♥'.repeat(Math.max(0, gameEngine.lives)) + '♡'.repeat(Math.max(0, 3 - gameEngine.lives));
+        document.getElementById('hudLives').textContent = hearts;
+      }
+
+      async function finishRound() {
+        if (!gameEngine.running) return;
+        gameEngine.running = false;
+        const durationSec = Math.max(1, Math.round(gameEngine.elapsedSec));
+
+        document.getElementById('endScoreText').textContent = gameEngine.score.toLocaleString();
+        document.getElementById('endWaveText').textContent = String(gameEngine.wave);
+        document.getElementById('endDurationText').textContent = `${durationSec}s`;
+        document.getElementById('submitStatusText').textContent = '正在儲存成績紀錄...';
+        document.getElementById('overlayStartBox').classList.add('hidden');
+        document.getElementById('overlayEndBox').classList.remove('hidden');
+        document.getElementById('gameOverlay').classList.remove('hidden');
+
+        const res = await submitGameResult({
+          gameId: 'particle-blaster',
+          gameName: '粒子射擊',
+          score: gameEngine.score,
+          wave: gameEngine.wave,
+          durationSec,
+        });
+
+        document.getElementById('submitStatusText').textContent =
+          res.mode === 'gas'
+            ? '已送出至 Google Apps Script 試算表並更新本機紀錄'
+            : '已記錄至本機歷史紀錄（模擬展示模式）';
+      }
+
+      // 鍵盤與觸控/滑鼠事件
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && gameEngine.running) {
+          e.preventDefault();
+        }
+        gameEngine.keys[e.code] = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        gameEngine.keys[e.code] = false;
+      });
+
+      function updatePointerPos(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        gameEngine.pointerX = clientX - rect.left;
+        gameEngine.pointerY = clientY - rect.top;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        gameEngine.pointerActive = true;
+        updatePointerPos(e.clientX, e.clientY);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!gameEngine.pointerActive) return;
+        updatePointerPos(e.clientX, e.clientY);
+      });
+      window.addEventListener('pointerup', () => {
+        gameEngine.pointerActive = false;
+      });
+
+      window.addEventListener('resize', () => {
+        if (!gameModal.classList.contains('hidden')) {
+          resizeGameCanvas();
+        }
+      });
+
+      // =====================================================================
+      // 7. 工具函式與事件綁定
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      // 偵測目前託管環境（GitHub Pages / 本機檔案 / 一般 HTTPS 網站）
+      function detectHostingEnvironment() {
+        const host = window.location.hostname || '';
+        const protocol = window.location.protocol || '';
+        const origin = window.location.origin && window.location.origin !== 'null'
+          ? `${window.location.origin}${window.location.pathname}`
+          : window.location.href;
+
+        const badgeEl = document.getElementById('ghEnvBadge');
+        const dotEl = document.getElementById('ghEnvDot');
+        const originEl = document.getElementById('ghEnvOrigin');
+        const adviceEl = document.getElementById('ghEnvAdvice');
+
+        if (!badgeEl || !dotEl || !originEl || !adviceEl) return;
+        originEl.textContent = origin;
+
+        if (host.endsWith('github.io')) {
+          dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+          badgeEl.className = 'text-xs font-mono font-semibold text-emerald-300';
+          badgeEl.textContent = 'GITHUB PAGES 線上託管中';
+          adviceEl.textContent =
+            '目前運作於 GitHub Pages（HTTPS）。外部遊戲插槽建議使用同儲存庫相對路徑（如 ./my-game/index.html）或支援 HTTPS 的網址；串接 GAS 時請確保「誰可以存取」為「所有人」。';
+        } else if (protocol === 'file:' || host === 'localhost' || host === '127.0.0.1') {
+          dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0';
+          badgeEl.className = 'text-xs font-mono font-semibold text-amber-300';
+          badgeEl.textContent = '本機開發 / 預覽環境';
+          adviceEl.textContent =
+            '目前為本機預覽或檔案模式。準備發布給學生時，可一鍵下載 index.html 上傳至 GitHub Repository 並啟用 Settings → Pages（main / root）。';
+        } else {
+          dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-teal-300 shrink-0';
+          badgeEl.className = 'text-xs font-mono font-semibold text-teal-300';
+          badgeEl.textContent = `靜態網頁託管（${protocol.replace(':', '').toUpperCase()}）`;
+          adviceEl.textContent =
+            '此單檔已針對靜態網站託管最佳化，所有狀態皆可於瀏覽器運作，並可搭配 Google Apps Script Web App 彙整學生遊玩紀錄。';
+        }
+      }
+
+      // 觸發瀏覽器下載檔案
+      function triggerFileDownload(filename, content, mimeType = 'text/plain;charset=utf-8') {
+        try {
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`已開始下載 ${filename}`, 'success');
+        } catch (err) {
+          console.error('下載檔案失敗:', err);
+          showToast('下載失敗，請改用複製功能手動存檔', 'warn');
+        }
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('mobileMenuBtn').addEventListener('click', openMobileSidebar);
+        document.getElementById('mobileOverlay').addEventListener('click', closeMobileSidebar);
+
+        document.getElementById('quickGasModalBtn').addEventListener('click', () => switchTab('gas'));
+        document.getElementById('heroHowToEmbedBtn').addEventListener('click', () => switchTab('gas'));
+        document.getElementById('openGhGuideBtn').addEventListener('click', () => {
+          switchTab('gas');
+          setTimeout(() => {
+            const card = document.getElementById('githubDeployGuideCard');
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 80);
+        });
+
+        document.getElementById('downloadIndexBtn').addEventListener('click', () => {
+          const fullHtml = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
+          triggerFileDownload('index.html', fullHtml, 'text/html;charset=utf-8');
+        });
+
+        document.getElementById('downloadGasCodeBtn').addEventListener('click', () => {
+          const codeText = document.getElementById('gasCodeBlock').textContent || '';
+          triggerFileDownload('Code.gs', codeText, 'text/plain;charset=utf-8');
+        });
+
+        document.getElementById('launchHeroGameBtn').addEventListener('click', openGameModal);
+        document.getElementById('heroPlayBtn').addEventListener('click', openGameModal);
+
+        // 學員資料 Modal
+        document.getElementById('editProfileBtn').addEventListener('click', () => {
+          document.getElementById('inputStudentName').value = state.profile.name;
+          document.getElementById('inputStudentSeat').value = state.profile.seat;
+          document.getElementById('inputStudentId').value = state.profile.id;
+          document.getElementById('profileModal').classList.remove('hidden');
+        });
+        document.getElementById('closeProfileModalBtn').addEventListener('click', () => {
+          document.getElementById('profileModal').classList.add('hidden');
+        });
+        document.getElementById('cancelProfileBtn').addEventListener('click', () => {
+          document.getElementById('profileModal').classList.add('hidden');
+        });
+        document.getElementById('profileForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          state.profile = {
+            name: document.getElementById('inputStudentName').value.trim() || '未命名學員',
+            seat: document.getElementById('inputStudentSeat').value.trim() || '00',
+            id: document.getElementById('inputStudentId').value.trim() || 'S000',
+          };
+          saveJson(STORAGE_KEYS.PROFILE, state.profile);
+          syncProfileAndModeUI();
+          document.getElementById('profileModal').classList.add('hidden');
+          showToast('已更新學員資料', 'success');
+        });
+
+        // 模擬展示模式切換
+        document.getElementById('demoModeToggle').addEventListener('click', () => {
+          state.demoMode = !state.demoMode;
+          localStorage.setItem(STORAGE_KEYS.DEMO_MODE, String(state.demoMode));
+          syncProfileAndModeUI();
+          renderHistoryAndLeaderboard();
+          showToast(
+            state.demoMode ? '已切換為「模擬展示模式」' : '已切換為「GAS 正式連線模式」',
+            'info'
+          );
+        });
+
+        // GAS 設定儲存、測試與複製程式碼
+        document.getElementById('saveGasUrlBtn').addEventListener('click', () => {
+          state.gasUrl = document.getElementById('gasUrlInput').value.trim();
+          localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
+          syncProfileAndModeUI();
+          showToast('已儲存 GAS 網頁應用程式網址', 'success');
+        });
+
+        document.getElementById('testGasPingBtn').addEventListener('click', testGasPing);
+
+        document.getElementById('copyGasCodeBtn').addEventListener('click', () => {
+          const codeText = document.getElementById('gasCodeBlock').textContent || '';
+          const ta = document.createElement('textarea');
+          ta.value = codeText;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('已複製完整 GAS Code.gs 程式碼', 'success');
+          } catch (err) {
+            showToast('複製失敗，請手動選取複製', 'warn');
+          }
+          document.body.removeChild(ta);
+        });
+
+        // 歷史紀錄篩選與重新同步
+        document.getElementById('filterStudentInput').addEventListener('input', renderHistoryAndLeaderboard);
+        document.getElementById('filterGameSelect').addEventListener('change', renderHistoryAndLeaderboard);
+        document.getElementById('refreshHistoryBtn').addEventListener('click', () => {
+          renderHistoryAndLeaderboard();
+          if (!state.demoMode && state.gasUrl) {
+            fetchRecordsFromGas(false);
+          } else {
+            showToast('已重新整理本機與模擬紀錄', 'info');
+          }
+        });
+
+        // 遊戲 Modal 控制
+        document.getElementById('startRoundBtn').addEventListener('click', startNewRound);
+        document.getElementById('replayRoundBtn').addEventListener('click', startNewRound);
+        document.getElementById('pauseGameBtn').addEventListener('click', togglePauseGame);
+        document.getElementById('closeGameModalBtn').addEventListener('click', closeGameModal);
+        document.getElementById('closeSlotModalBtn').addEventListener('click', closeSlotModal);
+
+        document.getElementById('toggleAutoFireBtn').addEventListener('click', (e) => {
+          gameEngine.autoFire = !gameEngine.autoFire;
+          e.target.textContent = `自動射擊：${gameEngine.autoFire ? '開' : '關'}`;
+        });
+
+        document.getElementById('viewHistoryFromEndBtn').addEventListener('click', () => {
+          closeGameModal();
+          switchTab('history');
+        });
+      }
+
+      // 初始化啟動
+      bindEvents();
+      detectHostingEnvironment();
+      syncProfileAndModeUI();
+      renderGameSlots();
+      renderHistoryAndLeaderboard();
+    })();
+  </script>
+</body>
+</html>
