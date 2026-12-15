@@ -1722,12 +1722,10 @@
             checkHeroEvolution();
         }
 
-        function animate() {
-            requestAnimationFrame(animate);
-            if (!STATE.isPlaying || STATE.isPaused) {
-                composer.render();
-                return;
-            }
+        // 遊戲邏輯更新：每次呼叫只推進一個固定的 1/60 秒步長。
+        // 不在此函式內 requestAnimationFrame 或 render，避免刷新率影響遊戲速度。
+        function updateGameFrame() {
+            if (!STATE.isPlaying || STATE.isPaused) return;
             STATE.frames++;
             STATE.timeElapsed += 1 / 60;
             if (STATE.timeElapsed >= CONFIG.maxTime && !STATE.isEndless) {
@@ -1947,12 +1945,43 @@
             }
             updateUI();
             drawMinimap();
+        }
+
+        // 畫面刷新與遊戲邏輯分離：無論螢幕是 60/120/144Hz，
+        // 遊戲邏輯都固定以 60 次/秒更新。
+        const FIXED_STEP_MS = 1000 / 60;
+        let previousFrameTime = 0;
+        let frameAccumulator = 0;
+
+        function animate(timestamp) {
+            requestAnimationFrame(animate);
+
+            if (!previousFrameTime) previousFrameTime = timestamp;
+            const elapsed = Math.min(timestamp - previousFrameTime, 100);
+            previousFrameTime = timestamp;
+
+            if (STATE.isPlaying && !STATE.isPaused) {
+                frameAccumulator += elapsed;
+                let updates = 0;
+                // 限制單次追趕次數，避免分頁切回時大量補算造成卡頓。
+                while (frameAccumulator >= FIXED_STEP_MS && updates < 6) {
+                    updateGameFrame();
+                    frameAccumulator -= FIXED_STEP_MS;
+                    updates++;
+                    if (!STATE.isPlaying || STATE.isPaused) break;
+                }
+                if (updates >= 6) frameAccumulator = 0;
+            } else {
+                // 暫停或尚未開始時不累積時間，恢復後不會突然快轉。
+                frameAccumulator = 0;
+            }
+
             composer.render();
         }
 
         initPlayerAndGasUi();
         fetchGasLeaderboard();
-        animate();
+        requestAnimationFrame(animate);
     </script>
 </body>
 </html>
