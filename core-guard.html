@@ -305,6 +305,12 @@
         orbs: [],
         beams: [],
         particles: [],
+        shockwaves: [],
+        floatingTexts: [],
+        shake: 0,
+        flash: 0,
+        combo: 0,
+        comboTimer: 0,
         activeChoices: [],
       };
 
@@ -343,32 +349,37 @@
         const r = isStar ? 16 : 14;
 
         game.orbs.push({
-          x,
-          y,
-          r,
-          speed: baseSpeed,
-          color,
-          isStar,
-          hp: isStar ? 1 : 1,
-          points: isStar ? 220 : 100,
+          x, y, r, speed: baseSpeed, color, isStar,
+          hp: 1, points: isStar ? 220 : 100,
+          trail: [], pulse: Math.random() * Math.PI * 2,
         });
       }
 
-      function spawnBurst(x, y, color, count = 14) {
+      function spawnBurst(x, y, color, count = 24, power = 1) {
         for (let i = 0; i < count; i++) {
-          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
-          const spd = Math.random() * 170 + 50;
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (Math.random() * 260 + 70) * power;
+          const life = Math.random() * 0.48 + 0.28;
           game.particles.push({
-            x,
-            y,
-            vx: Math.cos(ang) * spd,
-            vy: Math.sin(ang) * spd,
-            life: Math.random() * 0.32 + 0.2,
-            maxLife: 0.52,
-            size: Math.random() * 3.5 + 1.5,
-            color,
+            x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+            life, maxLife: life, size: Math.random() * 4.5 + 1.5,
+            color, drag: 0.94, glow: true,
           });
         }
+        spawnShockwave(x, y, color, 18 * power, 210 * power);
+      }
+
+      function spawnShockwave(x, y, color, startRadius = 12, speed = 190) {
+        game.shockwaves.push({ x, y, radius: startRadius, speed, life: 0.42, maxLife: 0.42, color });
+      }
+
+      function addFloatingText(x, y, text, color = '#FDE68A', size = 18) {
+        game.floatingTexts.push({ x, y, text, color, size, life: 0.9, maxLife: 0.9, vy: -54 });
+      }
+
+      function triggerImpact(power = 1) {
+        game.shake = Math.min(18, game.shake + 5 * power);
+        game.flash = Math.min(0.42, game.flash + 0.12 * power);
       }
 
       function fireBeamAt(tx, ty) {
@@ -419,18 +430,26 @@
             const gained = Math.round(orb.points * (1 + (game.wave - 1) * 0.12) * game.scoreMult);
             game.score += gained;
             game.waveKills += 1;
-            spawnBurst(orb.x, orb.y, orb.color, orb.isStar ? 20 : 12);
+            spawnBurst(orb.x, orb.y, orb.color, orb.isStar ? 42 : 28, orb.isStar ? 1.35 : 1);
+            addFloatingText(orb.x, orb.y - 18, `+${gained}`, orb.isStar ? '#FB7185' : '#FDE68A', orb.isStar ? 22 : 17);
+            game.combo += 1;
+            game.comboTimer = 1.35;
+            if (game.combo >= 3) addFloatingText(getCenter().cx, getCenter().cy - 82, `${game.combo}連擊！`, '#67E8F9', 24);
+            triggerImpact(orb.isStar ? 1.5 : 0.8);
             game.orbs.splice(i, 1);
           }
         }
 
         if (hitCount > 0) {
-          playTone(orbPitch(hitCount), 0.08, 'triangle', 0.08);
+          spawnShockwave(cx, cy, '#67E8F9', 28, 260);
+          playTone(orbPitch(hitCount), 0.12, 'sawtooth', 0.10);
           if (game.waveKills >= game.waveGoal) {
             openWaveUpgradeModal();
           }
         } else {
-          playTone(210, 0.05, 'sine', 0.04);
+          game.combo = 0;
+          playTone(210, 0.07, 'sine', 0.045);
+          spawnShockwave(tx, ty, '#94A3B8', 5, 95);
         }
 
         updateHud();
@@ -505,94 +524,102 @@
       function renderScene() {
         const { w, h, cx, cy, coreRadius } = getCenter();
         ctx.clearRect(0, 0, w, h);
-
-        // 防禦警戒圈
-        ctx.strokeStyle = 'rgba(45, 212, 191, 0.16)';
-        ctx.lineWidth = 1.5;
-        ctx.setLineDash([6, 6]);
-        ctx.beginPath();
-        ctx.arc(cx, cy, coreRadius + 52, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // 光束
-        for (const b of game.beams) {
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
-          ctx.strokeStyle = b.color;
-          ctx.lineWidth = game.twinBeam ? 4 : 5;
-          ctx.beginPath();
-          ctx.moveTo(b.x1, b.y1);
-          ctx.lineTo(b.x2, b.y2);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        // 能量球
-        for (const orb of game.orbs) {
-          ctx.save();
-          ctx.translate(orb.x, orb.y);
-          ctx.fillStyle = orb.color;
-          ctx.shadowColor = orb.color;
-          ctx.shadowBlur = 12;
-          ctx.beginPath();
-          ctx.arc(0, 0, orb.r, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (orb.isStar) {
-            ctx.shadowBlur = 0;
-            ctx.fillStyle = '#FFFFFF';
-            ctx.font = '900 13px sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('★', 0, 1);
-          }
-          ctx.restore();
-        }
-
-        // 中央龍安核心
-        const hpRatio = Math.max(0, game.hp / game.maxHp);
         ctx.save();
-        ctx.translate(cx, cy);
+        if (game.shake > 0.1) ctx.translate((Math.random() - 0.5) * game.shake, (Math.random() - 0.5) * game.shake);
 
-        // 血量環
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(0, 0, coreRadius + 8, 0, Math.PI * 2);
-        ctx.stroke();
+        const bg = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.72);
+        bg.addColorStop(0, 'rgba(13, 148, 136, 0.15)');
+        bg.addColorStop(0.48, 'rgba(30, 41, 59, 0.10)');
+        bg.addColorStop(1, 'rgba(2, 6, 23, 0.05)');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
 
-        ctx.strokeStyle = hpRatio > 0.35 ? '#2DD4BF' : '#FB7185';
-        ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.arc(0, 0, coreRadius + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpRatio);
-        ctx.stroke();
-
-        // 核心本體
-        ctx.fillStyle = '#0F172A';
-        ctx.strokeStyle = '#FBBF24';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(0, 0, coreRadius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#FDE68A';
-        ctx.font = '900 11px "Noto Sans TC", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('龍安核心', 0, 0);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.055)'; ctx.lineWidth = 1;
+        const grid = 42;
+        for (let x = (cx % grid); x < w; x += grid) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = (cy % grid); y < h; y += grid) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
         ctx.restore();
 
-        // 粒子
-        for (const p of game.particles) {
-          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-          ctx.fillStyle = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-          ctx.fill();
+        for (let ring = 0; ring < 3; ring++) {
+          ctx.beginPath(); ctx.arc(cx, cy, coreRadius + 30 + ring * 24, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(45, 212, 191, ${0.16 - ring * 0.035})`;
+          ctx.lineWidth = ring === 0 ? 2 : 1; ctx.setLineDash(ring === 1 ? [3, 9] : [8, 9]); ctx.stroke();
         }
-        ctx.globalAlpha = 1;
+        ctx.setLineDash([]);
+
+        for (const sw of game.shockwaves) {
+          const alpha = Math.max(0, sw.life / sw.maxLife);
+          ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = sw.color; ctx.shadowColor = sw.color;
+          ctx.shadowBlur = 24; ctx.lineWidth = Math.max(1.2, 5 * alpha);
+          ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+
+        for (const b of game.beams) {
+          const alpha = Math.max(0, b.life / b.maxLife);
+          ctx.save(); ctx.globalAlpha = alpha; ctx.lineCap = 'round';
+          ctx.strokeStyle = b.color; ctx.shadowColor = b.color; ctx.shadowBlur = 30;
+          ctx.lineWidth = game.twinBeam ? 13 : 11;
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+          ctx.shadowBlur = 8; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = game.twinBeam ? 3.5 : 4;
+          ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke(); ctx.restore();
+        }
+
+        for (const orb of game.orbs) {
+          ctx.save();
+          if (orb.trail && orb.trail.length > 1) {
+            for (let i = 0; i < orb.trail.length; i++) {
+              const t = orb.trail[i]; ctx.globalAlpha = (i / orb.trail.length) * 0.34;
+              ctx.fillStyle = orb.color; ctx.beginPath();
+              ctx.arc(t.x, t.y, orb.r * (i / orb.trail.length) * 0.72, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          ctx.globalAlpha = 1; ctx.translate(orb.x, orb.y);
+          const pulse = 1 + Math.sin((game.elapsed * 7) + (orb.pulse || 0)) * 0.09; ctx.scale(pulse, pulse);
+          ctx.shadowColor = orb.color; ctx.shadowBlur = orb.isStar ? 34 : 22;
+          ctx.fillStyle = orb.color; ctx.beginPath(); ctx.arc(0, 0, orb.r, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = orb.isStar ? 2.5 : 1.5;
+          ctx.beginPath(); ctx.arc(0, 0, orb.r + 4, 0, Math.PI * 2); ctx.stroke();
+          const shine = ctx.createRadialGradient(-orb.r * 0.35, -orb.r * 0.4, 1, 0, 0, orb.r);
+          shine.addColorStop(0, 'rgba(255,255,255,0.95)'); shine.addColorStop(0.35, 'rgba(255,255,255,0.22)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(0, 0, orb.r, 0, Math.PI * 2); ctx.fill();
+          if (orb.isStar) { ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = '#FFFFFF'; ctx.shadowBlur = 12; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', 0, 1); }
+          ctx.restore();
+        }
+
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        for (const p of game.particles) {
+          const alpha = Math.max(0, p.life / p.maxLife); ctx.globalAlpha = alpha;
+          ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = p.glow ? 14 : 0;
+          ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(0.5, p.size * alpha), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        for (const f of game.floatingTexts) {
+          ctx.save(); ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+          ctx.font = `900 ${f.size}px "Noto Sans TC", sans-serif`; ctx.textAlign = 'center';
+          ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(2,6,23,0.85)'; ctx.strokeText(f.text, f.x, f.y);
+          ctx.fillStyle = f.color; ctx.shadowColor = f.color; ctx.shadowBlur = 18; ctx.fillText(f.text, f.x, f.y); ctx.restore();
+        }
+
+        const hpRatio = Math.max(0, game.hp / game.maxHp);
+        const pulse = 1 + Math.sin(game.elapsed * 3.2) * 0.045;
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(pulse, pulse);
+        ctx.shadowColor = hpRatio > 0.35 ? '#2DD4BF' : '#FB7185'; ctx.shadowBlur = 32;
+        ctx.strokeStyle = hpRatio > 0.35 ? 'rgba(45,212,191,0.42)' : 'rgba(251,113,133,0.55)';
+        ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(0, 0, coreRadius + 15, 0, Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(148,163,184,0.24)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, coreRadius + 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = hpRatio > 0.35 ? '#2DD4BF' : '#FB7185'; ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16;
+        ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, coreRadius + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * hpRatio); ctx.stroke();
+        ctx.shadowBlur = 26; ctx.shadowColor = '#FBBF24';
+        const coreGrad = ctx.createRadialGradient(-coreRadius * 0.3, -coreRadius * 0.35, 2, 0, 0, coreRadius);
+        coreGrad.addColorStop(0, '#334155'); coreGrad.addColorStop(0.72, '#0F172A'); coreGrad.addColorStop(1, '#020617');
+        ctx.fillStyle = coreGrad; ctx.strokeStyle = '#FBBF24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, coreRadius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.shadowBlur = 12; ctx.fillStyle = '#FDE68A'; ctx.font = '900 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('龍安核心', 0, 0); ctx.restore();
+
+        if (game.flash > 0.01) { ctx.fillStyle = `rgba(251, 113, 133, ${game.flash * 0.22})`; ctx.fillRect(0, 0, w, h); }
+        ctx.restore();
       }
 
       function stepGame(timestamp) {
@@ -617,14 +644,21 @@
           const dx = cx - orb.x;
           const dy = cy - orb.y;
           const dist = Math.hypot(dx, dy) || 1;
+          if (!orb.trail) orb.trail = [];
+          orb.trail.push({ x: orb.x, y: orb.y });
+          if (orb.trail.length > 7) orb.trail.shift();
           orb.x += (dx / dist) * orb.speed * dt;
           orb.y += (dy / dist) * orb.speed * dt;
 
           if (dist <= coreRadius + orb.r) {
             const dmg = orb.isStar ? 22 : 14;
             game.hp -= dmg;
-            spawnBurst(orb.x, orb.y, '#FB7185', 16);
-            playTone(140, 0.14, 'sawtooth', 0.09);
+            spawnBurst(orb.x, orb.y, '#FB7185', 38, 1.25);
+            spawnShockwave(cx, cy, '#FB7185', coreRadius, 250);
+            addFloatingText(cx, cy - coreRadius - 28, `核心 -${dmg}`, '#FB7185', 22);
+            triggerImpact(2.2);
+            game.combo = 0;
+            playTone(105, 0.22, 'sawtooth', 0.13);
             game.orbs.splice(i, 1);
 
             if (game.hp <= 0) {
@@ -643,14 +677,27 @@
           if (game.beams[i].life <= 0) game.beams.splice(i, 1);
         }
 
-        // 更新粒子
+        // 更新粒子、衝擊波、浮動文字與鏡頭回饋
         for (let i = game.particles.length - 1; i >= 0; i--) {
           const p = game.particles[i];
-          p.x += p.vx * dt;
-          p.y += p.vy * dt;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vx *= Math.pow(p.drag || 0.94, dt * 60);
+          p.vy *= Math.pow(p.drag || 0.94, dt * 60);
           p.life -= dt;
           if (p.life <= 0) game.particles.splice(i, 1);
         }
+        for (let i = game.shockwaves.length - 1; i >= 0; i--) {
+          const sw = game.shockwaves[i]; sw.radius += sw.speed * dt; sw.life -= dt;
+          if (sw.life <= 0) game.shockwaves.splice(i, 1);
+        }
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+          const f = game.floatingTexts[i]; f.y += f.vy * dt; f.life -= dt;
+          if (f.life <= 0) game.floatingTexts.splice(i, 1);
+        }
+        game.shake *= Math.pow(0.06, dt);
+        game.flash = Math.max(0, game.flash - dt * 1.8);
+        game.comboTimer = Math.max(0, game.comboTimer - dt);
+        if (game.comboTimer <= 0) game.combo = 0;
 
         updateHud();
         renderScene();
@@ -676,6 +723,12 @@
         game.orbs = [];
         game.beams = [];
         game.particles = [];
+        game.shockwaves = [];
+        game.floatingTexts = [];
+        game.shake = 0;
+        game.flash = 0;
+        game.combo = 0;
+        game.comboTimer = 0;
         game.lastTimestamp = performance.now();
 
         document.getElementById('startOverlay').classList.add('hidden');
