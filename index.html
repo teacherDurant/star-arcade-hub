@@ -16,16 +16,6 @@
             sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
             mono: ['"JetBrains Mono"', 'monospace'],
           },
-          colors: {
-            obsidian: '#0D1117',
-            slatebase: '#11151C',
-            cardbg: '#181E29',
-            cardelev: '#1F2735',
-            hairline: 'rgba(148, 163, 184, 0.14)',
-            amberstar: '#F59E0B',
-            tealpulse: '#2DD4BF',
-            coralsignal: '#FB7185',
-          },
         },
       },
     };
@@ -74,7 +64,6 @@
     <div class="flex items-center gap-2.5">
       <div id="mobileLogoContainer" class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-600 overflow-hidden shrink-0">
         <img id="mobileLogoImg" src="./longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
-        <!-- 星艦 SVG fallback 圖示 -->
         <svg id="mobileLogoFallback" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
           <circle cx="12" cy="12" r="2.2" fill="currentColor" />
@@ -85,7 +74,7 @@
         <div class="text-[11px] text-slate-500">學生遊戲中心</div>
       </div>
     </div>
-    <button id="mobileMenuBtn" type="button" class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition" aria-label="開啟選單">
+    <button id="mobileMenuBtn" type="button" class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer" aria-label="開啟選單">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
       </svg>
@@ -130,12 +119,12 @@
           </div>
           <div class="flex items-center gap-3">
             <div id="avatarBadge" class="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 font-mono font-bold flex items-center justify-center text-sm shrink-0">
-              07
+              --
             </div>
             <div class="min-w-0">
-              <div id="displayStudentName" class="text-sm font-bold text-slate-900 truncate">林子晴</div>
+              <div id="displayStudentName" class="text-sm font-bold text-slate-900 truncate">尚未登入</div>
               <div class="text-xs text-slate-500 font-mono truncate">
-                座號 <span id="displayStudentSeat">07</span> · 學號 <span id="displayStudentId">S114007</span>
+                座號 <span id="displayStudentSeat">--</span> · 學號 <span id="displayStudentId">請先登入</span>
               </div>
             </div>
           </div>
@@ -318,16 +307,16 @@
           </div>
           <div class="flex flex-col sm:flex-row gap-2.5">
             <input id="gasUrlInput" type="url" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900" />
-            <button id="saveGasUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">儲存網址</button>
-            <button id="testGasPingBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">測試連線</button>
+            <button id="saveGasUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer">儲存網址</button>
+            <button id="testGasPingBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold cursor-pointer">測試連線</button>
           </div>
           <div id="gasDiagnosticBox" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs font-mono text-slate-600">
             尚未執行連線測試。
           </div>
           <div class="flex flex-wrap gap-2">
-            <button id="downloadIndexBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">下載 index.html</button>
-            <button id="copyGasCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">複製 Code.gs</button>
-            <button id="downloadGasCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">下載 Code.gs</button>
+            <button id="downloadIndexBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">下載 index.html</button>
+            <button id="copyGasCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">複製 Code.gs</button>
+            <button id="downloadGasCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">下載 Code.gs</button>
           </div>
           <pre id="gasCodeBlock" class="hidden">function doGet(e) {
   const action = (e && e.parameter && e.parameter.action) || 'ping';
@@ -379,13 +368,11 @@ function doPost(e) {
     </main>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- 學生資料編輯 Modal                                        -->
-  <!-- ========================================================= -->
+  <!-- 學生資料編輯 Modal -->
   <div id="profileModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xl">
       <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-900">編輯學員資料</h3>
+        <h3 class="text-lg font-bold text-slate-900">學員登入 / 編輯資料</h3>
         <button id="closeProfileModalBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
       </div>
       <form id="profileForm" class="space-y-3.5">
@@ -411,18 +398,14 @@ function doPost(e) {
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- 外部遊戲插槽設定 / 內嵌舞台 Modal                          -->
-  <!-- ========================================================= -->
+  <!-- 外部遊戲內嵌舞台 Modal -->
   <div id="slotModal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
     <div class="w-full max-w-4xl rounded-3xl bg-white border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] shadow-2xl">
       <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
         <h3 id="slotModalTitle" class="text-base sm:text-lg font-bold text-slate-900">遊戲插槽</h3>
         <button id="closeSlotModalBtn" type="button" class="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">關閉</button>
       </div>
-      <div id="slotModalBody" class="p-5 overflow-y-auto space-y-4 flex-1">
-        <!-- 由 JS 動態填入設定表單或 iframe 舞台 -->
-      </div>
+      <div id="slotModalBody" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
     </div>
   </div>
 
@@ -444,13 +427,6 @@ function doPost(e) {
 
       const DEFAULT_LOGO_PATH = './longan-logo.png';
       const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
-      const COMMON_LOGO_CANDIDATES = [
-        './longan-logo.png',
-        './longan-logo.jpg',
-        './longan-logo.svg',
-        './assets/longan-logo.png',
-        './assets/logo.png',
-      ];
 
       const DEFAULT_PROFILE = {
         name: '',
@@ -531,53 +507,15 @@ function doPost(e) {
           embedMode: 'newtab',
           description: '自選 1～6 年級程度，點選數字牌與運算子牌組合成目標數值，免看選擇題也能動手算。',
         },
+        {
+          id: 'chinese-forge',
+          title: '星艦國文拼詞',
+          tag: '1~6年級拼詞',
+          url: './chinese-forge.html',
+          embedMode: 'newtab',
+          description: '依語意線索從字卡中依序點選拼出詞語與成語，支援 1～6 年級程度與平板點擊。',
+        },
       ];
-
-      // 不預放假名單，等玩家實際遊玩或 GAS 同步後再呈現
-      const SEED_DEMO_RECORDS = [];
-
-      function normalizeSavedLogoPath(saved) {
-        if (!saved || saved === './assets/longan-logo.png') {
-          return DEFAULT_LOGO_PATH;
-        }
-        return saved;
-      }
-
-      function normalizeSavedSlots(savedSlots) {
-        if (!Array.isArray(savedSlots) || savedSlots.length === 0) {
-          return DEFAULT_SLOTS;
-        }
-        return savedSlots.map((slot, idx) => {
-          if (idx === 0 && (!slot.url || slot.url === '')) {
-            return {
-              ...slot,
-              id: DEFAULT_SLOTS[0].id,
-              title: DEFAULT_SLOTS[0].title,
-              tag: DEFAULT_SLOTS[0].tag,
-              url: DEFAULT_SLOTS[0].url,
-              embedMode: DEFAULT_SLOTS[0].embedMode,
-              description: DEFAULT_SLOTS[0].description,
-            };
-          }
-          return slot;
-        });
-      }
-
-      function getInitialDemoMode() {
-        const saved = localStorage.getItem(STORAGE_KEYS.DEMO_MODE);
-        if (saved === null) return false;
-        return saved === 'true';
-      }
-
-      let state = {
-        profile: loadJson(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE),
-        gasUrl: (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim() || DEFAULT_GAS_EXEC_URL,
-        demoMode: getInitialDemoMode(),
-        history: loadJson(STORAGE_KEYS.HISTORY, SEED_DEMO_RECORDS),
-        slots: normalizeSavedSlots(loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS)),
-        logoPath: normalizeSavedLogoPath(localStorage.getItem(STORAGE_KEYS.LOGO_PATH)),
-        activeTab: 'lobby',
-      };
 
       function loadJson(key, fallback) {
         try {
@@ -599,6 +537,35 @@ function doPost(e) {
         }
       }
 
+      function normalizeSavedSlots(savedSlots) {
+        if (!Array.isArray(savedSlots) || savedSlots.length === 0) {
+          return DEFAULT_SLOTS;
+        }
+        const merged = DEFAULT_SLOTS.map((defSlot) => {
+          const found = savedSlots.find((s) => s && s.id === defSlot.id);
+          if (!found) return defSlot;
+          return {
+            ...defSlot,
+            ...found,
+            url: (found.url && found.url.trim()) ? found.url.trim() : defSlot.url,
+          };
+        });
+        return merged;
+      }
+
+      const state = {
+        profile: loadJson(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE),
+        gasUrl: (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim() || DEFAULT_GAS_EXEC_URL,
+        demoMode: localStorage.getItem(STORAGE_KEYS.DEMO_MODE) === 'true',
+        history: loadJson(STORAGE_KEYS.HISTORY, []),
+        slots: normalizeSavedSlots(loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS)),
+        logoPath: (localStorage.getItem(STORAGE_KEYS.LOGO_PATH) || DEFAULT_LOGO_PATH).trim() || DEFAULT_LOGO_PATH,
+        activeTab: 'lobby',
+      };
+
+      // =====================================================================
+      // 2. 訊息提示、選單切換與學員資料同步
+      // =====================================================================
       function showToast(message, type = 'info') {
         const container = document.getElementById('toastContainer');
         if (!container) return;
@@ -615,7 +582,17 @@ function doPost(e) {
         setTimeout(() => {
           toast.classList.add('opacity-0', 'translate-y-2');
           setTimeout(() => toast.remove(), 220);
-        }, 3200);
+        }, 3000);
+      }
+
+      function closeMobileSidebar() {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+        document.getElementById('mobileOverlay').classList.add('hidden');
+      }
+
+      function openMobileSidebar() {
+        document.getElementById('sidebar').classList.remove('-translate-x-full');
+        document.getElementById('mobileOverlay').classList.remove('hidden');
       }
 
       function switchTab(tabName) {
@@ -634,8 +611,7 @@ function doPost(e) {
           gas: '管理 GAS 試算表連線、模擬模式與匯出檔案',
         };
         document.getElementById('pageHeading').textContent = headingMap[targetTab];
-        const subEl = document.getElementById('pageSubheading');
-        if (subEl) subEl.textContent = subheadingMap[targetTab];
+        document.getElementById('pageSubheading').textContent = subheadingMap[targetTab];
 
         document.querySelectorAll('.tab-panel').forEach((panel) => {
           panel.classList.toggle('hidden', panel.id !== `tab-${targetTab}`);
@@ -651,84 +627,132 @@ function doPost(e) {
         closeMobileSidebar();
       }
 
-      function openMobileSidebar() {
-        document.getElementById('sidebar').classList.remove('-translate-x-full');
-        document.getElementById('mobileOverlay').classList.remove('hidden');
-      }
-
-      function closeMobileSidebar() {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('mobileOverlay').classList.add('hidden');
+      function isProfileComplete(prof) {
+        return Boolean(
+          prof &&
+            String(prof.name || '').trim() &&
+            String(prof.seat || '').trim() &&
+            String(prof.id || '').trim()
+        );
       }
 
       function syncProfileAndModeUI() {
-        const hasProfile = Boolean(
-          state.profile &&
-            String(state.profile.name || '').trim() &&
-            String(state.profile.seat || '').trim() &&
-            String(state.profile.id || '').trim()
-        );
-        const seatText = hasProfile ? String(state.profile.seat || '00').padStart(2, '0') : '--';
+        const loggedIn = isProfileComplete(state.profile);
+        const seatText = loggedIn ? String(state.profile.seat).padStart(2, '0') : '--';
         document.getElementById('avatarBadge').textContent = seatText;
-        document.getElementById('displayStudentName').textContent = hasProfile
-          ? state.profile.name
-          : '尚未登入';
-        document.getElementById('displayStudentSeat').textContent = hasProfile
-          ? state.profile.seat
-          : '--';
-        document.getElementById('displayStudentId').textContent = hasProfile
-          ? state.profile.id
-          : '請先登入';
+        document.getElementById('displayStudentName').textContent = loggedIn ? state.profile.name : '尚未登入';
+        document.getElementById('displayStudentSeat').textContent = loggedIn ? state.profile.seat : '--';
+        document.getElementById('displayStudentId').textContent = loggedIn ? state.profile.id : '請先登入';
         document.getElementById('gasUrlInput').value = state.gasUrl;
 
         const toggleBtn = document.getElementById('demoModeToggle');
         const knob = document.getElementById('demoModeKnob');
         toggleBtn.setAttribute('aria-checked', String(state.demoMode));
         if (state.demoMode) {
-          toggleBtn.className =
-            'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors duration-200 ease-in-out focus:outline-none';
-          knob.className =
-            'pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition duration-200 ease-in-out';
+          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors';
+          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition';
         } else {
-          toggleBtn.className =
-            'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-slate-700 transition-colors duration-200 ease-in-out focus:outline-none';
-          knob.className =
-            'pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow transition duration-200 ease-in-out';
+          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-slate-300 transition-colors';
+          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow transition';
         }
 
         const badge = document.getElementById('sidebarConnectionBadge');
         const gasStatusCard = document.getElementById('statGasStatus');
         if (state.demoMode || !state.gasUrl) {
-          badge.className =
-            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium';
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium';
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>本機紀錄';
           if (gasStatusCard) {
             gasStatusCard.textContent = state.demoMode ? '本機模擬模式' : '未設定 GAS';
             gasStatusCard.className = 'text-xs font-semibold text-amber-700 mt-1';
           }
         } else {
-          badge.className =
-            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium';
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium';
           badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>雲端已連線';
           if (gasStatusCard) {
             gasStatusCard.textContent = 'GAS 已連線';
             gasStatusCard.className = 'text-xs font-semibold text-emerald-700 mt-1';
           }
         }
-
-        updateHeroMetrics();
       }
 
-      function updateHeroMetrics() {
-        const totalPlays = state.history.length;
-        const bestScore = state.history.reduce(
-          (max, r) => Math.max(max, Number(r.score || 0)),
-          0
-        );
-        const bestEl = document.getElementById('heroBestScore');
-        const countEl = document.getElementById('heroPlayCount');
-        if (bestEl) bestEl.textContent = bestScore.toLocaleString();
-        if (countEl) countEl.textContent = String(totalPlays);
+      function openProfileModal(isMandatoryLogin = false) {
+        document.getElementById('inputStudentName').value = state.profile.name || '';
+        document.getElementById('inputStudentSeat').value = state.profile.seat || '';
+        document.getElementById('inputStudentId').value = state.profile.id || '';
+        const canDismiss = !isMandatoryLogin && isProfileComplete(state.profile);
+        document.getElementById('closeProfileModalBtn').classList.toggle('hidden', !canDismiss);
+        document.getElementById('cancelProfileBtn').classList.toggle('hidden', !canDismiss);
+        document.getElementById('profileModal').dataset.mandatory = isMandatoryLogin ? 'true' : 'false';
+        document.getElementById('profileModal').classList.remove('hidden');
+      }
+
+      function ensureLoggedIn() {
+        if (!isProfileComplete(state.profile)) {
+          openProfileModal(true);
+          showToast('請先完成學員登入（姓名、座號、學號）再開始遊玩', 'warn');
+          return false;
+        }
+        return true;
+      }
+
+      // =====================================================================
+      // 3. 遊戲卡片、下拉選單與啟動專頁
+      // =====================================================================
+      function closeQuickGameDropdown() {
+        const menu = document.getElementById('quickGameDropdownMenu');
+        const btn = document.getElementById('quickLaunchFirstGameBtn');
+        const chevron = document.getElementById('quickLaunchChevron');
+        if (menu) menu.classList.add('hidden');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (chevron) chevron.classList.remove('rotate-180');
+      }
+
+      function toggleQuickGameDropdown(e) {
+        e.stopPropagation();
+        const menu = document.getElementById('quickGameDropdownMenu');
+        const btn = document.getElementById('quickLaunchFirstGameBtn');
+        const chevron = document.getElementById('quickLaunchChevron');
+        if (!menu || !btn) return;
+        const willOpen = menu.classList.contains('hidden');
+        if (willOpen) {
+          menu.classList.remove('hidden');
+          btn.setAttribute('aria-expanded', 'true');
+          if (chevron) chevron.classList.add('rotate-180');
+        } else {
+          closeQuickGameDropdown();
+        }
+      }
+
+      function launchGameSlot(slot) {
+        if (!slot || !slot.url) return;
+        const sep = slot.url.includes('?') ? '&' : '?';
+        const extraGas = state.gasUrl ? `&gasUrl=${encodeURIComponent(state.gasUrl)}` : '';
+        const fullUrl = `${slot.url}${sep}studentId=${encodeURIComponent(state.profile.id)}&studentName=${encodeURIComponent(state.profile.name)}${extraGas}`;
+
+        if (slot.embedMode === 'iframe') {
+          document.getElementById('slotModalTitle').textContent = `${slot.title} — 學員：${state.profile.name}`;
+          document.getElementById('slotModalBody').innerHTML = `
+            <div class="space-y-3">
+              <div class="text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
+                <span>已帶入學員：<strong class="text-slate-800">${escapeHtml(state.profile.name)}</strong>（${escapeHtml(state.profile.id)}）</span>
+                <a href="${escapeAttr(fullUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 font-semibold hover:underline">另開新分頁 ↗</a>
+              </div>
+              <div class="w-full h-[62vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-950">
+                <iframe src="${escapeAttr(fullUrl)}" class="w-full h-full border-0" allowfullscreen></iframe>
+              </div>
+            </div>
+          `;
+          document.getElementById('slotModal').classList.remove('hidden');
+          return;
+        }
+
+        window.open(fullUrl, '_blank', 'noopener,noreferrer');
+        showToast(`已開啟「${slot.title}」`, 'info');
+      }
+
+      function closeSlotModal() {
+        document.getElementById('slotModal').classList.add('hidden');
+        document.getElementById('slotModalBody').innerHTML = '';
       }
 
       function renderGameSlots() {
@@ -756,7 +780,7 @@ function doPost(e) {
               closeQuickGameDropdown();
               if (!ensureLoggedIn()) return;
               const slot = state.slots.find((s) => s.id === itemBtn.dataset.dropdownSlot);
-              if (slot && slot.url) openSlotPlayModal(slot);
+              launchGameSlot(slot);
             });
           });
         }
@@ -806,251 +830,22 @@ function doPost(e) {
           btn.addEventListener('click', () => {
             if (!ensureLoggedIn()) return;
             const slot = state.slots.find((s) => s.id === btn.dataset.playSlot);
-            if (slot && slot.url) openSlotPlayModal(slot);
+            launchGameSlot(slot);
           });
         });
       }
 
-      // 載入龍安 LOGO 並提供安全退回原本徽章圖示的機制
-      function applyBrandLogo(customPath, notifyOnSuccess = false) {
-        const targetPath = (customPath || DEFAULT_LOGO_PATH).trim() || DEFAULT_LOGO_PATH;
-        state.logoPath = targetPath;
-        try {
-          localStorage.setItem(STORAGE_KEYS.LOGO_PATH, targetPath);
-        } catch (err) {
-          console.warn('儲存 LOGO 路徑失敗:', err);
-        }
+      // =====================================================================
+      // 4. 各遊戲長條圖排行榜與紀錄明細渲染
+      // =====================================================================
+      function renderPerGameLeaderboards() {
+        const container = document.getElementById('perGameLeaderboardGrid');
+        if (!container) return;
 
-        const imgs = [
-          document.getElementById('desktopLogoImg'),
-          document.getElementById('mobileLogoImg'),
-        ].filter(Boolean);
-
-        const fallbacks = [
-          document.getElementById('desktopLogoFallback'),
-          document.getElementById('mobileLogoFallback'),
-        ].filter(Boolean);
-
-        if (imgs.length === 0) return;
-
-        imgs.forEach((img) => {
-          img.classList.add('hidden');
-          img.removeAttribute('src');
-        });
-        fallbacks.forEach((fb) => fb.classList.remove('hidden'));
-
-        const probe = new Image();
-        probe.onload = () => {
-          imgs.forEach((img) => {
-            img.src = targetPath;
-            img.classList.remove('hidden');
-          });
-          fallbacks.forEach((fb) => fb.classList.add('hidden'));
-          if (notifyOnSuccess) {
-            showToast(`已載入龍安 LOGO（${targetPath}）`, 'success');
-          }
-        };
-        probe.onerror = () => {
-          imgs.forEach((img) => img.classList.add('hidden'));
-          fallbacks.forEach((fb) => fb.classList.remove('hidden'));
-          if (notifyOnSuccess) {
-            showToast(`找不到圖片「${targetPath}」，已安全退回預設徽章`, 'warn');
-          }
-        };
-        probe.src = targetPath;
-      }
-
-      function openLogoConfigModal() {
-        document.getElementById('slotModalTitle').textContent = '龍安 LOGO 圖片路徑設定';
-        const candidateChips = COMMON_LOGO_CANDIDATES.map(
-          (path) => `<button type="button" data-logo-preset="${escapeAttr(path)}" class="px-2.5 py-1 rounded-lg bg-obsidian hover:bg-slate-800 border border-hairline text-xs font-mono text-teal-300 transition">${escapeHtml(path)}</button>`
-        ).join('');
-
-        document.getElementById('slotModalBody').innerHTML = `
-          <form id="logoConfigForm" class="space-y-4">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">龍安 LOGO 圖片路徑（根目錄預設 ./longan-logo.png）</label>
-              <input id="logoPathInput" name="logoPath" type="text" value="${escapeAttr(state.logoPath)}" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white focus:outline-none focus:border-amber-400/60" />
-            </div>
-            <div class="space-y-1.5">
-              <div class="text-xs text-slate-400">快速套用常見路徑：</div>
-              <div class="flex flex-wrap gap-2">${candidateChips}</div>
-            </div>
-            <p class="text-xs text-slate-400 leading-relaxed">
-              若您上傳的檔名或資料夾與根目錄 <code class="font-mono text-amber-300">./longan-logo.png</code> 不同，可在此直接輸入或點選常見路徑測試；若圖片載入失敗，系統會自動保留原本徽章圖示且不會出現破圖。
-            </p>
-            <div class="flex justify-end gap-2.5 pt-2">
-              <button type="button" id="resetLogoBtn" class="px-4 py-2 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-sm">重設預設</button>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold">套用 LOGO</button>
-            </div>
-          </form>
-        `;
-        document.getElementById('slotModal').classList.remove('hidden');
-
-        document.querySelectorAll('[data-logo-preset]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            document.getElementById('logoPathInput').value = btn.dataset.logoPreset;
-          });
-        });
-
-        document.getElementById('resetLogoBtn').addEventListener('click', () => {
-          document.getElementById('logoPathInput').value = DEFAULT_LOGO_PATH;
-          applyBrandLogo(DEFAULT_LOGO_PATH, true);
-          closeSlotModal();
-        });
-
-        document.getElementById('logoConfigForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const chosen = document.getElementById('logoPathInput').value.trim() || DEFAULT_LOGO_PATH;
-          applyBrandLogo(chosen, true);
-          closeSlotModal();
-        });
-      }
-
-      function openSlotConfigModal(slotId) {
-        const slot = state.slots.find((s) => s.id === slotId);
-        if (!slot) return;
-
-        document.getElementById('slotModalTitle').textContent = `設定插槽：${slot.title}`;
-        document.getElementById('slotModalBody').innerHTML = `
-          <form id="slotConfigForm" class="space-y-4">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">遊戲名稱</label>
-              <input name="title" type="text" value="${escapeAttr(slot.title)}" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">外部遊戲網址（支援同目錄相對路徑如 ./voxel-survivor.html 或外部網址）</label>
-              <input name="url" type="text" value="${escapeAttr(slot.url || '')}" placeholder="./voxel-survivor.html" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">開啟方式</label>
-              <select name="embedMode" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white">
-                <option value="newtab" ${slot.embedMode === 'newtab' ? 'selected' : ''}>另開新分頁</option>
-                <option value="iframe" ${slot.embedMode === 'iframe' ? 'selected' : ''}>在館內視窗內嵌 (iframe)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">說明文字</label>
-              <textarea name="description" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white">${escapeHtml(slot.description)}</textarea>
-            </div>
-            <div class="flex justify-end gap-2.5 pt-2">
-              <button type="button" id="cancelSlotConfigBtn" class="px-4 py-2 rounded-xl bg-cardelev text-slate-300 text-sm">取消</button>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-bold">儲存插槽</button>
-            </div>
-          </form>
-        `;
-        document.getElementById('slotModal').classList.remove('hidden');
-
-        document.getElementById('cancelSlotConfigBtn').addEventListener('click', closeSlotModal);
-        document.getElementById('slotConfigForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const fd = new FormData(e.target);
-          slot.title = String(fd.get('title') || slot.title).trim();
-          slot.url = String(fd.get('url') || '').trim();
-          slot.embedMode = String(fd.get('embedMode') || 'iframe');
-          slot.description = String(fd.get('description') || '').trim();
-          saveJson(STORAGE_KEYS.SLOTS, state.slots);
-          renderGameSlots();
-          closeSlotModal();
-          showToast(`已更新「${slot.title}」插槽設定`, 'success');
-        });
-      }
-
-      function openSlotPlayModal(slot) {
-        const sep = slot.url.includes('?') ? '&' : '?';
-        const extraGas = state.gasUrl ? `&gasUrl=${encodeURIComponent(state.gasUrl)}` : '';
-        const fullUrl = `${slot.url}${sep}studentId=${encodeURIComponent(state.profile.id)}&studentName=${encodeURIComponent(state.profile.name)}${extraGas}`;
-
-        if (slot.embedMode === 'newtab') {
-          window.open(fullUrl, '_blank', 'noopener,noreferrer');
-          showToast(`已於新分頁開啟「${slot.title}」`, 'info');
-          return;
-        }
-
-        document.getElementById('slotModalTitle').textContent = `${slot.title} — 學員：${state.profile.name}`;
-        document.getElementById('slotModalBody').innerHTML = `
-          <div class="space-y-3">
-            <div class="text-xs text-slate-400 flex flex-wrap items-center justify-between gap-2">
-              <span>已帶入學員參數：<code class="font-mono text-teal-300">studentId=${escapeHtml(state.profile.id)}</code></span>
-              <a href="${escapeAttr(fullUrl)}" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:underline">若無法內嵌，點此另開分頁 ↗</a>
-            </div>
-            <div class="w-full h-[62vh] rounded-2xl overflow-hidden border border-hairline bg-obsidian">
-              <iframe src="${escapeAttr(fullUrl)}" class="w-full h-full border-0" allowfullscreen></iframe>
-            </div>
-          </div>
-        `;
-        document.getElementById('slotModal').classList.remove('hidden');
-      }
-
-      function closeSlotModal() {
-        document.getElementById('slotModal').classList.add('hidden');
-        document.getElementById('slotModalBody').innerHTML = '';
-      }
-
-      function closeQuickGameDropdown() {
-        const menu = document.getElementById('quickGameDropdownMenu');
-        const btn = document.getElementById('quickLaunchFirstGameBtn');
-        const chevron = document.getElementById('quickLaunchChevron');
-        if (menu) menu.classList.add('hidden');
-        if (btn) btn.setAttribute('aria-expanded', 'false');
-        if (chevron) chevron.classList.remove('rotate-180');
-      }
-
-      function toggleQuickGameDropdown(e) {
-        e.stopPropagation();
-        const menu = document.getElementById('quickGameDropdownMenu');
-        const btn = document.getElementById('quickLaunchFirstGameBtn');
-        const chevron = document.getElementById('quickLaunchChevron');
-        if (!menu || !btn) return;
-        const willOpen = menu.classList.contains('hidden');
-        if (willOpen) {
-          menu.classList.remove('hidden');
-          btn.setAttribute('aria-expanded', 'true');
-          if (chevron) chevron.classList.add('rotate-180');
-        } else {
-          closeQuickGameDropdown();
-        }
-      }
-
-      // 接收外部遊戲 postMessage 回傳分數或關閉內嵌視窗
-      window.addEventListener('message', (event) => {
-        const data = event.data;
-        if (!data || typeof data !== 'object') return;
-        if (data.type === 'ARCADE_CLOSE_MODAL') {
-          closeSlotModal();
-          return;
-        }
-        if (data.type !== 'ARCADE_SCORE_SUBMIT' || !data.payload) return;
-        const p = data.payload;
-        submitGameResult({
-          gameId: p.gameId || 'external-game',
-          {
-            id: 'math-forge',
-            title: '星艦算式拼組',
-            tag: '1~6年級拼算式',
-            url: './math-forge.html',
-            embedMode: 'newtab',
-            description: '自選 1～6 年級程度，點選數字牌與運算子牌組合成目標數值，免看選擇題也能動手算。',
-          },
-          {
-            id: 'chinese-forge',
-            title: '星艦國文拼詞',
-            tag: '1~6年級拼詞',
-            url: './chinese-forge.html',
-            embedMode: 'newtab',
-            description: '依語意線索從字卡中依序點選拼出詞語與成語，支援 1～6 年級程度與平板點擊。',
-          },
-        ];
-
-        // 依 gameId 去重
-        const uniqueGames = [];
-        const seenIds = new Set();
-        for (const g of gameCatalog) {
-          if (!seenIds.has(g.id)) {
-            seenIds.add(g.id);
-            uniqueGames.push(g);
-          }
-        }
+        const gameCatalog = state.slots.map((s) => ({
+          id: s.id,
+          name: s.title,
+        }));
 
         const barColors = [
           'from-indigo-500 to-indigo-600',
@@ -1059,7 +854,7 @@ function doPost(e) {
         ];
         const rankBadges = ['🥇', '🥈', '🥉'];
 
-        container.innerHTML = uniqueGames
+        container.innerHTML = gameCatalog
           .map((game) => {
             const rows = state.history
               .filter(
@@ -1116,6 +911,14 @@ function doPost(e) {
           .join('');
       }
 
+      function formatTimestamp(isoStr) {
+        if (!isoStr) return '--';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return String(isoStr);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      }
+
       function renderHistoryAndLeaderboard() {
         renderPerGameLeaderboards();
         renderGameSlots();
@@ -1154,107 +957,27 @@ function doPost(e) {
         }
 
         tbody.innerHTML = filtered
-          .map((r) => {
-            const timeFormatted = formatTimestamp(r.timestamp);
-            return `
-              <tr class="hover:bg-slate-50 transition">
-                <td class="py-3 px-3 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHtml(timeFormatted)}</td>
-                <td class="py-3 px-3 font-semibold text-slate-900 whitespace-nowrap">
-                  ${escapeHtml(r.studentName || '')} <span class="text-xs font-mono text-slate-400">(${escapeHtml(r.studentId || '')})</span>
-                </td>
-                <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(r.gameName || r.gameId || '')}</td>
-                <td class="py-3 px-3 text-right font-mono font-bold text-indigo-600">${Number(r.score || 0).toLocaleString()}</td>
-                <td class="py-3 px-3 text-right font-mono text-xs text-slate-600">W${Number(r.wave || 1)}</td>
-                <td class="py-3 px-3 text-right font-mono text-xs text-teal-700">${Number(r.durationSec || 0)}s</td>
-                <td class="py-3 px-3 whitespace-nowrap">
-                  <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 border border-slate-200 text-slate-700">${escapeHtml(r.status || '已記錄')}</span>
-                </td>
-              </tr>
-            `;
-          })
+          .map((r) => `
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-3 px-3 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHtml(formatTimestamp(r.timestamp))}</td>
+              <td class="py-3 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                ${escapeHtml(r.studentName || '')} <span class="text-xs font-mono text-slate-400">(${escapeHtml(r.studentId || '')})</span>
+              </td>
+              <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(r.gameName || r.gameId || '')}</td>
+              <td class="py-3 px-3 text-right font-mono font-bold text-indigo-600">${Number(r.score || 0).toLocaleString()}</td>
+              <td class="py-3 px-3 text-right font-mono text-xs text-slate-600">W${Number(r.wave || 1)}</td>
+              <td class="py-3 px-3 text-right font-mono text-xs text-teal-700">${Number(r.durationSec || 0)}s</td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 border border-slate-200 text-slate-700">${escapeHtml(r.status || '已記錄')}</span>
+              </td>
+            </tr>
+          `)
           .join('');
       }
 
-      function formatTimestamp(isoStr) {
-        if (!isoStr) return '--';
-        const d = new Date(isoStr);
-        if (Number.isNaN(d.getTime())) return String(isoStr);
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      }
-
       // =====================================================================
-      // 6. 工具函式與事件綁定
+      // 5. 紀錄合併、GAS 同步、LOGO 載入與事件綁定
       // =====================================================================
-      function escapeHtml(str) {
-        return String(str)
-          .replaceAll('&', '&amp;')
-          .replaceAll('<', '&lt;')
-          .replaceAll('>', '&gt;')
-          .replaceAll('"', '&quot;')
-          .replaceAll("'", '&#39;');
-      }
-
-      function escapeAttr(str) {
-        return escapeHtml(str);
-      }
-
-      function detectHostingEnvironment() {
-        const host = window.location.hostname || '';
-        const protocol = window.location.protocol || '';
-        const origin = window.location.origin && window.location.origin !== 'null'
-          ? `${window.location.origin}${window.location.pathname}`
-          : window.location.href;
-
-        const badgeEl = document.getElementById('ghEnvBadge');
-        const dotEl = document.getElementById('ghEnvDot');
-        const originEl = document.getElementById('ghEnvOrigin');
-        const adviceEl = document.getElementById('ghEnvAdvice');
-
-        if (!badgeEl || !dotEl || !originEl || !adviceEl) return;
-        originEl.textContent = origin;
-
-        if (host.endsWith('github.io')) {
-          dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-          badgeEl.className = 'text-xs font-mono font-semibold text-emerald-300';
-          badgeEl.textContent = 'GITHUB PAGES 線上託管中';
-          adviceEl.textContent =
-            '目前運作於 LAPS遊戲平台 GitHub Pages（HTTPS）。外部遊戲插槽建議使用同儲存庫相對路徑（如 ./voxel-survivor.html）或支援 HTTPS 的網址；串接 GAS 時請確保「誰可以存取」為「所有人」。';
-        } else if (protocol === 'file:' || host === 'localhost' || host === '127.0.0.1') {
-          dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0';
-          badgeEl.className = 'text-xs font-mono font-semibold text-amber-300';
-          badgeEl.textContent = '本機開發 / 預覽環境';
-          adviceEl.textContent =
-            '目前為 LAPS遊戲平台 本機預覽或檔案模式。準備發布給學生時，可一鍵下載 index.html 上傳至 teacherdurant/star-arcade-hub 並啟用 Settings → Pages（main / root）。';
-        } else {
-          dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-teal-300 shrink-0';
-          badgeEl.className = 'text-xs font-mono font-semibold text-teal-300';
-          badgeEl.textContent = `靜態網頁託管（${protocol.replace(':', '').toUpperCase()}）`;
-          adviceEl.textContent =
-            'LAPS遊戲平台 單檔已針對靜態網站託管最佳化，所有狀態皆可於瀏覽器運作，並可搭配 Google Apps Script Web App 彙整學生遊玩紀錄。';
-        }
-      }
-
-      // 觸發瀏覽器下載檔案
-      function triggerFileDownload(filename, content, mimeType = 'text/plain;charset=utf-8') {
-        try {
-          const blob = new Blob([content], { type: mimeType });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showToast(`已開始下載 ${filename}`, 'success');
-        } catch (err) {
-          console.error('下載檔案失敗:', err);
-          showToast('下載失敗，請改用複製功能手動存檔', 'warn');
-        }
-      }
-
-      // 合併本機與 GAS 紀錄並依時間排序
       function mergeRecords(localList, remoteList) {
         const merged = [];
         const seen = new Set();
@@ -1283,7 +1006,6 @@ function doPost(e) {
         return merged;
       }
 
-      // 寫入本機與 GAS 紀錄
       async function submitGameResult(rawPayload) {
         const record = {
           timestamp: rawPayload.timestamp || new Date().toISOString(),
@@ -1299,7 +1021,6 @@ function doPost(e) {
 
         state.history = mergeRecords([record], state.history);
         saveJson(STORAGE_KEYS.HISTORY, state.history);
-        updateHeroMetrics();
         renderHistoryAndLeaderboard();
 
         if (state.demoMode || !state.gasUrl) {
@@ -1321,7 +1042,6 @@ function doPost(e) {
         }
       }
 
-      // 向 GAS 讀取最新紀錄
       async function fetchRecordsFromGas(silent = false) {
         if (!state.gasUrl) return;
         try {
@@ -1331,7 +1051,6 @@ function doPost(e) {
           if (data && data.ok && Array.isArray(data.records)) {
             state.history = mergeRecords(state.history, data.records);
             saveJson(STORAGE_KEYS.HISTORY, state.history);
-            updateHeroMetrics();
             renderHistoryAndLeaderboard();
             if (!silent) {
               showToast(`已同步 ${data.records.length} 筆雲端紀錄`, 'success');
@@ -1345,19 +1064,16 @@ function doPost(e) {
         }
       }
 
-      // 分頁切回或重新聚焦時，重讀本機紀錄並向 GAS 同步
       function refreshHubFromStorageAndGas(silent = true) {
         const latestLocal = loadJson(STORAGE_KEYS.HISTORY, []);
         state.history = mergeRecords(latestLocal, state.history);
         saveJson(STORAGE_KEYS.HISTORY, state.history);
-        updateHeroMetrics();
         renderHistoryAndLeaderboard();
         if (!state.demoMode && state.gasUrl) {
           fetchRecordsFromGas(silent);
         }
       }
 
-      // 測試 GAS 連線（Ping）
       async function testGasPing() {
         const diagBox = document.getElementById('gasDiagnosticBox');
         const targetUrl = (document.getElementById('gasUrlInput').value || state.gasUrl || '').trim();
@@ -1370,9 +1086,7 @@ function doPost(e) {
           const sep = targetUrl.includes('?') ? '&' : '?';
           const res = await fetch(`${targetUrl}${sep}action=ping&t=${Date.now()}`);
           const text = await res.text();
-          if (diagBox) {
-            diagBox.textContent = `連線成功（HTTP ${res.status}）：${text}`;
-          }
+          if (diagBox) diagBox.textContent = `連線成功（HTTP ${res.status}）：${text}`;
           showToast('GAS 連線測試成功', 'success');
         } catch (err) {
           console.error('GAS Ping 失敗:', err);
@@ -1383,62 +1097,83 @@ function doPost(e) {
         }
       }
 
-      function openProfileModal(isMandatoryLogin = false) {
-        document.getElementById('inputStudentName').value = state.profile.name || '';
-        document.getElementById('inputStudentSeat').value = state.profile.seat || '';
-        document.getElementById('inputStudentId').value = state.profile.id || '';
-        const closeBtn = document.getElementById('closeProfileModalBtn');
-        const cancelBtn = document.getElementById('cancelProfileBtn');
-        const canDismiss = !isMandatoryLogin && Boolean(state.profile && state.profile.name);
-        if (closeBtn) closeBtn.classList.toggle('hidden', !canDismiss);
-        if (cancelBtn) cancelBtn.classList.toggle('hidden', !canDismiss);
-        document.getElementById('profileModal').dataset.mandatory = isMandatoryLogin ? 'true' : 'false';
-        document.getElementById('profileModal').classList.remove('hidden');
+      function triggerFileDownload(filename, content, mimeType = 'text/plain;charset=utf-8') {
+        try {
+          const blob = new Blob([content], { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast(`已開始下載 ${filename}`, 'success');
+        } catch (err) {
+          console.error('下載檔案失敗:', err);
+          showToast('下載失敗，請改用複製功能手動存檔', 'warn');
+        }
       }
 
-      function ensureLoggedIn() {
-        const loggedIn = Boolean(
-          state.profile &&
-            String(state.profile.name || '').trim() &&
-            String(state.profile.seat || '').trim() &&
-            String(state.profile.id || '').trim()
-        );
-        if (!loggedIn) {
-          openProfileModal(true);
-          showToast('請先完成學員登入（姓名、座號、學號）再開始遊玩', 'warn');
-          return false;
-        }
-        return true;
+      function applyBrandLogo(customPath) {
+        const targetPath = (customPath || DEFAULT_LOGO_PATH).trim() || DEFAULT_LOGO_PATH;
+        const imgs = [
+          document.getElementById('desktopLogoImg'),
+          document.getElementById('mobileLogoImg'),
+        ].filter(Boolean);
+        const fallbacks = [
+          document.getElementById('desktopLogoFallback'),
+          document.getElementById('mobileLogoFallback'),
+        ].filter(Boolean);
+
+        const probe = new Image();
+        probe.onload = () => {
+          imgs.forEach((img) => {
+            img.src = targetPath;
+            img.classList.remove('hidden');
+          });
+          fallbacks.forEach((fb) => fb.classList.add('hidden'));
+        };
+        probe.onerror = () => {
+          imgs.forEach((img) => img.classList.add('hidden'));
+          fallbacks.forEach((fb) => fb.classList.remove('hidden'));
+        };
+        probe.src = targetPath;
       }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      window.addEventListener('message', (event) => {
+        const data = event.data;
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'ARCADE_CLOSE_MODAL') {
+          closeSlotModal();
+          refreshHubFromStorageAndGas(true);
+          return;
+        }
+        if (data.type === 'ARCADE_SCORE_SUBMIT' && data.payload) {
+          submitGameResult(data.payload);
+        }
+      });
 
       function bindEvents() {
         document.querySelectorAll('.nav-tab').forEach((btn) => {
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
 
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const mobileOverlay = document.getElementById('mobileOverlay');
-        const openLogoConfigBtn = document.getElementById('openLogoConfigBtn');
-        const syncNowHeaderBtn = document.getElementById('syncNowHeaderBtn');
-        const refreshHistoryBtn = document.getElementById('refreshHistoryBtn');
-        const downloadIndexBtn = document.getElementById('downloadIndexBtn');
-        const downloadGasCodeBtn = document.getElementById('downloadGasCodeBtn');
-        const quickLaunchFirstGameBtn = document.getElementById('quickLaunchFirstGameBtn');
-        const editProfileBtn = document.getElementById('editProfileBtn');
-        const closeProfileModalBtn = document.getElementById('closeProfileModalBtn');
-        const cancelProfileBtn = document.getElementById('cancelProfileBtn');
-        const profileForm = document.getElementById('profileForm');
-        const demoModeToggle = document.getElementById('demoModeToggle');
-        const saveGasUrlBtn = document.getElementById('saveGasUrlBtn');
-        const testGasPingBtn = document.getElementById('testGasPingBtn');
-        const copyGasCodeBtn = document.getElementById('copyGasCodeBtn');
-        const filterStudentInput = document.getElementById('filterStudentInput');
-        const filterGameSelect = document.getElementById('filterGameSelect');
-        const closeSlotModalBtn = document.getElementById('closeSlotModalBtn');
-
-        if (mobileMenuBtn) mobileMenuBtn.addEventListener('click', openMobileSidebar);
-        if (mobileOverlay) mobileOverlay.addEventListener('click', closeMobileSidebar);
-        if (openLogoConfigBtn) openLogoConfigBtn.addEventListener('click', openLogoConfigModal);
+        document.getElementById('mobileMenuBtn').addEventListener('click', openMobileSidebar);
+        document.getElementById('mobileOverlay').addEventListener('click', closeMobileSidebar);
 
         const triggerSyncRefresh = () => {
           renderHistoryAndLeaderboard();
@@ -1449,26 +1184,11 @@ function doPost(e) {
           }
         };
 
-        if (syncNowHeaderBtn) syncNowHeaderBtn.addEventListener('click', triggerSyncRefresh);
-        if (refreshHistoryBtn) refreshHistoryBtn.addEventListener('click', triggerSyncRefresh);
+        document.getElementById('syncNowHeaderBtn').addEventListener('click', triggerSyncRefresh);
+        document.getElementById('refreshHistoryBtn').addEventListener('click', triggerSyncRefresh);
 
-        if (downloadIndexBtn) {
-          downloadIndexBtn.addEventListener('click', () => {
-            const fullHtml = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
-            triggerFileDownload('index.html', fullHtml, 'text/html;charset=utf-8');
-          });
-        }
-
-        if (downloadGasCodeBtn) {
-          downloadGasCodeBtn.addEventListener('click', () => {
-            const codeText = (document.getElementById('gasCodeBlock') && document.getElementById('gasCodeBlock').textContent) || '';
-            triggerFileDownload('Code.gs', codeText, 'text/plain;charset=utf-8');
-          });
-        }
-
-        if (quickLaunchFirstGameBtn) {
-          quickLaunchFirstGameBtn.addEventListener('click', toggleQuickGameDropdown);
-        }
+        const quickBtn = document.getElementById('quickLaunchFirstGameBtn');
+        if (quickBtn) quickBtn.addEventListener('click', toggleQuickGameDropdown);
 
         document.addEventListener('click', (e) => {
           const wrapper = document.getElementById('quickGameDropdownWrapper');
@@ -1477,144 +1197,112 @@ function doPost(e) {
           }
         });
 
-        if (editProfileBtn) {
-          editProfileBtn.addEventListener('click', () => {
-            openProfileModal(false);
-          });
-        }
-
-        if (closeProfileModalBtn) {
-          closeProfileModalBtn.addEventListener('click', () => {
-            if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
-            document.getElementById('profileModal').classList.add('hidden');
-          });
-        }
-
-        if (cancelProfileBtn) {
-          cancelProfileBtn.addEventListener('click', () => {
-            if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
-            document.getElementById('profileModal').classList.add('hidden');
-          });
-        }
-
-        if (profileForm) {
-          profileForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const nameVal = document.getElementById('inputStudentName').value.trim();
-            const seatVal = document.getElementById('inputStudentSeat').value.trim();
-            const idVal = document.getElementById('inputStudentId').value.trim();
-            if (!nameVal || !seatVal || !idVal) {
-              showToast('請完整填寫姓名、座號與學號', 'warn');
-              return;
-            }
-            state.profile = {
-              name: nameVal,
-              seat: seatVal,
-              id: idVal,
-            };
-            saveJson(STORAGE_KEYS.PROFILE, state.profile);
-            syncProfileAndModeUI();
-            document.getElementById('profileModal').dataset.mandatory = 'false';
-            document.getElementById('profileModal').classList.add('hidden');
-            showToast(`歡迎 ${nameVal}（座號 ${seatVal}）完成登入`, 'success');
-          });
-        }
-
-        if (demoModeToggle) {
-          demoModeToggle.addEventListener('click', () => {
-            state.demoMode = !state.demoMode;
-            localStorage.setItem(STORAGE_KEYS.DEMO_MODE, String(state.demoMode));
-            syncProfileAndModeUI();
-            renderHistoryAndLeaderboard();
-            showToast(
-              state.demoMode ? '已切換為「模擬展示模式」' : '已切換為「GAS 正式連線模式」',
-              'info'
-            );
-          });
-        }
-
-        if (saveGasUrlBtn) {
-          saveGasUrlBtn.addEventListener('click', () => {
-            state.gasUrl = document.getElementById('gasUrlInput').value.trim();
-            localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
-            syncProfileAndModeUI();
-            showToast('已儲存 GAS 網頁應用程式網址', 'success');
-          });
-        }
-
-        if (testGasPingBtn) {
-          testGasPingBtn.addEventListener('click', testGasPing);
-        }
-
-        if (copyGasCodeBtn) {
-          copyGasCodeBtn.addEventListener('click', () => {
-            const codeText = (document.getElementById('gasCodeBlock') && document.getElementById('gasCodeBlock').textContent) || '';
-            const ta = document.createElement('textarea');
-            ta.value = codeText;
-            ta.style.position = 'fixed';
-            ta.style.opacity = '0';
-            document.body.appendChild(ta);
-            ta.select();
-            try {
-              document.execCommand('copy');
-              showToast('已複製完整 GAS Code.gs 程式碼', 'success');
-            } catch (err) {
-              showToast('複製失敗，請手動選取複製', 'warn');
-            }
-            document.body.removeChild(ta);
-          });
-        }
-
-        if (filterStudentInput) {
-          filterStudentInput.addEventListener('input', renderHistoryAndLeaderboard);
-        }
-        if (filterGameSelect) {
-          filterGameSelect.addEventListener('change', renderHistoryAndLeaderboard);
-        }
-        if (closeSlotModalBtn) {
-          closeSlotModalBtn.addEventListener('click', closeSlotModal);
-        }
-
-        window.addEventListener('focus', () => {
-          refreshHubFromStorageAndGas(true);
+        document.getElementById('editProfileBtn').addEventListener('click', () => {
+          openProfileModal(false);
         });
+
+        document.getElementById('closeProfileModalBtn').addEventListener('click', () => {
+          if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
+          document.getElementById('profileModal').classList.add('hidden');
+        });
+
+        document.getElementById('cancelProfileBtn').addEventListener('click', () => {
+          if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
+          document.getElementById('profileModal').classList.add('hidden');
+        });
+
+        document.getElementById('profileForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameVal = document.getElementById('inputStudentName').value.trim();
+          const seatVal = document.getElementById('inputStudentSeat').value.trim();
+          const idVal = document.getElementById('inputStudentId').value.trim();
+          if (!nameVal || !seatVal || !idVal) {
+            showToast('請完整填寫姓名、座號與學號', 'warn');
+            return;
+          }
+          state.profile = { name: nameVal, seat: seatVal, id: idVal };
+          saveJson(STORAGE_KEYS.PROFILE, state.profile);
+          syncProfileAndModeUI();
+          document.getElementById('profileModal').dataset.mandatory = 'false';
+          document.getElementById('profileModal').classList.add('hidden');
+          showToast(`歡迎 ${nameVal}（座號 ${seatVal}）完成登入`, 'success');
+        });
+
+        document.getElementById('demoModeToggle').addEventListener('click', () => {
+          state.demoMode = !state.demoMode;
+          localStorage.setItem(STORAGE_KEYS.DEMO_MODE, String(state.demoMode));
+          syncProfileAndModeUI();
+          renderHistoryAndLeaderboard();
+          showToast(
+            state.demoMode ? '已切換為「模擬展示模式」' : '已切換為「GAS 正式連線模式」',
+            'info'
+          );
+        });
+
+        document.getElementById('saveGasUrlBtn').addEventListener('click', () => {
+          state.gasUrl = document.getElementById('gasUrlInput').value.trim();
+          localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
+          syncProfileAndModeUI();
+          showToast('已儲存 GAS 網頁應用程式網址', 'success');
+        });
+
+        document.getElementById('testGasPingBtn').addEventListener('click', testGasPing);
+
+        document.getElementById('downloadIndexBtn').addEventListener('click', () => {
+          const fullHtml = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
+          triggerFileDownload('index.html', fullHtml, 'text/html;charset=utf-8');
+        });
+
+        document.getElementById('copyGasCodeBtn').addEventListener('click', () => {
+          const codeText = document.getElementById('gasCodeBlock').textContent || '';
+          const ta = document.createElement('textarea');
+          ta.value = codeText;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('已複製完整 GAS Code.gs 程式碼', 'success');
+          } catch (err) {
+            showToast('複製失敗，請手動選取複製', 'warn');
+          }
+          document.body.removeChild(ta);
+        });
+
+        document.getElementById('downloadGasCodeBtn').addEventListener('click', () => {
+          const codeText = document.getElementById('gasCodeBlock').textContent || '';
+          triggerFileDownload('Code.gs', codeText, 'text/plain;charset=utf-8');
+        });
+
+        document.getElementById('filterStudentInput').addEventListener('input', renderHistoryAndLeaderboard);
+        document.getElementById('filterGameSelect').addEventListener('change', renderHistoryAndLeaderboard);
+        document.getElementById('closeSlotModalBtn').addEventListener('click', closeSlotModal);
+
+        window.addEventListener('focus', () => refreshHubFromStorageAndGas(true));
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
             refreshHubFromStorageAndGas(true);
-            setTimeout(() => {
-              if (document.visibilityState === 'visible') {
-                refreshHubFromStorageAndGas(true);
-              }
-            }, 900);
           }
         });
-        window.addEventListener('pageshow', () => {
-          refreshHubFromStorageAndGas(true);
-        });
+        window.addEventListener('pageshow', () => refreshHubFromStorageAndGas(true));
       }
 
-      // 初始化啟動（加上 try/catch 確保任何單一環節異常都不會中斷首頁渲染）
       try {
         bindEvents();
-        detectHostingEnvironment();
-        applyBrandLogo(state.logoPath, false);
+        applyBrandLogo(state.logoPath);
         syncProfileAndModeUI();
-        renderGameSlots();
         renderHistoryAndLeaderboard();
+
         if (!state.demoMode && state.gasUrl) {
           fetchRecordsFromGas(true);
-          setTimeout(() => {
-            if (!state.demoMode && state.gasUrl) {
-              fetchRecordsFromGas(true);
-            }
-          }, 1200);
         }
-        if (!state.profile || !state.profile.name || !state.profile.seat || !state.profile.id) {
+
+        if (!isProfileComplete(state.profile)) {
           openProfileModal(true);
         }
       } catch (err) {
         console.error('首頁初始化發生錯誤:', err);
-        renderGameSlots();
         renderHistoryAndLeaderboard();
       }
     })();
