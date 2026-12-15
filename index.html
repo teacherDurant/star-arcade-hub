@@ -97,7 +97,7 @@
             <span>🕹️</span>
             <span>遊戲選擇</span>
           </span>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">12</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">13</span>
         </button>
 
         <button type="button" data-tab="leaderboard" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-900 hover:text-slate-200 border border-transparent cursor-pointer">
@@ -198,7 +198,7 @@
           <p class="text-xs text-slate-400">所有遊戲皆以獨立專頁開啟，支援動作反應、策略解謎與 1～6 年級學科互動。</p>
         </div>
         <span class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-mono font-bold text-teal-300">
-          12 MODES AVAILABLE
+          13 MODES AVAILABLE
         </span>
       </div>
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -293,7 +293,7 @@
 
       const GAME_SLOTS = [
         { id: 'voxel-survivor', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
-        { id: 'reflex-rail', title: '反應力光軌 Reflex Rail', tag: '三軌節奏反應', desc: '三條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
+        { id: 'reflex-rail', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
         { id: 'logic-grid', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
         { id: 'word-dash', title: '單字星際衝刺 Word Dash', tag: '知識攔截問答', desc: '涵蓋資訊、英文、數學、資安與邏輯題庫，隨答對加快節奏。', href: './word-dash.html' },
         { id: 'core-guard', title: '核心防禦 Core Guard', tag: '環形防禦強化', desc: '守衛中央龍安核心，點擊攔截能量球與星標目標並選波次強化。', href: './core-guard.html' },
@@ -303,7 +303,8 @@
         { id: 'math-forge', title: '星艦算式拼組 Math Forge', tag: '1～6年級算式拼組', desc: '點選數字牌與運算子牌拼出目標算式，動手算不靠猜選項。', href: './math-forge.html' },
         { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' },
         { id: 'custom-quest', title: '教師題庫闖關挑戰 Custom Quest', tag: '教師自主命題', desc: '輸入教師提供的題庫代碼，讀取指定雲端題庫進行闖關，成績自動回傳。', href: './custom-quest.html' },
-        { id: 'draw-to-rescue', title: '星光救援 Draw to Rescue', tag: '物理畫線解謎', desc: '用手指畫出橋梁、斜坡與防護線，運用重力和碰撞機制，幫助星星安全抵達光之基地。', href: './LAPS_星光救援_Draw_to_Rescue.html' }
+        { id: 'draw-to-rescue', title: '星光救援 Draw to Rescue', tag: '物理畫線解謎', desc: '用手指畫出橋梁、斜坡與防護線，運用重力和碰撞機制，幫助星星安全抵達光之基地。', href: './LAPS_星光救援_Draw_to_Rescue.html' },
+        { id: 'stellar-defense', title: '星域防線 Stellar Defense', tag: '策略塔防', desc: '建造脈衝砲、重砲台、寒霜塔與雷射塔，升級防線抵禦八波敵軍進攻。', href: './LAPS_星域防線_Stellar_Defense.html' }
       ];
 
       function safeGet(storage, key) {
@@ -353,6 +354,7 @@
         if (rawName.indexOf('星艦國文') >= 0) return 'chinese-quest';
         if (rawName.indexOf('星艦數學') >= 0) return 'math-quest';
         if (rawName.indexOf('星光救援') >= 0 || rawName.indexOf('Draw to Rescue') >= 0) return 'draw-to-rescue';
+        if (rawName.indexOf('星域防線') >= 0 || rawName.indexOf('Stellar Defense') >= 0) return 'stellar-defense';
         if (rawName.indexOf('幻影地牢') >= 0) return 'lantern-delve';
         if (rawName.indexOf('核心防禦') >= 0) return 'core-guard';
         if (rawName.indexOf('單字星際') >= 0) return 'word-dash';
