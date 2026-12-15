@@ -39,7 +39,7 @@
         <div>
           <h2 class="text-xl font-black text-white">準備開始闖關</h2>
           <p class="text-xs sm:text-sm text-slate-400 mt-1">
-            自動讀取「教師出題匯入工坊」存入的題庫，逐關挑戰並查看解析。
+            輸入教師提供的題庫代碼，讀取指定題庫後開始闖關。
           </p>
         </div>
         <div id="bankSummaryBadge" class="px-3.5 py-1.5 rounded-2xl bg-indigo-500/15 border border-indigo-400/30 text-xs font-bold text-indigo-200">
@@ -47,12 +47,16 @@
         </div>
       </div>
 
-      <div id="emptyBankNotice" class="hidden rounded-2xl bg-amber-500/10 border border-amber-400/30 p-4 text-sm text-amber-200 space-y-2">
-        <div class="font-bold">目前尚未偵測到老師匯入的題目</div>
-        <p class="text-xs text-amber-100/80">
-          請先到「出題匯入工坊」複製 AI 指令、貼上 CSV 解析預覽並按「存入遊戲題庫」，再回來開始闖關。
-        </p>
+      <div id="emptyBankNotice" class="rounded-2xl bg-amber-500/10 border border-amber-400/30 p-4 text-sm text-amber-200 space-y-2">
+        <div class="font-bold">請輸入教師提供的題庫代碼</div>
+        <p class="text-xs text-amber-100/80">題庫會從 LAPS 雲端題庫中心讀取，不需要在這台平板重新匯入 CSV。</p>
       </div>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="bankCodeInput" type="text" maxlength="16" autocomplete="off" placeholder="例如 LA-M7K29Q"
+          class="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-black tracking-widest uppercase">
+        <button id="loadBankBtn" type="button" class="px-5 py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-sm">讀取題庫</button>
+      </div>
+      <div id="bankLoadStatus" class="text-xs text-slate-400" aria-live="polite"></div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
         <div>
@@ -208,13 +212,62 @@
       let stageStartTime = 0;
       let answeredCurrent = false;
 
-      function loadImportedBank() {
+      function jsonpGet(params) {
+        return new Promise((resolve, reject) => {
+          const callbackName = 'lapsGameJsonp_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+          const script = document.createElement('script');
+          const query = new URLSearchParams({ ...params, callback: callbackName });
+          const timer = setTimeout(() => cleanup(new Error('雲端查詢逾時，請稍後再試。')), 12000);
+          function cleanup(err, data) {
+            clearTimeout(timer);
+            try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+            script.remove();
+            if (err) reject(err); else resolve(data);
+          }
+          window[callbackName] = data => cleanup(null, data);
+          script.onerror = () => cleanup(new Error('無法連線至雲端題庫，請確認網路連線。'));
+          script.src = gasUrl + '?' + query.toString();
+          document.body.appendChild(script);
+        });
+      }
+
+      async function loadBankByCode() {
+        const input = document.getElementById('bankCodeInput');
+        const status = document.getElementById('bankLoadStatus');
+        const code = String(input.value || '').trim().toUpperCase().replace(/\s+/g, '');
+        if (!code) {
+          status.textContent = '請先輸入題庫代碼。';
+          input.focus();
+          return;
+        }
+        if (!gasUrl) {
+          status.textContent = '尚未設定 GAS 網址，請由 LAPS 主平台開啟遊戲。';
+          return;
+        }
+        const button = document.getElementById('loadBankBtn');
+        button.disabled = true;
+        status.textContent = '正在雲端查詢題庫...';
         try {
-          const raw = localStorage.getItem(IMPORTED_KEY);
-          const list = raw ? JSON.parse(raw) : [];
-          return Array.isArray(list) ? list.filter(item => item && item.question) : [];
-        } catch (e) {
-          return [];
+          const result = await jsonpGet({ action: 'getBank', code });
+          if (!result || !result.ok || !result.bank) throw new Error((result && result.error) || '找不到題庫。');
+          allImported = Array.isArray(result.bank.questions) ? result.bank.questions.filter(q => q && q.question) : [];
+          if (!allImported.length) throw new Error('這份題庫沒有可用題目。');
+          window.currentCloudBank = { code: result.bank.code, name: result.bank.name, subject: result.bank.subject };
+          document.getElementById('bankSummaryBadge').textContent =
+            `${result.bank.name}｜${allImported.length} 題｜${result.bank.code}`;
+          document.getElementById('emptyBankNotice').classList.add('hidden');
+          status.textContent = `題庫載入成功：${result.bank.name}，共 ${allImported.length} 題。`;
+          populateSubjects(allImported);
+          const filtered = getFilteredQuestions();
+          document.getElementById('startStageBtn').disabled = filtered.length === 0;
+          document.getElementById('setupHint').textContent = `已載入指定雲端題庫，可用 ${filtered.length} 題。`;
+        } catch (err) {
+          allImported = [];
+          document.getElementById('bankSummaryBadge').textContent = '尚未載入題庫';
+          document.getElementById('startStageBtn').disabled = true;
+          status.textContent = err.message || '題庫讀取失敗。';
+        } finally {
+          button.disabled = false;
         }
       }
 
@@ -245,31 +298,18 @@
       }
 
       function refreshSetupUi() {
-        allImported = loadImportedBank();
         populateSubjects(allImported);
         const filtered = getFilteredQuestions();
-        const badge = document.getElementById('bankSummaryBadge');
-        const notice = document.getElementById('emptyBankNotice');
         const startBtn = document.getElementById('startStageBtn');
-        const hint = document.getElementById('setupHint');
-
-        badge.textContent = `已匯入總題數：${allImported.length} 題`;
-
         if (allImported.length === 0) {
-          notice.classList.remove('hidden');
+          document.getElementById('bankSummaryBadge').textContent = '尚未載入題庫';
           startBtn.disabled = true;
-          hint.textContent = '請先至出題匯入工坊建立題庫。';
+          document.getElementById('setupHint').textContent = '請輸入教師提供的題庫代碼，再按「讀取題庫」。';
           return;
         }
-
-        notice.classList.add('hidden');
-        if (filtered.length === 0) {
-          startBtn.disabled = true;
-          hint.textContent = '此學科目前沒有題目，請切換其他學科。';
-        } else {
-          startBtn.disabled = false;
-          hint.textContent = `目前篩選可用 ${filtered.length} 題，每關題目會自動洗牌輪替。`;
-        }
+        startBtn.disabled = filtered.length === 0;
+        document.getElementById('setupHint').textContent =
+          filtered.length ? `目前篩選可用 ${filtered.length} 題，每關題目會自動洗牌輪替。` : '此學科目前沒有題目，請切換其他學科。';
       }
 
       function buildStageDeck(sourceList, count) {
@@ -446,6 +486,9 @@
 
         submitStageRecord(durationSec);
       }
+
+      document.getElementById('loadBankBtn').addEventListener('click', loadBankByCode);
+      document.getElementById('bankCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') loadBankByCode(); });
 
       document.getElementById('subjectSelect').addEventListener('change', () => {
         const filtered = getFilteredQuestions();
