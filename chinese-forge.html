@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>星艦國文拼詞 Chinese Forge — LAPS遊戲平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #090D16;
+      color: #F8FAFC;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .forge-chinese-bg {
+      background-image:
+        radial-gradient(circle at 20% 16%, rgba(251, 191, 36, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 22%, rgba(45, 212, 191, 0.12), transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .char-btn {
+      transition: transform 0.08s ease, background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .char-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="forge-chinese-bg min-h-screen flex flex-col">
+  <!-- 頂部狀態與返回列 -->
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
+        ← 返回 LAPS 首頁
+      </button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">星艦國文拼詞 Chinese Forge</h1>
+          <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-400/15 text-amber-300 border border-amber-400/30 truncate">
+            學員：載入中
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時數據 HUD -->
+    <div class="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">得分</div>
+        <div id="hudScore" class="text-base sm:text-lg font-extrabold text-amber-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">年級</div>
+        <div id="hudGrade" class="text-base sm:text-lg font-extrabold text-rose-300">3年級</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">連擊</div>
+        <div id="hudCombo" class="text-base sm:text-lg font-extrabold text-teal-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">剩餘時間</div>
+        <div id="hudTime" class="text-base sm:text-lg font-extrabold text-purple-300">75.0s</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央拼詞鍛造舞台 -->
+  <main class="relative flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl rounded-3xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-2xl space-y-5">
+      <!-- 年級快速切換與題目資訊 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span id="gradeTopicBadge" class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-mono font-bold">
+            3年級 · 詞彙拼組
+          </span>
+          <span class="text-xs font-mono text-slate-400">
+            已完成 <span id="hudSolvedCount" class="text-white font-bold">0</span> 詞
+          </span>
+        </div>
+
+        <!-- 1～6 年級快速切換列 -->
+        <div id="quickGradeBar" class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-grade="1" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">1年級</button>
+          <button type="button" data-grade="2" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">2年級</button>
+          <button type="button" data-grade="3" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">3年級</button>
+          <button type="button" data-grade="4" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">4年級</button>
+          <button type="button" data-grade="5" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">5年級</button>
+          <button type="button" data-grade="6" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">6年級</button>
+        </div>
+      </div>
+
+      <!-- 語意線索與目前拼組字槽 -->
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-4 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-mono text-teal-300 mb-1">語意線索</div>
+            <div id="clueText" class="text-base sm:text-xl font-extrabold text-white">
+              按照順序點選字卡，拼出正確詞語！
+            </div>
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-amber-400/15 border border-amber-400/40 font-mono text-xs sm:text-sm font-bold text-amber-300">
+            字數：<span id="wordLengthText">2</span> 字
+          </div>
+        </div>
+
+        <!-- 拼組字槽 -->
+        <div id="wordSlots" class="flex flex-wrap items-center gap-2.5 min-h-[60px] rounded-2xl bg-slate-900 border-2 border-dashed border-slate-700 p-3">
+          <!-- 由 JS 渲染字槽 -->
+        </div>
+
+        <!-- 操作控制列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="undoCharBtn" type="button" class="char-btn px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-bold cursor-pointer">
+              ← 退回一字
+            </button>
+            <button id="clearWordBtn" type="button" class="char-btn px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-bold cursor-pointer">
+              清空重拼
+            </button>
+          </div>
+          <button id="checkWordBtn" type="button" class="char-btn px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-amber-400/15 cursor-pointer">
+            確認詞語 ✓
+          </button>
+        </div>
+      </div>
+
+      <!-- 下方打亂字卡組（含干擾字） -->
+      <div class="space-y-2.5">
+        <div class="text-xs font-bold text-slate-400">字卡組（點選字卡依序放入上方字槽）：</div>
+        <div id="charTilesGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <!-- 由 JS 渲染字卡 -->
+        </div>
+      </div>
+
+      <!-- 即時回饋列 -->
+      <div class="rounded-xl bg-slate-950/75 border border-slate-800/80 px-4 py-2.5 text-xs sm:text-sm text-slate-300 flex flex-wrap items-center justify-between gap-2">
+        <span id="feedbackText">拼出正確詞語即得分並累積連擊；送出錯誤詞語會重置連擊並扣 2.0 秒。</span>
+        <span id="comboBonusText" class="font-mono text-xs text-amber-300">連擊加成 +0</span>
+      </div>
+    </div>
+
+    <!-- 開始與年級選擇遮罩 -->
+    <div id="startOverlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-slate-700/80 p-6 text-center space-y-4 shadow-2xl">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-mono font-bold">
+          75 SEC WORD FORGE · GRADES 1–6
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">星艦國文拼詞</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          不靠猜選擇題！看清<span class="text-teal-300 font-bold">語意線索</span>，從打亂的字卡中依序點選組出<span class="text-amber-300 font-bold">正確詞語或成語</span>，支援 1～6 年級程度切換！
+        </p>
+
+        <!-- 年級選擇網格 -->
+        <div class="space-y-2 text-left">
+          <div class="text-xs font-bold text-slate-300">請選擇挑戰年級：</div>
+          <div id="modalGradeGrid" class="grid grid-cols-3 gap-2">
+            <button type="button" data-select-grade="1" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">1年級 · 生活詞彙</button>
+            <button type="button" data-select-grade="2" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">2年級 · 常用雙字詞</button>
+            <button type="button" data-select-grade="3" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">3年級 · 語詞與短語</button>
+            <button type="button" data-select-grade="4" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">4年級 · 四字成語</button>
+            <button type="button" data-select-grade="5" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">5年級 · 典故成語</button>
+            <button type="button" data-select-grade="6" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">6年級 · 進階成語詞彙</button>
+          </div>
+        </div>
+
+        <button id="startBtn" type="button" class="char-btn w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
+          開始拼詞挑戰
+        </button>
+        <div class="text-[11px] text-slate-400">創作者：龍安資科老師黃詠澂</div>
+      </div>
+    </div>
+
+    <!-- 結算遮罩 -->
+    <div id="endOverlay" class="hidden fixed inset-0 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-amber-400/40 p-6 text-center space-y-4 shadow-2xl">
+        <div class="text-xs font-mono uppercase tracking-widest text-amber-300">WORD FORGE COMPLETE</div>
+        <h2 class="text-2xl font-black text-white">本局結算</h2>
+        <div id="endPlayerInfo" class="text-xs text-slate-300 font-mono">學員：--</div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最終得分</div>
+            <div id="endScore" class="text-lg font-mono font-extrabold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">完成詞數</div>
+            <div id="endSolved" class="text-lg font-mono font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最高連擊</div>
+            <div id="endMaxCombo" class="text-lg font-mono font-extrabold text-teal-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+          正在同步成績紀錄...
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="replayBtn" type="button" class="char-btn flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+            再玩一次
+          </button>
+          <button id="endBackHubBtn" type="button" class="char-btn flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            返回 LAPS 首頁
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 平台參數、學員資料與 GAS 端點
+      // =====================================================================
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+      const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
+      const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      const paramId = (params.get('studentId') || '').trim();
+      const paramName = (params.get('studentName') || '').trim();
+      const paramGas = (params.get('gasUrl') || '').trim();
+      const paramReturnUrl = (params.get('returnUrl') || '').trim();
+
+      function readSavedProfile() {
+        try {
+          const raw = localStorage.getItem(HUB_PROFILE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      const savedProfile = readSavedProfile();
+      const student = {
+        id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
+        name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
+        seat: (savedProfile && savedProfile.seat) || '',
+      };
+
+      const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+      const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
+
+      document.getElementById('playerTagBadge').textContent =
+        student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
+
+      function goBackToHub() {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
+            return;
+          }
+        } catch (err) {
+          console.warn('無法通知外層視窗:', err);
+        }
+        window.location.href = paramReturnUrl || './index.html';
+      }
+
+      document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
+      document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
+
+      // =====================================================================
+      // 2. 輕量音效回饋
+      // =====================================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+
+      function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.07) {
+        if (!AudioCtx) return;
+        try {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+            Promise.resolve(audioCtx.resume()).catch(() => {});
+          }
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {
+          // 忽略音訊限制
+        }
+      }
+
+      // =====================================================================
+      // 3. 1～6 年級國文拼詞題庫
+      // =====================================================================
+      const ROUND_SECONDS = 75.0;
+
+      const WORD_FORGE_BANK = {
+        1: [
+          { topic: '1年級 · 生活詞彙拼組', clue: '晚上掛在天空中會發光的自然景物', word: '星星', distractors: ['月亮', '太陽'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '下雨天用來遮雨的日常用品', word: '雨傘', distractors: ['書包', '水壺'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '每天早晨升起、帶來光與熱的星球', word: '太陽', distractors: ['雲朵', '風車'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '學校裡教我們讀書寫字的老師', word: '老師', distractors: ['同學', '校車'] },
+          { topic: '1年級 · 生活詞彙拼組', clue: '喜歡搖尾巴、汪汪叫的可愛動物', word: '小狗', distractors: ['小貓', '小鳥'] },
+        ],
+        2: [
+          { topic: '2年級 · 常用雙字詞拼組', clue: '心情非常愉快、高興的樣子', word: '快樂', distractors: ['傷心', '安靜', '忙碌'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '沒有聲音、很平靜的環境', word: '安靜', distractors: ['吵鬧', '明亮', '寬廣'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '出門旅遊、四處走訪看風景', word: '旅行', distractors: ['寫字', '洗臉', '打掃'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '遇到困難也不害怕、敢於面對', word: '勇敢', distractors: ['害羞', '膽怯', '偷懶'] },
+          { topic: '2年級 · 常用雙字詞拼組', clue: '光線充足、看得清楚的樣子', word: '明亮', distractors: ['昏暗', '寒冷', '沉重'] },
+        ],
+        3: [
+          { topic: '3年級 · 語詞與短語拼組', clue: '注意力高度集中、非常專心', word: '專心致志', distractors: ['分心', '走神'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '非常珍貴、值得好好珍惜的物品', word: '珍貴', distractors: ['普通', '便宜', '浪費'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '大家一起合作、共同完成任務', word: '合作', distractors: ['爭吵', '獨自', '放棄'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '做事小心謹慎、不會隨便馬虎', word: '仔細', distractors: ['粗心', '隨便', '慌張'] },
+          { topic: '3年級 · 語詞與短語拼組', clue: '展現出不怕困難的堅定決心', word: '堅強', distractors: ['脆弱', '猶豫', '退縮'] },
+        ],
+        4: [
+          { topic: '4年級 · 四字成語拼組', clue: '比喻多此一舉、反而把事情弄糟', word: '畫蛇添足', distractors: ['龍', '馬', '虎'] },
+          { topic: '4年級 · 四字成語拼組', clue: '比喻自己欺騙自己，掩飾錯誤', word: '掩耳盜鈴', distractors: ['鐘', '鼓', '鑼'] },
+          { topic: '4年級 · 四字成語拼組', clue: '形容專心一意、精神高度集中', word: '聚精會神', distractors: ['心', '意', '氣'] },
+          { topic: '4年級 · 四字成語拼組', clue: '一舉行動同時得到兩種好處', word: '一舉兩得', distractors: ['三', '四', '五'] },
+          { topic: '4年級 · 四字成語拼組', clue: '複習舊知識而得到新的體會', word: '溫故知新', distractors: ['忘', '失', '迷'] },
+        ],
+        5: [
+          { topic: '5年級 · 典故成語拼組', clue: '比喻學生或後輩勝過老師或前輩', word: '青出於藍', distractors: ['紅', '黃', '紫'] },
+          { topic: '5年級 · 典故成語拼組', clue: '比喻事情的真相終於大白、清楚呈現', word: '水落石出', distractors: ['山', '雲', '風'] },
+          { topic: '5年級 · 典故成語拼組', clue: '比喻做事只做一半就停止，沒有堅持到底', word: '半途而廢', distractors: ['終', '始', '成'] },
+          { topic: '5年級 · 典故成語拼組', clue: '遇到緊急狀況才臨時想辦法，緩不濟急', word: '臨渴掘井', distractors: ['挖', '鑿', '填'] },
+          { topic: '5年級 · 典故成語拼組', clue: '形容人非常聰明，能舉一反三', word: '聰明伶俐', distractors: ['愚', '笨', '呆'] },
+        ],
+        6: [
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '把所學的知識徹底理解並靈活串聯', word: '融會貫通', distractors: ['斷', '裂', '散'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容考慮周到、做事穩重不衝動', word: '深思熟慮', distractors: ['急', '躁', '盲'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '事情已經完全解決、有了定論', word: '塵埃落定', distractors: ['飛', '揚', '升'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '指遇到困難挫折時仍能保持樂觀奮鬥', word: '百折不撓', distractors: ['彎', '倒', '敗'] },
+          { topic: '6年級 · 進階成語詞彙拼組', clue: '形容才華出眾、見識廣博', word: '博學多聞', distractors: ['寡', '陋', '淺'] },
+        ],
+      };
+
+      const state = {
+        running: false,
+        ended: false,
+        grade: 3,
+        timeLeft: ROUND_SECONDS,
+        elapsed: 0,
+        score: 0,
+        solved: 0,
+        combo: 0,
+        maxCombo: 0,
+        puzzle: null,
+        recentWords: [],
+        selectedTileIndices: [],
+        locked: false,
+        lastTick: 0,
+        timerId: null,
+      };
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function generateWordPuzzle(grade) {
+        const g = Math.min(6, Math.max(1, Number(grade) || 3));
+        const pool = WORD_FORGE_BANK[g] || WORD_FORGE_BANK[3];
+
+        let chosen = pool[Math.floor(Math.random() * pool.length)];
+        if (pool.length > 1) {
+          let guard = 0;
+          while (state.recentWords.includes(chosen.word) && guard < 12) {
+            chosen = pool[Math.floor(Math.random() * pool.length)];
+            guard++;
+          }
+        }
+
+        state.recentWords.push(chosen.word);
+        if (state.recentWords.length > Math.min(3, pool.length - 1)) {
+          state.recentWords.shift();
+        }
+
+        const wordChars = chosen.word.split('');
+        const extraPool = ['明', '光', '星', '雲', '風', '花', '樹', '心', '力', '道', '行', '知'];
+        const distractors = [];
+        for (const d of (chosen.distractors || [])) {
+          if (d && !wordChars.includes(d) && !distractors.includes(d)) {
+            distractors.push(d);
+          }
+        }
+        let guard = 0;
+        const targetTileCount = Math.max(wordChars.length + 2, 6);
+        while (wordChars.length + distractors.length < targetTileCount && guard < 25) {
+          const cand = extraPool[Math.floor(Math.random() * extraPool.length)];
+          if (!wordChars.includes(cand) && !distractors.includes(cand)) {
+            distractors.push(cand);
+          }
+          guard++;
+        }
+
+        const tiles = shuffleArray([
+          ...wordChars.map((ch) => ({ char: ch })),
+          ...distractors.slice(0, targetTileCount - wordChars.length).map((ch) => ({ char: ch })),
+        ]);
+
+        state.puzzle = {
+          topic: chosen.topic,
+          clue: chosen.clue,
+          word: chosen.word,
+          length: wordChars.length,
+          tiles,
+        };
+        state.selectedTileIndices = [];
+        state.locked = false;
+
+        renderPuzzle();
+      }
+
+      function syncGradeButtonsUI() {
+        document.querySelectorAll('.quick-grade-btn').forEach((btn) => {
+          const active = Number(btn.dataset.grade) === state.grade;
+          btn.className = active
+            ? 'quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-400 text-slate-950 border-amber-300 transition cursor-pointer'
+            : 'quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500 transition cursor-pointer';
+        });
+
+        document.querySelectorAll('.modal-grade-btn').forEach((btn) => {
+          const active = Number(btn.dataset.selectGrade) === state.grade;
+          btn.className = active
+            ? 'modal-grade-btn py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold bg-amber-400/20 text-amber-200 border-amber-300 transition cursor-pointer'
+            : 'modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold bg-slate-950/90 text-slate-300 border-slate-700 hover:border-slate-500 transition cursor-pointer';
+        });
+
+        document.getElementById('hudGrade').textContent = `${state.grade}年級`;
+      }
+
+      function selectGrade(newGrade) {
+        state.grade = Math.min(6, Math.max(1, Number(newGrade) || 3));
+        syncGradeButtonsUI();
+        generateWordPuzzle(state.grade);
+        updateHud();
+      }
+
+      function renderPuzzle() {
+        const p = state.puzzle;
+        if (!p) return;
+
+        document.getElementById('gradeTopicBadge').textContent = p.topic;
+        document.getElementById('clueText').textContent = p.clue;
+        document.getElementById('wordLengthText').textContent = String(p.length);
+
+        const slotsEl = document.getElementById('wordSlots');
+        slotsEl.innerHTML = Array.from({ length: p.length }, (_, idx) => {
+          const tileIdx = state.selectedTileIndices[idx];
+          const ch = tileIdx !== undefined ? p.tiles[tileIdx].char : '';
+          return `
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 flex items-center justify-center text-xl sm:text-2xl font-black transition ${
+              ch
+                ? 'bg-amber-400/20 border-amber-300 text-amber-200 shadow-sm'
+                : 'bg-slate-950 border-slate-700 text-slate-600'
+            }">
+              ${ch ? escapeHtml(ch) : '？'}
+            </div>
+          `;
+        }).join('');
+
+        const gridEl = document.getElementById('charTilesGrid');
+        gridEl.innerHTML = p.tiles
+          .map((t, idx) => {
+            const used = state.selectedTileIndices.includes(idx);
+            return `
+              <button type="button" data-tile-idx="${idx}" ${used ? 'disabled' : ''} class="char-btn py-3.5 px-3 rounded-2xl border-2 text-xl sm:text-2xl font-black flex items-center justify-center transition ${
+                used
+                  ? 'bg-slate-950/40 border-slate-800 text-slate-600 cursor-not-allowed'
+                  : 'bg-slate-950/90 hover:bg-slate-800 border-amber-400/45 hover:border-amber-300 text-white cursor-pointer'
+              }">
+                ${escapeHtml(t.char)}
+              </button>
+            `;
+          })
+          .join('');
+
+        gridEl.querySelectorAll('[data-tile-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            pickCharTile(Number(btn.dataset.tileIdx));
+          });
+        });
+      }
+
+      function pickCharTile(tileIdx) {
+        if (!state.running || state.ended || state.locked || !state.puzzle) return;
+        if (state.selectedTileIndices.includes(tileIdx)) return;
+        if (state.selectedTileIndices.length >= state.puzzle.length) return;
+
+        state.selectedTileIndices.push(tileIdx);
+        playTone(560 + state.selectedTileIndices.length * 55, 0.06, 'triangle', 0.06);
+        renderPuzzle();
+      }
+
+      function undoChar() {
+        if (!state.running || state.ended || state.locked || state.selectedTileIndices.length === 0) return;
+        state.selectedTileIndices.pop();
+        playTone(360, 0.06, 'sine', 0.05);
+        renderPuzzle();
+      }
+
+      function clearWord() {
+        if (!state.running || state.ended || state.locked) return;
+        state.selectedTileIndices = [];
+        playTone(300, 0.06, 'sine', 0.05);
+        renderPuzzle();
+      }
+
+      function checkWord() {
+        if (!state.running || state.ended || state.locked || !state.puzzle) return;
+        const formed = state.selectedTileIndices.map((idx) => state.puzzle.tiles[idx].char).join('');
+        if (formed.length < state.puzzle.length) {
+          playTone(220, 0.08, 'sawtooth', 0.06);
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-amber-300 font-bold">字數尚未拼滿！</span> 本題需要 ${state.puzzle.length} 個字。`;
+          return;
+        }
+
+        if (formed === state.puzzle.word) {
+          state.locked = true;
+          state.solved += 1;
+          state.combo += 1;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+          const base = 120 + state.grade * 20;
+          const comboBonus = (state.combo - 1) * 25;
+          const gained = base + comboBonus;
+          state.score += gained;
+
+          playTone(660, 0.1, 'triangle', 0.08);
+          setTimeout(() => playTone(880, 0.12, 'triangle', 0.08), 80);
+
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-emerald-300 font-bold">拼詞正確「${escapeHtml(formed)}」！+${gained} 分</span>（連擊 ${state.combo}）`;
+          updateHud();
+
+          setTimeout(() => {
+            if (!state.running || state.ended) return;
+            generateWordPuzzle(state.grade);
+          }, 360);
+        } else {
+          state.combo = 0;
+          state.timeLeft = Math.max(0, state.timeLeft - 2.0);
+          playTone(150, 0.15, 'sawtooth', 0.09);
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-rose-400 font-bold">「${escapeHtml(formed)}」不是正確詞語！</span> 連擊重置並扣 2.0 秒`;
+          updateHud();
+          if (state.timeLeft <= 0) {
+            finishRound();
+          }
+        }
+      }
+
+      function updateHud() {
+        const comboBonus = Math.max(0, (state.combo - 1) * 25);
+        document.getElementById('hudScore').textContent = state.score.toLocaleString();
+        document.getElementById('hudGrade').textContent = `${state.grade}年級`;
+        document.getElementById('hudCombo').textContent = String(state.combo);
+        document.getElementById('hudTime').textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+        document.getElementById('hudSolvedCount').textContent = String(state.solved);
+        document.getElementById('comboBonusText').textContent = `連擊加成 +${comboBonus}`;
+      }
+
+      function startRound() {
+        if (state.timerId) clearInterval(state.timerId);
+        state.running = true;
+        state.ended = false;
+        state.timeLeft = ROUND_SECONDS;
+        state.elapsed = 0;
+        state.score = 0;
+        state.solved = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.recentWords = [];
+        state.locked = false;
+        state.lastTick = performance.now();
+
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+        document.getElementById('feedbackText').textContent =
+          '拼出正確詞語即得分並累積連擊；送出錯誤詞語會重置連擊並扣 2.0 秒。';
+
+        generateWordPuzzle(state.grade);
+        updateHud();
+        playTone(540, 0.1, 'triangle', 0.08);
+
+        state.timerId = setInterval(() => {
+          if (!state.running || state.ended) return;
+          const now = performance.now();
+          const dt = Math.min((now - state.lastTick) / 1000, 0.25);
+          state.lastTick = now;
+
+          state.timeLeft -= dt;
+          state.elapsed += dt;
+          updateHud();
+
+          if (state.timeLeft <= 0) {
+            finishRound();
+          }
+        }, 100);
+      }
+
+      async function finishRound() {
+        if (state.ended) return;
+        state.ended = true;
+        state.running = false;
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+
+        const durationSec = Math.max(1, Math.round(state.elapsed));
+        const record = {
+          timestamp: new Date().toISOString(),
+          studentId: student.id,
+          studentName: student.name,
+          gameId: 'chinese-forge',
+          gameName: `國文拼詞(${state.grade}年級)`,
+          score: Number(state.score || 0),
+          wave: state.grade,
+          durationSec,
+          status: demoMode || !gasUrl ? '本機紀錄' : '已送出至 GAS',
+        };
+
+        document.getElementById('endPlayerInfo').textContent =
+          `學員：${student.name} (${student.id}) · ${state.grade}年級組`;
+        document.getElementById('endScore').textContent = record.score.toLocaleString();
+        document.getElementById('endSolved').textContent = `${state.solved} 詞`;
+        document.getElementById('endMaxCombo').textContent = String(state.maxCombo);
+        document.getElementById('syncStatusBox').textContent = '正在儲存成績至平台與 GAS 試算表...';
+        document.getElementById('endOverlay').classList.remove('hidden');
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(HUB_HISTORY_KEY) || '[]');
+          const list = Array.isArray(existing) ? existing : [];
+          list.unshift(record);
+          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn('儲存本機歷史紀錄失敗:', err);
+        }
+
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'ARCADE_SCORE_SUBMIT',
+              payload: record,
+            }, '*');
+          }
+        } catch (err) {
+          console.warn('postMessage 失敗:', err);
+        }
+
+        if (demoMode || !gasUrl) {
+          document.getElementById('syncStatusBox').textContent =
+            '本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+          return;
+        }
+
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(record),
+          });
+          document.getElementById('syncStatusBox').textContent =
+            '成績已送出至 Google Apps Script 試算表（GameLogs），返回首頁即可查看最新榜單！';
+        } catch (err) {
+          console.error('GAS 寫入失敗:', err);
+          document.getElementById('syncStatusBox').textContent =
+            'GAS 連線暫時無回應，成績已保留於本機紀錄。';
+        }
+      }
+
+      // =====================================================================
+      // 4. 工具與按鈕事件綁定
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      document.querySelectorAll('.quick-grade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectGrade(Number(btn.dataset.grade));
+        });
+      });
+
+      document.querySelectorAll('.modal-grade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectGrade(Number(btn.dataset.selectGrade));
+        });
+      });
+
+      document.getElementById('undoCharBtn').addEventListener('click', undoChar);
+      document.getElementById('clearWordBtn').addEventListener('click', clearWord);
+      document.getElementById('checkWordBtn').addEventListener('click', checkWord);
+      document.getElementById('startBtn').addEventListener('click', startRound);
+      document.getElementById('replayBtn').addEventListener('click', startRound);
+
+      syncGradeButtonsUI();
+      generateWordPuzzle(state.grade);
+      updateHud();
+    })();
+  </script>
+</body>
+</html>
