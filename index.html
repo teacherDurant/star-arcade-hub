@@ -761,6 +761,7 @@ function jsonResponse_(obj) {
       };
 
       const DEFAULT_LOGO_PATH = './longan-logo.png';
+      const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
       const COMMON_LOGO_CANDIDATES = [
         './longan-logo.png',
         './longan-logo.jpg',
@@ -870,16 +871,30 @@ function jsonResponse_(obj) {
         }
         return savedSlots.map((slot, idx) => {
           if (idx === 0 && (!slot.url || slot.url === '')) {
-            return { ...DEFAULT_SLOTS[0] };
+            return {
+              ...slot,
+              id: DEFAULT_SLOTS[0].id,
+              title: DEFAULT_SLOTS[0].title,
+              tag: DEFAULT_SLOTS[0].tag,
+              url: DEFAULT_SLOTS[0].url,
+              embedMode: DEFAULT_SLOTS[0].embedMode,
+              description: DEFAULT_SLOTS[0].description,
+            };
           }
           return slot;
         });
       }
 
+      function getInitialDemoMode() {
+        const saved = localStorage.getItem(STORAGE_KEYS.DEMO_MODE);
+        if (saved === null) return false;
+        return saved === 'true';
+      }
+
       let state = {
         profile: loadJson(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE),
-        gasUrl: localStorage.getItem(STORAGE_KEYS.GAS_URL) || '',
-        demoMode: localStorage.getItem(STORAGE_KEYS.DEMO_MODE) !== 'false',
+        gasUrl: (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim() || DEFAULT_GAS_EXEC_URL,
+        demoMode: getInitialDemoMode(),
         history: loadJson(STORAGE_KEYS.HISTORY, SEED_DEMO_RECORDS),
         slots: normalizeSavedSlots(loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS)),
         logoPath: normalizeSavedLogoPath(localStorage.getItem(STORAGE_KEYS.LOGO_PATH)),
@@ -2114,6 +2129,9 @@ function jsonResponse_(obj) {
       syncProfileAndModeUI();
       renderGameSlots();
       renderHistoryAndLeaderboard();
+      if (!state.demoMode && state.gasUrl) {
+        fetchRecordsFromGas(true);
+      }
     })();
   </script>
 </body>
