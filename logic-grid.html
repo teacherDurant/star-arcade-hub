@@ -5,615 +5,451 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>邏輯數陣 Logic Grid — LAPS遊戲平台</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-        },
-      },
-    };
-  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background-color: #090D16;
-      color: #F8FAFC;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    .grid-bg {
-      background-image:
-        radial-gradient(circle at 20% 15%, rgba(45, 212, 191, 0.12), transparent 42%),
-        radial-gradient(circle at 82% 22%, rgba(251, 191, 36, 0.11), transparent 40%),
-        linear-gradient(to right, rgba(148, 163, 184, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
-    }
-
-    .matrix-cell {
-      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .matrix-cell:active {
-      transform: scale(0.95);
+    :root { color-scheme: dark; --teal:#2dd4bf; --gold:#fbbf24; }
+    * { box-sizing:border-box; }
+    html,body { margin:0; min-height:100%; background:#080d18; color:#f8fafc; font-family:"Noto Sans TC",Inter,system-ui,sans-serif; }
+    body { min-height:100vh; background-image:radial-gradient(circle at 15% 8%,rgba(45,212,191,.12),transparent 34%),radial-gradient(circle at 90% 20%,rgba(251,191,36,.09),transparent 32%),linear-gradient(rgba(148,163,184,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(148,163,184,.035) 1px,transparent 1px); background-size:auto,auto,30px 30px,30px 30px; }
+    button { -webkit-tap-highlight-color:transparent; }
+    .mono { font-family:"JetBrains Mono",monospace; }
+    .panel { background:rgba(15,23,42,.92); border:1px solid rgba(100,116,139,.28); box-shadow:0 24px 70px rgba(0,0,0,.28); }
+    .stat { min-width:64px; text-align:center; }
+    .stat-label { color:#94a3b8; font-size:10px; letter-spacing:.08em; }
+    .stat-value { font-family:"JetBrains Mono",monospace; font-size:clamp(16px,2.2vw,21px); font-weight:800; line-height:1.35; }
+    #matrixContainer { width:min(100%,660px); display:grid; gap:clamp(5px,1.2vw,10px); margin-inline:auto; }
+    .matrix-cell,.target-cell { aspect-ratio:1/1; min-width:0; border-radius:clamp(8px,1.4vw,15px); }
+    .matrix-cell { border:2px solid #334155; background:rgba(2,6,23,.9); color:#64748b; display:flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; font-size:clamp(17px,3.4vw,27px); font-weight:800; transition:transform .1s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease; cursor:pointer; touch-action:manipulation; }
+    .matrix-cell:active { transform:scale(.94); }
+    .matrix-cell.on { background:linear-gradient(145deg,rgba(45,212,191,.3),rgba(13,148,136,.16)); border-color:#5eead4; color:#99f6e4; box-shadow:0 0 18px rgba(45,212,191,.13),inset 0 0 12px rgba(45,212,191,.08); }
+    .matrix-cell.blocked { opacity:.48; cursor:not-allowed; }
+    .matrix-cell:focus-visible { outline:3px solid #fbbf24; outline-offset:2px; }
+    .target-cell { display:flex; flex-direction:column; align-items:center; justify-content:center; border:1px solid #475569; background:rgba(30,41,59,.78); color:#fcd34d; font-family:"JetBrains Mono",monospace; }
+    .target-cell.done { background:rgba(16,185,129,.15); border-color:rgba(52,211,153,.65); color:#6ee7b7; }
+    .target-cell.over { background:rgba(244,63,94,.13); border-color:rgba(251,113,133,.65); color:#fda4af; }
+    .target-caption { font-family:"Noto Sans TC",sans-serif; font-size:clamp(9px,1.5vw,11px); opacity:.75; }
+    .target-number { font-size:clamp(12px,2vw,16px); font-weight:800; line-height:1.2; }
+    .board-label { aspect-ratio:1/1; display:flex; align-items:center; justify-content:center; color:#64748b; font-size:11px; }
+    .meter { height:6px; border-radius:99px; overflow:hidden; background:#1e293b; }
+    .meter > span { display:block; height:100%; background:linear-gradient(90deg,#2dd4bf,#fbbf24); transition:width .2s ease; }
+    .pill { border:1px solid rgba(148,163,184,.25); background:rgba(30,41,59,.65); border-radius:999px; padding:5px 10px; font-size:11px; }
+    .action-btn { border-radius:12px; padding:9px 13px; font-size:12px; font-weight:800; transition:.15s; }
+    .action-btn:disabled { opacity:.4; cursor:not-allowed; }
+    .primary-btn { background:#fbbf24; color:#111827; box-shadow:0 8px 22px rgba(251,191,36,.14); }
+    .primary-btn:hover { background:#fcd34d; }
+    .secondary-btn { background:#1e293b; border:1px solid #475569; color:#e2e8f0; }
+    .secondary-btn:hover { background:#334155; }
+    .overlay { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(2,6,23,.88); backdrop-filter:blur(10px); }
+    .overlay-card { width:min(100%,470px); border-radius:26px; padding:clamp(20px,4vw,30px); background:rgba(15,23,42,.98); border:1px solid rgba(100,116,139,.45); box-shadow:0 30px 90px rgba(0,0,0,.5); }
+    @media (max-width:520px) {
+      header { gap:8px; }
+      .stat { min-width:52px; }
+      #matrixContainer { gap:5px; }
+      .action-btn { padding:8px 10px; }
     }
   </style>
 </head>
-<body class="grid-bg min-h-screen flex flex-col">
-  <!-- 頂部狀態與返回列 -->
-  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
-        ← 返回 LAPS 首頁
-      </button>
+<body class="flex min-h-screen flex-col">
+  <header class="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/90 px-3 py-2.5 backdrop-blur-md sm:px-6">
+    <div class="flex min-w-0 items-center gap-2.5">
+      <button id="backHubBtn" type="button" class="action-btn border border-amber-400/40 bg-amber-400/10 text-amber-200">← 返回 LAPS</button>
       <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">邏輯數陣 Logic Grid</h1>
-          <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-teal-400/15 text-teal-300 border border-teal-400/30 truncate">
-            學員：載入中
-          </span>
-        </div>
+        <div class="truncate text-sm font-black tracking-wide sm:text-base">邏輯數陣 <span class="text-teal-300">Logic Grid</span></div>
+        <div id="playerTagBadge" class="truncate text-[10px] text-slate-400">學員：載入中</div>
       </div>
     </div>
-
-    <!-- 即時數據 HUD -->
-    <div class="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
-      <div class="text-center">
-        <div class="text-[10px] text-slate-400">得分</div>
-        <div id="hudScore" class="text-base sm:text-lg font-extrabold text-amber-300">0</div>
-      </div>
-      <div class="text-center">
-        <div class="text-[10px] text-slate-400">過關題數</div>
-        <div id="hudSolved" class="text-base sm:text-lg font-extrabold text-white">0</div>
-      </div>
-      <div class="text-center">
-        <div class="text-[10px] text-slate-400">連擊</div>
-        <div id="hudCombo" class="text-base sm:text-lg font-extrabold text-teal-300">0</div>
-      </div>
-      <div class="text-center">
-        <div class="text-[10px] text-slate-400">剩餘時間</div>
-        <div id="hudTime" class="text-base sm:text-lg font-extrabold text-rose-300">75.0s</div>
-      </div>
+    <div class="flex items-center justify-end gap-2.5 sm:gap-5">
+      <div class="stat"><div class="stat-label">得分</div><div id="hudScore" class="stat-value text-amber-300">0</div></div>
+      <div class="stat"><div class="stat-label">過關</div><div id="hudSolved" class="stat-value">0</div></div>
+      <div class="stat"><div class="stat-label">連擊</div><div id="hudCombo" class="stat-value text-teal-300">0</div></div>
+      <div class="stat"><div class="stat-label">時間</div><div id="hudTime" class="stat-value text-rose-300">90s</div></div>
     </div>
   </header>
 
-  <!-- 中央矩陣解謎舞台 -->
-  <main class="relative flex-1 flex items-center justify-center p-3 sm:p-6">
-    <div class="w-full max-w-2xl rounded-3xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-2xl space-y-5">
-      <!-- 關卡資訊列 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-        <div class="flex items-center gap-2">
-          <span id="puzzleSizeBadge" class="px-2.5 py-1 rounded-lg bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
-            3×3 矩陣
-          </span>
-          <span id="puzzleRuleDesc" class="text-xs sm:text-sm text-slate-300">
-            點擊格子切換能量狀態，讓每列與每欄的亮燈數符合目標！
-          </span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="clearBoardBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
-            清空盤面
-          </button>
-          <button id="skipPuzzleBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/35 text-amber-200 text-xs font-bold transition cursor-pointer">
-            換一題（重置連擊）
-          </button>
-        </div>
-      </div>
-
-      <!-- 矩陣與行列目標提示區 -->
-      <div class="flex flex-col items-center justify-center py-1">
-        <div id="matrixContainer" class="inline-grid gap-2 sm:gap-2.5">
-          <!-- 由 JS 動態渲染矩陣與行列目標數字 -->
-        </div>
-      </div>
-
-      <!-- 即時回饋提示 -->
-      <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
-        <div id="statusFeedback" class="text-teal-300 font-medium">
-          提示：綠色徽章代表該列/欄已達成目標數量，全部達成將自動過關！
-        </div>
-        <div class="font-mono text-slate-400">
-          連擊加乘：<span id="comboMultText" class="text-amber-300 font-bold">1.0x</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- 開始遮罩 -->
-    <div id="startOverlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
-      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-slate-700/80 p-6 text-center space-y-4 shadow-2xl">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/15 border border-teal-400/30 text-teal-300 text-xs font-mono font-bold">
-          75 SEC PUZZLE · 3×3 &amp; 4×4 MATRIX
-        </div>
-        <h2 class="text-2xl sm:text-3xl font-black text-white">邏輯數陣推演</h2>
-        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          盤面會出現 <span class="text-teal-300 font-bold">3×3</span> 或 <span class="text-amber-300 font-bold">4×4</span> 能量矩陣，每列與每欄右側／下方都有<span class="text-amber-300 font-bold">目標亮燈數</span>。
-          點選格子切換能量，讓所有橫列與直欄同時達標即刻過關！
-        </p>
-        <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 text-xs text-slate-300 space-y-1 text-left leading-relaxed">
-          <div>• <span class="text-teal-300 font-bold">解題得分：</span>每解開一題獲得基礎分，連續過關可疊加連擊倍率。</div>
-          <div>• <span class="text-amber-300 font-bold">時間獎勵：</span>75 秒時間結束時，剩餘秒數將轉換為額外獎勵分。</div>
-        </div>
-        <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
-          開始推演挑戰
-        </button>
-        <div class="text-[11px] text-slate-400">創作者：龍安資科老師黃詠澂</div>
-      </div>
-    </div>
-
-    <!-- 結算遮罩 -->
-    <div id="endOverlay" class="hidden fixed inset-0 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4 z-30">
-      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-teal-400/40 p-6 text-center space-y-4 shadow-2xl">
-        <div class="text-xs font-mono uppercase tracking-widest text-teal-300">PUZZLE SESSION COMPLETE</div>
-        <h2 class="text-2xl font-black text-white">本局結算</h2>
-        <div id="endPlayerInfo" class="text-xs text-slate-300 font-mono">學員：--</div>
-
-        <div class="grid grid-cols-3 gap-2.5">
-          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
-            <div class="text-[11px] text-slate-400">最終得分</div>
-            <div id="endScore" class="text-lg font-mono font-extrabold text-amber-300 mt-0.5">0</div>
+  <main class="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center p-3 sm:p-6">
+    <section class="panel w-full rounded-3xl p-3 sm:p-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div>
+          <div class="mb-1 flex flex-wrap items-center gap-2">
+            <span id="puzzleSizeBadge" class="pill border-teal-400/30 bg-teal-400/10 font-bold text-teal-200">3×3 入門</span>
+            <span id="difficultyBadge" class="pill text-slate-300">第一階段</span>
+            <span class="pill text-slate-400">每列、每欄都要剛好達標</span>
           </div>
-          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
-            <div class="text-[11px] text-slate-400">過關題數</div>
-            <div id="endSolved" class="text-lg font-mono font-extrabold text-white mt-0.5">0</div>
-          </div>
-          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
-            <div class="text-[11px] text-slate-400">最高連擊</div>
-            <div id="endMaxCombo" class="text-lg font-mono font-extrabold text-teal-300 mt-0.5">0</div>
-          </div>
+          <p id="puzzleRuleDesc" class="text-xs leading-relaxed text-slate-400">點亮格子，讓每一列與每一欄的亮燈數都符合目標。</p>
         </div>
-
-        <div id="endBonusDetail" class="text-xs font-mono text-amber-200/90 bg-amber-400/10 border border-amber-400/25 rounded-xl px-3 py-2">
-          時間獎勵分：+0
-        </div>
-
-        <div id="syncStatusBox" class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
-          正在同步成績紀錄...
-        </div>
-
-        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-          <button id="replayBtn" type="button" class="flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
-            再玩一次
-          </button>
-          <button id="endBackHubBtn" type="button" class="flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
-            返回 LAPS 首頁
-          </button>
+        <div class="flex flex-wrap gap-2">
+          <button id="clearBoardBtn" type="button" class="action-btn secondary-btn">↺ 重設本題</button>
+          <button id="skipPuzzleBtn" type="button" class="action-btn border border-amber-400/30 bg-amber-400/10 text-amber-200">換一題</button>
         </div>
       </div>
-    </div>
+
+      <div class="mb-4 grid grid-cols-3 gap-2">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-2.5">
+          <div class="mb-1 flex items-center justify-between text-[10px] text-slate-400"><span>本階段進度</span><span id="stageProgressText" class="mono text-teal-300">0 / 2</span></div>
+          <div class="meter"><span id="stageProgressBar" style="width:0%"></span></div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-2.5">
+          <div class="text-[10px] text-slate-400">目前難度</div><div id="stageName" class="mt-1 text-sm font-extrabold text-white">3×3 入門</div>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/60 p-2.5">
+          <div class="text-[10px] text-slate-400">連擊倍率</div><div id="comboMultText" class="mono mt-1 text-sm font-extrabold text-amber-300">1.00×</div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-950/45 p-2.5 sm:p-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-slate-200">能量矩陣 <span class="ml-1 font-normal text-slate-500">點擊格子切換亮／暗</span></div>
+          <div id="boardHint" class="text-right text-[10px] text-slate-500">綠色＝達標　紅色＝超標</div>
+        </div>
+        <div id="matrixContainer" aria-label="邏輯數陣遊戲盤"></div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+          <div id="statusFeedback" class="font-medium text-teal-300" aria-live="polite">準備開始：先觀察右側與下方的目標數字。</div>
+          <div id="remainingCellsText" class="mono text-slate-400">已點亮 0 格</div>
+        </div>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <span>小技巧：先找目標為 0 或滿格的列／欄，再推理交叉位置。</span>
+        <span>答對一題自動升級，連續解題可累積倍率。</span>
+      </div>
+    </section>
   </main>
 
+  <div id="startOverlay" class="overlay">
+    <div class="overlay-card space-y-4 text-center">
+      <div class="inline-flex rounded-full border border-teal-400/30 bg-teal-400/10 px-3 py-1 text-[11px] font-bold tracking-wider text-teal-200">LAPS · LOGIC GRID CHALLENGE</div>
+      <h1 class="text-2xl font-black sm:text-3xl">邏輯數陣推演</h1>
+      <p class="text-sm leading-relaxed text-slate-300">從 <b class="text-teal-300">3×3</b> 開始，逐步挑戰 <b class="text-amber-300">4×4、5×5、6×6</b>。讓每一列、每一欄的亮燈數都剛好等於目標。</p>
+      <div class="grid grid-cols-2 gap-2 text-left text-xs">
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3"><b class="text-teal-300">① 觀察目標</b><p class="mt-1 text-slate-400">右側是每列目標，下方是每欄目標。</p></div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3"><b class="text-amber-300">② 推理交叉</b><p class="mt-1 text-slate-400">每個交叉格都會同時影響一列與一欄。</p></div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3"><b class="text-emerald-300">③ 達標過關</b><p class="mt-1 text-slate-400">所有列與欄同時達標，就會自動進入下一題。</p></div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3"><b class="text-rose-300">④ 難度升級</b><p class="mt-1 text-slate-400">每兩題升一級，最高挑戰 6×6。</p></div>
+      </div>
+      <div class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-left text-xs text-slate-400">規則提醒：已達標的列或欄不能再增加亮燈，但仍可點擊亮燈格將它關閉。你可以重設本題或換題。</div>
+      <button id="startBtn" type="button" class="primary-btn w-full rounded-2xl py-3.5 text-base font-black">開始挑戰</button>
+      <div class="text-[10px] text-slate-500">創作者：龍安資科教師</div>
+    </div>
+  </div>
+
+  <div id="endOverlay" class="overlay hidden">
+    <div class="overlay-card space-y-4 text-center">
+      <div class="text-xs font-bold tracking-widest text-teal-300">CHALLENGE COMPLETE</div>
+      <h2 class="text-2xl font-black">本局結算</h2>
+      <div id="endPlayerInfo" class="text-xs text-slate-400">學員：--</div>
+      <div class="grid grid-cols-3 gap-2">
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3"><div class="text-[10px] text-slate-400">最終得分</div><div id="endScore" class="mono mt-1 text-lg font-black text-amber-300">0</div></div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3"><div class="text-[10px] text-slate-400">過關題數</div><div id="endSolved" class="mono mt-1 text-lg font-black">0</div></div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3"><div class="text-[10px] text-slate-400">最高連擊</div><div id="endMaxCombo" class="mono mt-1 text-lg font-black text-teal-300">0</div></div>
+      </div>
+      <div id="endBonusDetail" class="rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">解題得分：0</div>
+      <div id="syncStatusBox" class="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs leading-relaxed text-slate-300">正在同步成績...</div>
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <button id="replayBtn" type="button" class="primary-btn flex-1 rounded-xl py-3 font-black">再玩一次</button>
+        <button id="endBackHubBtn" type="button" class="secondary-btn flex-1 rounded-xl py-3 font-bold">返回 LAPS 首頁</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    (function () {
-      'use strict';
+  (function () {
+    'use strict';
 
-      // =====================================================================
-      // 1. 平台參數、學員資料與 GAS 端點
-      // =====================================================================
-      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
-      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
-      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
-      const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
-      const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+    // LAPS 平台參數：保留原本學生資料、GAS 端點與成績同步方式
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+    const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+    const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+    const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
+    const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+    const params = new URLSearchParams(window.location.search);
+    const paramId = (params.get('studentId') || '').trim();
+    const paramName = (params.get('studentName') || '').trim();
+    const paramGas = (params.get('gasUrl') || '').trim();
+    const paramReturnUrl = (params.get('returnUrl') || '').trim();
 
-      const params = new URLSearchParams(window.location.search);
-      const paramId = (params.get('studentId') || '').trim();
-      const paramName = (params.get('studentName') || '').trim();
-      const paramGas = (params.get('gasUrl') || '').trim();
-      const paramReturnUrl = (params.get('returnUrl') || '').trim();
+    function readSavedProfile() {
+      try { const raw = localStorage.getItem(HUB_PROFILE_KEY); return raw ? JSON.parse(raw) : null; }
+      catch (err) { return null; }
+    }
+    const savedProfile = readSavedProfile();
+    const student = {
+      id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
+      name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
+      seat: (savedProfile && savedProfile.seat) || ''
+    };
+    const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+    const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
 
-      function readSavedProfile() {
-        try {
-          const raw = localStorage.getItem(HUB_PROFILE_KEY);
-          return raw ? JSON.parse(raw) : null;
-        } catch (err) {
-          return null;
-        }
-      }
+    document.getElementById('playerTagBadge').textContent =
+      student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
 
-      const savedProfile = readSavedProfile();
-      const student = {
-        id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
-        name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
-        seat: (savedProfile && savedProfile.seat) || '',
-      };
-
-      const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
-      const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
-
-      document.getElementById('playerTagBadge').textContent =
-        student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
-
-      function goBackToHub() {
-        try {
-          if (window.parent && window.parent !== window) {
-            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
-            return;
-          }
-        } catch (err) {
-          console.warn('無法通知外層視窗:', err);
-        }
-        window.location.href = paramReturnUrl || './index.html';
-      }
-
-      document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
-      document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
-
-      // =====================================================================
-      // 2. 輕量音效回饋
-      // =====================================================================
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      let audioCtx = null;
-
-      function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.07) {
-        if (!AudioCtx) return;
-        try {
-          if (!audioCtx) audioCtx = new AudioCtx();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, now);
-          gain.gain.setValueAtTime(gainVal, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now);
-          osc.stop(now + duration);
-        } catch (err) {
-          // 忽略音訊限制
-        }
-      }
-
-      // =====================================================================
-      // 3. 邏輯數陣題目產生與解題邏輯（3x3 與 4x4 矩陣）
-      // =====================================================================
-      const ROUND_SECONDS = 75.0;
-
-      const state = {
-        running: false,
-        ended: false,
-        timeLeft: ROUND_SECONDS,
-        elapsed: 0,
-        score: 0,
-        solved: 0,
-        combo: 0,
-        maxCombo: 0,
-        size: 3,
-        rowTargets: [],
-        colTargets: [],
-        grid: [], // 0 = 關閉, 1 = 能量開啟
-        lockedSolve: false,
-        lastTick: 0,
-        timerId: null,
-      };
-
-      function generatePuzzle(solvedCount) {
-        // 前 2 題以 3x3 暖身，之後依機率混合 3x3 與 4x4
-        const size = solvedCount < 2 ? 3 : Math.random() < 0.65 ? 4 : 3;
-        const solution = Array.from({ length: size }, () =>
-          Array.from({ length: size }, () => (Math.random() < 0.5 ? 1 : 0))
-        );
-
-        const rowTargets = solution.map((row) => row.reduce((sum, v) => sum + v, 0));
-        const colTargets = Array.from({ length: size }, (_, c) =>
-          solution.reduce((sum, row) => sum + row[c], 0)
-        );
-
-        // 確保至少有一格需要亮起，避免全 0 過於單調
-        const totalLit = rowTargets.reduce((a, b) => a + b, 0);
-        if (totalLit === 0) {
-          const r = Math.floor(Math.random() * size);
-          const c = Math.floor(Math.random() * size);
-          rowTargets[r] = 1;
-          colTargets[c] = 1;
-        }
-
-        state.size = size;
-        state.rowTargets = rowTargets;
-        state.colTargets = colTargets;
-        state.grid = Array.from({ length: size }, () => Array.from({ length: size }, () => 0));
-        state.lockedSolve = false;
-
-        document.getElementById('puzzleSizeBadge').textContent = `${size}×${size} 矩陣`;
-        renderBoard();
-      }
-
-      function getRowCurrents() {
-        return state.grid.map((row) => row.reduce((sum, v) => sum + v, 0));
-      }
-
-      function getColCurrents() {
-        return Array.from({ length: state.size }, (_, c) =>
-          state.grid.reduce((sum, row) => sum + row[c], 0)
-        );
-      }
-
-      function checkAllMatched(rowCurr, colCurr) {
-        for (let r = 0; r < state.size; r++) {
-          if (rowCurr[r] !== state.rowTargets[r]) return false;
-        }
-        for (let c = 0; c < state.size; c++) {
-          if (colCurr[c] !== state.colTargets[c]) return false;
-        }
-        return true;
-      }
-
-      function toggleCell(r, c) {
-        if (!state.running || state.ended || state.lockedSolve) return;
-        state.grid[r][c] = state.grid[r][c] === 1 ? 0 : 1;
-        playTone(state.grid[r][c] === 1 ? 540 : 340, 0.06, 'sine', 0.06);
-
-        const rowCurr = getRowCurrents();
-        const colCurr = getColCurrents();
-        renderBoard(rowCurr, colCurr);
-
-        if (checkAllMatched(rowCurr, colCurr)) {
-          handlePuzzleSolved();
-        }
-      }
-
-      function handlePuzzleSolved() {
-        state.lockedSolve = true;
-        state.solved += 1;
-        state.combo += 1;
-        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
-
-        const mult = 1 + Math.min(2.5, (state.combo - 1) * 0.25);
-        const basePoints = state.size === 4 ? 320 : 200;
-        const gained = Math.round(basePoints * mult);
-        state.score += gained;
-
-        playTone(660, 0.1, 'triangle', 0.08);
-        setTimeout(() => playTone(880, 0.14, 'triangle', 0.08), 80);
-
-        document.getElementById('statusFeedback').innerHTML =
-          `<span class="text-amber-300 font-bold">矩陣解鎖成功！+${gained} 分</span>（連擊 ${state.combo}），正在載入下一題...`;
-        updateHud();
-
-        setTimeout(() => {
-          if (!state.running || state.ended) return;
-          generatePuzzle(state.solved);
-          document.getElementById('statusFeedback').textContent =
-            '提示：綠色徽章代表該列/欄已達成目標數量，全部達成將自動過關！';
-        }, 420);
-      }
-
-      function renderBoard(cachedRowCurr, cachedColCurr) {
-        const container = document.getElementById('matrixContainer');
-        const rowCurr = cachedRowCurr || getRowCurrents();
-        const colCurr = cachedColCurr || getColCurrents();
-        const n = state.size;
-
-        // 網格欄數：n 格能量方塊 + 1 欄列目標提示
-        const cellPx = n === 4 ? 'w-14 h-14 sm:w-16 sm:h-16' : 'w-16 h-16 sm:w-20 sm:h-20';
-        container.style.gridTemplateColumns = `repeat(${n + 1}, minmax(0, 1fr))`;
-
-        let html = '';
-
-        // 前 n 列：每列有 n 個可點選方塊 + 1 個右側列目標徽章
-        for (let r = 0; r < n; r++) {
-          for (let c = 0; c < n; c++) {
-            const isOn = state.grid[r][c] === 1;
-            const activeClass = isOn
-              ? 'bg-teal-400/25 border-teal-300 text-teal-200 shadow-md shadow-teal-400/15'
-              : 'bg-slate-950/90 border-slate-700/80 text-slate-500 hover:border-slate-500';
-            html += `
-              <button type="button" data-r="${r}" data-c="${c}" aria-label="第 ${r + 1} 列第 ${c + 1} 欄" class="matrix-cell ${cellPx} rounded-2xl border-2 flex items-center justify-center font-mono font-extrabold text-base sm:text-lg cursor-pointer ${activeClass}">
-                ${isOn ? '●' : '○'}
-              </button>
-            `;
-          }
-
-          const rOk = rowCurr[r] === state.rowTargets[r];
-          const rOver = rowCurr[r] > state.rowTargets[r];
-          const rBadgeClass = rOk
-            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-            : rOver
-              ? 'bg-rose-500/20 border-rose-400/50 text-rose-300'
-              : 'bg-slate-800/90 border-slate-700 text-amber-200';
-
-          html += `
-            <div class="${cellPx} rounded-2xl border flex flex-col items-center justify-center font-mono ${rBadgeClass}">
-              <span class="text-[10px] opacity-75">列</span>
-              <span class="text-xs sm:text-sm font-extrabold">${rowCurr[r]}/${state.rowTargets[r]}</span>
-            </div>
-          `;
-        }
-
-        // 最後一列：n 個欄目標徽章 + 右下角總結圖示
-        for (let c = 0; c < n; c++) {
-          const cOk = colCurr[c] === state.colTargets[c];
-          const cOver = colCurr[c] > state.colTargets[c];
-          const cBadgeClass = cOk
-            ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-            : cOver
-              ? 'bg-rose-500/20 border-rose-400/50 text-rose-300'
-              : 'bg-slate-800/90 border-slate-700 text-amber-200';
-
-          html += `
-            <div class="${cellPx} rounded-2xl border flex flex-col items-center justify-center font-mono ${cBadgeClass}">
-              <span class="text-[10px] opacity-75">欄</span>
-              <span class="text-xs sm:text-sm font-extrabold">${colCurr[c]}/${state.colTargets[c]}</span>
-            </div>
-          `;
-        }
-
-        html += `
-          <div class="${cellPx} rounded-2xl bg-slate-950/60 border border-slate-800 flex items-center justify-center text-xs font-mono text-slate-400">
-            目標
-          </div>
-        `;
-
-        container.innerHTML = html;
-
-        container.querySelectorAll('.matrix-cell').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            toggleCell(Number(btn.dataset.r), Number(btn.dataset.c));
-          });
-        });
-      }
-
-      function updateHud() {
-        const mult = 1 + Math.min(2.5, Math.max(0, state.combo - 1) * 0.25);
-        document.getElementById('hudScore').textContent = state.score.toLocaleString();
-        document.getElementById('hudSolved').textContent = String(state.solved);
-        document.getElementById('hudCombo').textContent = String(state.combo);
-        document.getElementById('hudTime').textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
-        document.getElementById('comboMultText').textContent = `${mult.toFixed(2)}x`;
-      }
-
-      function startRound() {
-        if (state.timerId) clearInterval(state.timerId);
-        state.running = true;
-        state.ended = false;
-        state.timeLeft = ROUND_SECONDS;
-        state.elapsed = 0;
-        state.score = 0;
-        state.solved = 0;
-        state.combo = 0;
-        state.maxCombo = 0;
-        state.lastTick = performance.now();
-
-        document.getElementById('startOverlay').classList.add('hidden');
-        document.getElementById('endOverlay').classList.add('hidden');
-        document.getElementById('statusFeedback').textContent =
-          '提示：綠色徽章代表該列/欄已達成目標數量，全部達成將自動過關！';
-
-        generatePuzzle(0);
-        updateHud();
-        playTone(520, 0.12, 'triangle', 0.08);
-
-        state.timerId = setInterval(() => {
-          if (!state.running || state.ended) return;
-          const now = performance.now();
-          const dt = Math.min((now - state.lastTick) / 1000, 0.25);
-          state.lastTick = now;
-
-          state.timeLeft -= dt;
-          state.elapsed += dt;
-          updateHud();
-
-          if (state.timeLeft <= 0) {
-            finishRound();
-          }
-        }, 100);
-      }
-
-      async function finishRound() {
-        if (state.ended) return;
-        state.ended = true;
-        state.running = false;
-        if (state.timerId) {
-          clearInterval(state.timerId);
-          state.timerId = null;
-        }
-
-        const remainingSec = Math.max(0, Math.floor(state.timeLeft));
-        const timeBonus = remainingSec * 15;
-        const finalScore = state.score + timeBonus;
-        const durationSec = Math.max(1, Math.round(state.elapsed));
-
-        const record = {
-          timestamp: new Date().toISOString(),
-          studentId: student.id,
-          studentName: student.name,
-          gameId: 'logic-grid',
-          gameName: '邏輯數陣',
-          score: finalScore,
-          wave: Math.max(1, state.solved),
-          durationSec,
-          status: demoMode || !gasUrl ? '本機紀錄' : '已送出至 GAS',
-        };
-
-        document.getElementById('endPlayerInfo').textContent = `學員：${student.name} (${student.id})`;
-        document.getElementById('endScore').textContent = finalScore.toLocaleString();
-        document.getElementById('endSolved').textContent = `${state.solved} 題`;
-        document.getElementById('endMaxCombo').textContent = String(state.maxCombo);
-        document.getElementById('endBonusDetail').textContent =
-          `解題得分：${state.score.toLocaleString()} ＋ 剩餘時間獎勵：+${timeBonus}`;
-        document.getElementById('syncStatusBox').textContent = '正在儲存成績至平台與 GAS 試算表...';
-        document.getElementById('endOverlay').classList.remove('hidden');
-
-        try {
-          const existing = JSON.parse(localStorage.getItem(HUB_HISTORY_KEY) || '[]');
-          const list = Array.isArray(existing) ? existing : [];
-          list.unshift(record);
-          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(list));
-        } catch (err) {
-          console.warn('儲存本機歷史紀錄失敗:', err);
-        }
-
-        try {
-          if (window.parent && window.parent !== window) {
-            window.parent.postMessage({
-              type: 'ARCADE_SCORE_SUBMIT',
-              payload: record,
-            }, '*');
-          }
-        } catch (err) {
-          console.warn('postMessage 失敗:', err);
-        }
-
-        if (demoMode || !gasUrl) {
-          document.getElementById('syncStatusBox').textContent =
-            '本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+    function goBackToHub() {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
           return;
         }
+      } catch (err) { console.warn('無法通知外層視窗:', err); }
+      window.location.href = paramReturnUrl || './index.html';
+    }
+    document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
+    document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
 
-        try {
-          await fetch(gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(record),
-          });
-          document.getElementById('syncStatusBox').textContent =
-            '成績已送出至 Google Apps Script 試算表（GameLogs），返回首頁即可查看最新榜單！';
-        } catch (err) {
-          console.error('GAS 寫入失敗:', err);
-          document.getElementById('syncStatusBox').textContent =
-            'GAS 連線暫時無回應，成績已保留於本機紀錄。';
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.06) {
+      if (!AudioCtx) return;
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + duration);
+      } catch (err) { /* 音效受限時不影響遊戲 */ }
+    }
+
+    const ROUND_SECONDS = 90;
+    const LEVELS = [
+      { size:3, name:'入門觀察', base:200, perStage:2, tip:'先找出目標為 0 或 3 的列／欄。' },
+      { size:4, name:'進階推理', base:320, perStage:2, tip:'注意同一格會同時影響橫列與直欄。' },
+      { size:5, name:'高手挑戰', base:480, perStage:2, tip:'先處理限制最多的列，再推理交叉位置。' },
+      { size:6, name:'極限解謎', base:700, perStage:2, tip:'先完成目標明確的列／欄，再逐步縮小可能性。' }
+    ];
+    const state = {
+      running:false, ended:false, timeLeft:ROUND_SECONDS, elapsed:0,
+      score:0, solved:0, combo:0, maxCombo:0, size:3,
+      rowTargets:[], colTargets:[], grid:[], lockedSolve:false,
+      lastTick:0, timerId:null, stage:0
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const currentLevel = () => LEVELS[Math.min(LEVELS.length - 1, Math.floor(state.solved / 2))];
+
+    function makeSolution(size) {
+      // 避免全暗、全亮及過度單調的列／欄；題目一定由一組有效解產生。
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const solution = Array.from({length:size}, () =>
+          Array.from({length:size}, () => Math.random() < 0.48 ? 1 : 0));
+        const rows = solution.map(row => row.reduce((a,b)=>a+b,0));
+        const cols = Array.from({length:size},(_,c)=>solution.reduce((sum,row)=>sum+row[c],0));
+        const validRows = rows.every(v => v >= 1 && v <= size - 1);
+        const validCols = cols.every(v => v >= 1 && v <= size - 1);
+        if (validRows && validCols) return { rows, cols };
+      }
+      // 極低機率的保底題型
+      const solution = Array.from({length:size},(_,r)=>Array.from({length:size},(_,c)=>((r+c)%2)));
+      return {
+        rows:solution.map(row=>row.reduce((a,b)=>a+b,0)),
+        cols:Array.from({length:size},(_,c)=>solution.reduce((sum,row)=>sum+row[c],0))
+      };
+    }
+
+    function generatePuzzle() {
+      const level = currentLevel();
+      const size = level.size;
+      const targets = makeSolution(size);
+      state.size = size;
+      state.stage = Math.floor(state.solved / level.perStage) + 1;
+      state.rowTargets = targets.rows;
+      state.colTargets = targets.cols;
+      state.grid = Array.from({length:size},()=>Array(size).fill(0));
+      state.lockedSolve = false;
+      $('puzzleSizeBadge').textContent = `${size}×${size}`;
+      $('difficultyBadge').textContent = level.name;
+      $('stageName').textContent = level.name;
+      $('puzzleRuleDesc').textContent = level.tip;
+      $('boardHint').textContent = `第 ${state.solved + 1} 題 · ${size * size} 格`;
+      const stageSolved = state.solved % level.perStage;
+      $('stageProgressText').textContent = `${stageSolved} / ${level.perStage}`;
+      $('stageProgressBar').style.width = `${stageSolved / level.perStage * 100}%`;
+      renderBoard();
+      updateBoardSummary();
+    }
+
+    function getRowCurrents() {
+      return state.grid.map(row=>row.reduce((a,b)=>a+b,0));
+    }
+    function getColCurrents() {
+      return Array.from({length:state.size},(_,c)=>state.grid.reduce((sum,row)=>sum+row[c],0));
+    }
+    function checkAllMatched(rows,cols) {
+      return rows.every((v,i)=>v===state.rowTargets[i]) && cols.every((v,i)=>v===state.colTargets[i]);
+    }
+
+    function updateBoardSummary() {
+      const lit = state.grid.flat().reduce((a,b)=>a+b,0);
+      $('remainingCellsText').textContent = `已點亮 ${lit} / ${state.size * state.size} 格`;
+    }
+
+    function renderBoard(rows = getRowCurrents(), cols = getColCurrents()) {
+      const container = $('matrixContainer');
+      const n = state.size;
+      container.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr)) minmax(40px, .82fr)`;
+      let html = '';
+      for (let r=0;r<n;r++) {
+        for (let c=0;c<n;c++) {
+          const on = state.grid[r][c] === 1;
+          const cannotAdd = !on && (rows[r] >= state.rowTargets[r] || cols[c] >= state.colTargets[c]);
+          const disabled = !state.running || state.ended || state.lockedSolve || cannotAdd;
+          html += `<button type="button" data-r="${r}" data-c="${c}" aria-label="第 ${r+1} 列第 ${c+1} 欄，${on?'亮燈':'關燈'}" aria-pressed="${on}" ${disabled?'disabled':''} class="matrix-cell ${on?'on':''} ${cannotAdd?'blocked':''}" title="${cannotAdd?'該列或該欄已達標，不能再增加亮燈':'切換燈號'}">${on?'●':'○'}</button>`;
+        }
+        const current = rows[r], target = state.rowTargets[r];
+        const cls = current===target?'done':current>target?'over':'';
+        html += `<div class="target-cell ${cls}" aria-label="第 ${r+1} 列 ${current} / ${target}"><span class="target-caption">列 ${r+1}</span><span class="target-number">${current}<small class="opacity-50">/${target}</small></span></div>`;
+      }
+      for (let c=0;c<n;c++) {
+        const current=cols[c], target=state.colTargets[c];
+        const cls=current===target?'done':current>target?'over':'';
+        html += `<div class="target-cell ${cls}" aria-label="第 ${c+1} 欄 ${current} / ${target}"><span class="target-caption">欄 ${c+1}</span><span class="target-number">${current}<small class="opacity-50">/${target}</small></span></div>`;
+      }
+      html += `<div class="board-label">目標</div>`;
+      container.innerHTML = html;
+      container.querySelectorAll('.matrix-cell').forEach(btn => {
+        btn.addEventListener('click', () => toggleCell(Number(btn.dataset.r),Number(btn.dataset.c)));
+      });
+      updateBoardSummary();
+    }
+
+    function toggleCell(r,c) {
+      if (!state.running || state.ended || state.lockedSolve) return;
+      const isOn = state.grid[r][c] === 1;
+      if (!isOn) {
+        const rows = getRowCurrents(), cols = getColCurrents();
+        if (rows[r] >= state.rowTargets[r] || cols[c] >= state.colTargets[c]) {
+          $('statusFeedback').textContent = '這一列或這一欄已達目標，先調整其他格子。';
+          return;
         }
       }
+      state.grid[r][c] = isOn ? 0 : 1;
+      playTone(isOn ? 330 : 560,0.055,'sine',0.045);
+      const rows=getRowCurrents(), cols=getColCurrents();
+      renderBoard(rows,cols);
+      const doneRows=rows.filter((v,i)=>v===state.rowTargets[i]).length;
+      const doneCols=cols.filter((v,i)=>v===state.colTargets[i]).length;
+      $('statusFeedback').textContent = `已完成 ${doneRows}/${state.size} 列、${doneCols}/${state.size} 欄；繼續找出交叉位置。`;
+      if (checkAllMatched(rows,cols)) handlePuzzleSolved();
+    }
 
-      // =====================================================================
-      // 4. 操作按鈕綁定
-      // =====================================================================
-      document.getElementById('startBtn').addEventListener('click', startRound);
-      document.getElementById('replayBtn').addEventListener('click', startRound);
-
-      document.getElementById('clearBoardBtn').addEventListener('click', () => {
-        if (!state.running || state.ended || state.lockedSolve) return;
-        state.grid = Array.from({ length: state.size }, () =>
-          Array.from({ length: state.size }, () => 0)
-        );
-        playTone(300, 0.06, 'sine', 0.05);
-        renderBoard();
-      });
-
-      document.getElementById('skipPuzzleBtn').addEventListener('click', () => {
-        if (!state.running || state.ended || state.lockedSolve) return;
-        state.combo = 0;
-        playTone(220, 0.09, 'sawtooth', 0.05);
-        generatePuzzle(state.solved);
-        updateHud();
-        document.getElementById('statusFeedback').textContent = '已更換新題目（連擊已重置）。';
-      });
-
-      generatePuzzle(0);
+    function handlePuzzleSolved() {
+      state.lockedSolve = true;
+      state.solved++;
+      state.combo++;
+      state.maxCombo=Math.max(state.maxCombo,state.combo);
+      const multiplier=1+Math.min(2.5,(state.combo-1)*0.25);
+      const level=LEVELS[Math.min(LEVELS.length-1,Math.floor((state.solved-1)/2))];
+      const gained=Math.round(level.base*multiplier);
+      state.score+=gained;
+      playTone(660,.1,'triangle',.07);
+      setTimeout(()=>playTone(880,.13,'triangle',.07),90);
+      $('statusFeedback').innerHTML=`<span class="font-black text-amber-300">矩陣破解成功！ +${gained} 分</span>　準備下一題…`;
       updateHud();
-    })();
+      setTimeout(()=>{
+        if (!state.running || state.ended) return;
+        const oldSize=state.size;
+        generatePuzzle();
+        if (state.size>oldSize) {
+          $('statusFeedback').textContent=`難度升級！進入 ${state.size}×${state.size} 挑戰。`;
+          playTone(740,.12,'triangle',.06);
+        } else {
+          $('statusFeedback').textContent='破解成功！觀察新矩陣的列與欄目標。';
+        }
+      },650);
+    }
+
+    function updateHud() {
+      const mult=1+Math.min(2.5,Math.max(0,state.combo-1)*.25);
+      $('hudScore').textContent=state.score.toLocaleString();
+      $('hudSolved').textContent=String(state.solved);
+      $('hudCombo').textContent=String(state.combo);
+      $('hudTime').textContent=`${Math.max(0,state.timeLeft).toFixed(1)}s`;
+      $('comboMultText').textContent=`${mult.toFixed(2)}×`;
+      $('hudTime').classList.toggle('text-rose-400',state.timeLeft<=15);
+    }
+
+    function startRound() {
+      if(state.timerId) clearInterval(state.timerId);
+      state.running=true; state.ended=false; state.timeLeft=ROUND_SECONDS; state.elapsed=0;
+      state.score=0; state.solved=0; state.combo=0; state.maxCombo=0; state.lastTick=performance.now();
+      $('startOverlay').classList.add('hidden');
+      $('endOverlay').classList.add('hidden');
+      $('statusFeedback').textContent='先找出目標為 0 或滿格的列／欄，再逐步推理。';
+      generatePuzzle(); updateHud(); playTone(520,.12,'triangle',.07);
+      state.timerId=setInterval(()=>{
+        if(!state.running||state.ended)return;
+        const now=performance.now();
+        const dt=Math.min((now-state.lastTick)/1000,.25);
+        state.lastTick=now; state.timeLeft-=dt; state.elapsed+=dt; updateHud();
+        if(state.timeLeft<=0)finishRound();
+      },100);
+    }
+
+    async function finishRound() {
+      if(state.ended)return;
+      state.ended=true; state.running=false;
+      if(state.timerId){clearInterval(state.timerId);state.timerId=null;}
+      const remainingSec=Math.max(0,Math.floor(state.timeLeft));
+      const timeBonus=remainingSec*10;
+      const finalScore=state.score+timeBonus;
+      const durationSec=Math.max(1,Math.round(state.elapsed));
+      const record={
+        timestamp:new Date().toISOString(), studentId:student.id, studentName:student.name,
+        gameId:'logic-grid', gameName:'邏輯數陣', score:finalScore,
+        wave:Math.max(1,state.solved), durationSec,
+        status:demoMode||!gasUrl?'本機紀錄':'已送出至 GAS'
+      };
+      $('endPlayerInfo').textContent=`學員：${student.name} (${student.id})`;
+      $('endScore').textContent=finalScore.toLocaleString();
+      $('endSolved').textContent=`${state.solved} 題`;
+      $('endMaxCombo').textContent=String(state.maxCombo);
+      $('endBonusDetail').textContent=`解題得分：${state.score.toLocaleString()} ＋ 時間獎勵：+${timeBonus}`;
+      $('syncStatusBox').textContent='正在儲存成績至平台與 GAS 試算表...';
+      $('endOverlay').classList.remove('hidden');
+      try{
+        const existing=JSON.parse(localStorage.getItem(HUB_HISTORY_KEY)||'[]');
+        const list=Array.isArray(existing)?existing:[];
+        list.unshift(record); localStorage.setItem(HUB_HISTORY_KEY,JSON.stringify(list));
+      }catch(err){console.warn('儲存本機歷史紀錄失敗:',err);}
+      try{
+        if(window.parent&&window.parent!==window)window.parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},'*');
+      }catch(err){console.warn('postMessage 失敗:',err);}
+      if(demoMode||!gasUrl){
+        $('syncStatusBox').textContent='本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+        return;
+      }
+      try{
+        await fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(record)});
+        $('syncStatusBox').textContent='成績已送出至 Google Apps Script 試算表（GameLogs）。';
+      }catch(err){
+        console.error('GAS 寫入失敗:',err);
+        $('syncStatusBox').textContent='GAS 連線暫時無回應，成績已保留於本機紀錄。';
+      }
+    }
+
+    $('startBtn').addEventListener('click',startRound);
+    $('replayBtn').addEventListener('click',startRound);
+    $('clearBoardBtn').addEventListener('click',()=>{
+      if(!state.running||state.ended||state.lockedSolve)return;
+      state.grid=Array.from({length:state.size},()=>Array(state.size).fill(0));
+      playTone(300,.06,'sine',.04); renderBoard();
+      $('statusFeedback').textContent='本題已重設，重新觀察列與欄目標。';
+    });
+    $('skipPuzzleBtn').addEventListener('click',()=>{
+      if(!state.running||state.ended||state.lockedSolve)return;
+      state.combo=0; generatePuzzle(); updateHud(); playTone(220,.08,'sawtooth',.04);
+      $('statusFeedback').textContent='已更換題目，連擊倍率重置。';
+    });
+
+    generatePuzzle();
+    updateHud();
+  })();
   </script>
 </body>
 </html>
