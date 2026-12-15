@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LAPS遊戲平台 — 學生遊戲平台與 GAS 串接中心</title>
+  <title>LAPS 遊戲平台 — 龍安資訊社團與學科互動挑戰</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       theme: {
@@ -21,391 +21,206 @@
     };
   </script>
   <style>
-    /* 明亮專業教育平台底色與細緻網格 */
     body {
       background-color: #F4F7FB;
       color: #0F172A;
-      font-family: 'Noto Sans TC', 'Inter', system-ui, sans-serif;
-      overflow-x: hidden;
-    }
-
-    .ambient-grid {
       background-image:
-        radial-gradient(circle at 15% 10%, rgba(79, 70, 229, 0.06), transparent 38%),
-        radial-gradient(circle at 86% 16%, rgba(13, 148, 136, 0.06), transparent 40%),
-        linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-    }
-
-    /* 客製捲軸 */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #EEF2F7;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94A3B8;
+        radial-gradient(circle at 12% 8%, rgba(79, 70, 229, 0.06), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(13, 148, 136, 0.06), transparent 38%),
+        linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
     }
   </style>
 </head>
-<body class="ambient-grid min-h-screen text-slate-900 antialiased selection:bg-indigo-600/15 selection:text-indigo-900">
-  <!-- 全域訊息提示列（取代 alert） -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
-
-  <!-- 行動版頂部列 -->
-  <header class="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-2.5">
-      <div id="mobileLogoContainer" class="w-9 h-9 rounded-xl bg-indigo-50 border border-indigo-200/80 flex items-center justify-center text-indigo-600 overflow-hidden shrink-0">
-        <img id="mobileLogoImg" src="./longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
-        <svg id="mobileLogoFallback" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
-          <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-        </svg>
+<body class="min-h-screen flex flex-col lg:flex-row">
+  <!-- 左側側邊欄 -->
+  <aside class="w-full lg:w-72 shrink-0 bg-white border-b lg:border-b-0 lg:border-r border-slate-200/90 flex flex-col justify-between p-4 lg:p-5">
+    <div class="space-y-5">
+      <!-- 品牌標題 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white font-mono font-extrabold flex items-center justify-center shadow-sm">
+          ✦
+        </div>
+        <div>
+          <div class="text-base font-black tracking-tight text-slate-900">LAPS遊戲平台</div>
+          <div class="text-[11px] font-mono tracking-wider text-slate-500">LONGAN · ARCADE</div>
+        </div>
       </div>
-      <div>
-        <div class="text-sm font-bold tracking-wide text-slate-900">LAPS遊戲平台</div>
-        <div class="text-[11px] text-slate-500">學生遊戲中心</div>
+
+      <!-- 目前登入學員卡片 -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/90 p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500">目前登入學員</span>
+          <button id="editProfileBtn" type="button" class="text-xs font-bold text-indigo-600 hover:text-indigo-700 cursor-pointer">
+            編輯資料
+          </button>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="sidebarSeatBadge" class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">
+            01
+          </div>
+          <div class="min-w-0">
+            <div id="sidebarStudentName" class="text-sm font-extrabold text-slate-900 truncate">訪客學員</div>
+            <div id="sidebarStudentMeta" class="text-xs font-mono text-slate-500 truncate">座號 -- · 學號 GUEST</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 導覽選單 -->
+      <nav class="space-y-1">
+        <button type="button" data-nav="arcade" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 cursor-pointer">
+          <span>🎮</span>
+          <span>遊戲選擇與排行榜</span>
+        </button>
+        <button type="button" data-nav="history" class="nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">
+          <span>📊</span>
+          <span>完整紀錄明細</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- 底部狀態 -->
+    <div class="pt-5 mt-5 border-t border-slate-200/80 space-y-2 text-xs">
+      <div class="flex items-center justify-between">
+        <span class="text-slate-500">紀錄狀態</span>
+        <span id="recordModeBadge" class="px-2.5 py-0.5 rounded-full font-bold bg-amber-100 text-amber-800">
+          ● 本機＋雲端
+        </span>
+      </div>
+      <div class="flex items-center justify-between text-slate-500">
+        <span>創作者</span>
+        <span class="font-bold text-slate-700">龍安資科老師黃詠澂</span>
       </div>
     </div>
-    <button id="mobileMenuBtn" type="button" class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition cursor-pointer" aria-label="開啟選單">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-      </svg>
-    </button>
-  </header>
+  </aside>
 
-  <!-- 主版面容器 -->
-  <div class="max-w-[1440px] mx-auto flex min-h-screen">
-    <!-- 左側導覽側邊欄 -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-72 bg-white/95 lg:bg-white/90 backdrop-blur-xl border-r border-slate-200/90 flex flex-col justify-between transition-transform duration-200 -translate-x-full lg:translate-x-0">
-      <div class="p-5 space-y-6 overflow-y-auto">
-        <!-- 品牌標題 -->
-        <div class="hidden lg:flex items-center justify-between gap-2 pb-4 border-b border-slate-200/80">
-          <div class="flex items-center gap-3 min-w-0">
-            <div id="desktopLogoContainer" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-50 to-teal-50 border border-indigo-200/80 flex items-center justify-center text-indigo-600 shadow-2xs overflow-hidden shrink-0">
-              <img id="desktopLogoImg" src="./longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
-              <svg id="desktopLogoFallback" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-                <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
-                <circle cx="12" cy="12" r="2.2" fill="currentColor" />
-              </svg>
-            </div>
-            <div class="min-w-0">
-              <h1 class="text-base font-bold tracking-wide text-slate-900 leading-tight truncate">LAPS遊戲平台</h1>
-              <p class="text-xs font-mono text-indigo-600 font-medium truncate">LONGAN · ARCADE</p>
-            </div>
-          </div>
-          <!-- 管理按鈕已隱藏 -->
-          <button id="openLogoConfigBtn" type="button" title="設定龍安 LOGO 路徑" class="hidden" aria-label="設定龍安 LOGO 路徑">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- 學生檔案卡片 -->
-        <div class="rounded-2xl bg-slate-50/90 border border-slate-200/90 p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-slate-500">目前登入學員</span>
-            <button id="editProfileBtn" type="button" class="text-xs text-indigo-600 hover:text-indigo-700 font-semibold transition cursor-pointer">
-              編輯資料
-            </button>
-          </div>
-          <div class="flex items-center gap-3">
-            <div id="avatarBadge" class="w-11 h-11 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 font-mono font-bold flex items-center justify-center text-sm shrink-0">
-              --
-            </div>
-            <div class="min-w-0">
-              <div id="displayStudentName" class="text-sm font-bold text-slate-900 truncate">尚未登入</div>
-              <div class="text-xs text-slate-500 font-mono truncate">
-                座號 <span id="displayStudentSeat">--</span> · 學號 <span id="displayStudentId">請先登入</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 主選單切換 -->
-        <nav class="space-y-1.5" aria-label="主要功能">
-          <div class="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">選單</div>
-          <button data-tab="lobby" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/90 transition cursor-pointer">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-            </svg>
-            <span>遊戲選擇與排行榜</span>
-          </button>
-
-          <button data-tab="history" type="button" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-transparent transition cursor-pointer">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-            <span>完整紀錄明細</span>
-          </button>
-
-          <!-- 教師 GAS 與系統設定按鈕保持隱藏 -->
-          <button data-tab="gas" type="button" class="nav-tab hidden">
-            <span>教師 GAS 與系統設定</span>
-          </button>
-        </nav>
+  <!-- 右側主內容區 -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+    <!-- 頂部標題與快速啟動下拉選單 -->
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 id="pageMainTitle" class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">遊戲選擇與排行榜</h1>
+        <p id="pageSubTitle" class="text-sm text-slate-500 mt-1">挑選想玩的遊戲，挑戰各關卡排行榜高分</p>
       </div>
 
-      <!-- 側邊欄底部連線狀態與創作者 -->
-      <div class="p-4 border-t border-slate-200/90 bg-slate-50/90 space-y-2">
-        <div class="flex items-center justify-between text-xs">
-          <span class="text-slate-500">紀錄狀態</span>
-          <span id="sidebarConnectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-            本機紀錄
+      <div class="flex flex-wrap items-center gap-2.5 relative">
+        <button id="refreshLeaderboardBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-bold shadow-xs transition cursor-pointer">
+          重新整理榜單 ↻
+        </button>
+
+        <!-- 右上角快速選遊戲下拉選單 -->
+        <div class="relative">
+          <button id="quickLaunchBtn" type="button" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold shadow-sm flex items-center gap-2 transition cursor-pointer">
+            <span>快速選遊戲</span>
+            <span id="quickLaunchArrow">▾</span>
+          </button>
+          <div id="quickLaunchMenu" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-xl py-1.5 z-40 max-h-96 overflow-y-auto">
+            <!-- 由 JS 填入所有遊戲 -->
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 同步進度條 -->
+    <div id="syncProgressWrap" class="hidden w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
+      <div id="syncProgressBar" class="h-full w-1/3 bg-indigo-600 transition-all duration-300"></div>
+    </div>
+
+    <!-- 分頁 1：遊戲選擇與排行榜 -->
+    <section id="view-arcade" class="space-y-8">
+      <!-- 各遊戲排行榜長條圖 -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black text-slate-900">各遊戲排行榜長條圖</h2>
+            <p class="text-xs text-slate-500">以水平長條比例呈現各款遊戲最高紀錄與前 3 名表現</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-mono font-bold text-slate-600">
+            BAR LEADERBOARD · TOP 3
           </span>
         </div>
-        <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-200/80">
-          <span>創作者</span>
-          <span class="text-slate-800 font-semibold">龍安資科老師黃詠澂</span>
+
+        <div id="perGameLeaderboardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- 由 JS 渲染每款遊戲長條圖卡片 -->
         </div>
       </div>
-    </aside>
 
-    <!-- 行動版遮罩 -->
-    <div id="mobileOverlay" class="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-xs hidden lg:hidden"></div>
-
-    <!-- 右側主內容區 -->
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-8">
-      <!-- 頂部簡潔列 -->
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200/90">
+      <!-- 選擇遊戲專頁開始挑戰 -->
+      <div class="space-y-3">
         <div>
-          <h2 id="pageHeading" class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">遊戲選擇與排行榜</h2>
-          <p id="pageSubheading" class="text-xs sm:text-sm text-slate-500 mt-0.5">挑選想玩的遊戲，挑戰各關卡排行榜高分</p>
+          <h2 class="text-lg font-black text-slate-900">選擇遊戲專頁開始挑戰</h2>
+          <p class="text-xs text-slate-500">所有遊戲皆以獨立專頁開啟，遊玩結算後將自動記錄到排行榜與試算表。</p>
         </div>
-        <div class="flex items-center gap-2.5">
-          <button id="syncNowHeaderBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-teal-700 shadow-2xs transition cursor-pointer">
-            <span>重新整理榜單</span>
-            <span>↻</span>
-          </button>
 
-          <!-- 快速啟動遊戲下拉選單 -->
-          <div class="relative" id="quickGameDropdownWrapper">
-            <button id="quickLaunchFirstGameBtn" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
-              <span>快速選遊戲</span>
-              <svg class="w-4 h-4 transition-transform duration-150" id="quickLaunchChevron" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-            <div id="quickGameDropdownMenu" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-white border border-slate-200 shadow-xl p-1.5 z-40 space-y-0.5">
-              <!-- 由 JS 動態填入所有已串接遊戲 -->
-            </div>
-          </div>
+        <div id="gameSlotsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <!-- 由 JS 渲染遊戲卡片 -->
         </div>
       </div>
+    </section>
 
-      <!-- 分頁 1：遊戲選擇與排行榜 -->
-      <section id="tab-lobby" class="tab-panel space-y-8">
-        <!-- 各遊戲排行榜基本數據（長條圖卡片） -->
-        <div class="space-y-3.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-base sm:text-lg font-bold text-slate-900">各遊戲排行榜長條圖</h3>
-              <p class="text-xs text-slate-500">以水平長條比例呈現各款遊戲最高紀錄與前 3 名表現</p>
-            </div>
-            <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-mono font-semibold text-slate-600">
-              BAR LEADERBOARD · TOP 3
-            </span>
-          </div>
-          <div id="perGameLeaderboardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            <!-- 由 JS 動態渲染各遊戲長條圖排行榜 -->
-          </div>
-        </div>
-
-        <!-- 遊戲選擇專頁卡片區 -->
-        <div class="space-y-3.5">
+    <!-- 分頁 2：完整紀錄明細 -->
+    <section id="view-history" class="hidden space-y-4">
+      <div class="rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900">選擇遊戲專頁開始挑戰</h3>
-            <p class="text-xs text-slate-500">所有遊戲皆以獨立專頁開啟，遊玩結算後將自動記錄到排行榜與試算表。</p>
+            <h2 class="text-lg font-black text-slate-900">完整遊玩紀錄明細</h2>
+            <p class="text-xs text-slate-500">彙整本機與 GAS 試算表同步紀錄，可依遊戲篩選</p>
           </div>
-          <div id="gameSlotsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            <!-- 由 JS 動態渲染遊戲卡片 -->
-          </div>
-        </div>
-      </section>
-
-      <!-- 分頁 2：完整紀錄明細 -->
-      <section id="tab-history" class="tab-panel hidden space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-2xs">
-            <div class="text-xs text-slate-500">符合條件紀錄數</div>
-            <div id="statTotalRecords" class="text-2xl font-mono font-extrabold text-slate-900 mt-1">0</div>
-            <div id="statDataSourceNote" class="text-xs text-indigo-600 font-medium mt-1">本機紀錄</div>
-          </div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-2xs">
-            <div class="text-xs text-slate-500">最高得分紀錄</div>
-            <div id="statHighestScore" class="text-2xl font-mono font-extrabold text-amber-600 mt-1">0</div>
-            <div id="statHighestHolder" class="text-xs text-slate-500 mt-1 truncate">尚無紀錄</div>
-          </div>
-          <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-2xs">
-            <div class="text-xs text-slate-500">累計遊玩時長</div>
-            <div id="statTotalDuration" class="text-2xl font-mono font-extrabold text-teal-700 mt-1">0s</div>
-            <div id="statGasStatus" class="text-xs text-slate-500 mt-1">GAS 已連線</div>
-          </div>
+          <select id="historyGameFilter" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-700">
+            <option value="ALL">全部遊戲</option>
+          </select>
         </div>
 
-        <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="flex flex-col sm:flex-row gap-2.5 flex-1">
-              <input id="filterStudentInput" type="text" placeholder="搜尋學員姓名或學號..." class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-indigo-500" />
-              <select id="filterGameSelect" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-indigo-500">
-                <option value="ALL">全部遊戲</option>
-                <option value="voxel-survivor">Voxel Survivor: Infinite Rush</option>
-                <option value="logic-grid">邏輯數陣</option>
-                <option value="word-dash">單字星際衝刺</option>
-                <option value="reflex-rail">反應力光軌</option>
-                <option value="core-guard">核心防禦</option>
-                <option value="lantern-delve">幻影地牢</option>
-                <option value="math-quest">星艦數學挑戰</option>
-                <option value="chinese-quest">星艦國文挑戰</option>
-                <option value="math-forge">星艦算式拼組</option>
-                <option value="chinese-forge">星艦國文拼詞</option>
-              </select>
-            </div>
-            <button id="refreshHistoryBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-xs sm:text-sm font-semibold transition cursor-pointer">
-              重新同步紀錄 ↻
-            </button>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr class="border-b border-slate-200 text-xs text-slate-500 font-semibold">
-                  <th class="py-2.5 px-3">時間</th>
-                  <th class="py-2.5 px-3">學員</th>
-                  <th class="py-2.5 px-3">遊戲</th>
-                  <th class="py-2.5 px-3 text-right">得分</th>
-                  <th class="py-2.5 px-3 text-right">關卡/年級</th>
-                  <th class="py-2.5 px-3 text-right">時長</th>
-                  <th class="py-2.5 px-3">狀態</th>
-                </tr>
-              </thead>
-              <tbody id="historyTableBody" class="divide-y divide-slate-100">
-                <!-- 由 JS 動態填入 -->
-              </tbody>
-            </table>
-          </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 font-bold">
+                <th class="py-2.5 px-3">時間</th>
+                <th class="py-2.5 px-3">學員</th>
+                <th class="py-2.5 px-3">遊戲</th>
+                <th class="py-2.5 px-3 text-right">得分</th>
+                <th class="py-2.5 px-3 text-right">波次／年級</th>
+                <th class="py-2.5 px-3 text-right">秒數</th>
+                <th class="py-2.5 px-3">狀態</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody" class="divide-y divide-slate-100">
+              <!-- 由 JS 渲染 -->
+            </tbody>
+          </table>
         </div>
-      </section>
-
-      <!-- 分頁 3：教師 GAS 設定（預設隱藏） -->
-      <section id="tab-gas" class="tab-panel hidden space-y-5">
-        <div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-base font-bold text-slate-900">GAS 連線與系統工具</h3>
-            <button id="demoModeToggle" type="button" role="switch" aria-checked="false" class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full bg-slate-300 transition-colors">
-              <span id="demoModeKnob" class="pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow transition"></span>
-            </button>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <input id="gasUrlInput" type="url" class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-mono text-slate-900" />
-            <button id="saveGasUrlBtn" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold cursor-pointer">儲存網址</button>
-            <button id="testGasPingBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold cursor-pointer">測試連線</button>
-          </div>
-          <div id="gasDiagnosticBox" class="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs font-mono text-slate-600">
-            尚未執行連線測試。
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="downloadIndexBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">下載 index.html</button>
-            <button id="copyGasCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">複製 Code.gs</button>
-            <button id="downloadGasCodeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">下載 Code.gs</button>
-          </div>
-          <pre id="gasCodeBlock" class="hidden">function doGet(e) {
-  const action = (e && e.parameter && e.parameter.action) || 'ping';
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName('GameLogs');
-  if (action === 'ping') {
-    return ContentService.createTextOutput(JSON.stringify({ ok: true, message: 'LAPS GAS Pong', timestamp: new Date().toISOString() })).setMimeType(ContentService.MimeType.JSON);
-  }
-  const rows = sheet ? sheet.getDataRange().getValues() : [];
-  const records = [];
-  for (let i = 1; i < rows.length; i++) {
-    records.push({
-      timestamp: rows[i][0],
-      studentId: rows[i][1],
-      studentName: rows[i][2],
-      gameId: rows[i][3],
-      gameName: rows[i][4],
-      score: Number(rows[i][5] || 0),
-      wave: Number(rows[i][6] || 1),
-      durationSec: Number(rows[i][7] || 0),
-      status: rows[i][8] || '已同步',
-    });
-  }
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, records })).setMimeType(ContentService.MimeType.JSON);
-}
-function doPost(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName('GameLogs');
-  if (!sheet) {
-    sheet = ss.insertSheet('GameLogs');
-    sheet.appendRow(['timestamp', 'studentId', 'studentName', 'gameId', 'gameName', 'score', 'wave', 'durationSec', 'status']);
-  }
-  const data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-  sheet.appendRow([
-    data.timestamp || new Date().toISOString(),
-    data.studentId || 'GUEST',
-    data.studentName || '學員',
-    data.gameId || 'game',
-    data.gameName || '遊戲',
-    Number(data.score || 0),
-    Number(data.wave || 1),
-    Number(data.durationSec || 0),
-    '已寫入',
-  ]);
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
-}</pre>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <!-- 學生資料編輯 Modal -->
-  <div id="profileModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xl">
-      <div class="flex items-center justify-between">
-        <h3 class="text-lg font-bold text-slate-900">學員登入 / 編輯資料</h3>
-        <button id="closeProfileModalBtn" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none cursor-pointer">&times;</button>
       </div>
-      <form id="profileForm" class="space-y-3.5">
+    </section>
+  </main>
+
+  <!-- 學員資料編輯 Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-slate-900">學員登入資料</h3>
+        <button id="closeProfileModalBtn" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
         <div>
-          <label class="block text-xs text-slate-500 mb-1">學員姓名 / 暱稱</label>
-          <input id="inputStudentName" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 focus:outline-none focus:border-indigo-500" />
+          <label class="block text-xs font-bold text-slate-600 mb-1">姓名</label>
+          <input id="inputStudentName" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-indigo-500" placeholder="例如：王小明" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-slate-500 mb-1">座號</label>
-            <input id="inputStudentSeat" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 focus:outline-none focus:border-indigo-500" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">座號</label>
+            <input id="inputStudentSeat" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono focus:outline-none focus:border-indigo-500" placeholder="01" />
           </div>
           <div>
-            <label class="block text-xs text-slate-500 mb-1">學號 / ID</label>
-            <input id="inputStudentId" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-mono text-slate-900 focus:outline-none focus:border-indigo-500" />
+            <label class="block text-xs font-bold text-slate-600 mb-1">學號</label>
+            <input id="inputStudentId" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 font-mono focus:outline-none focus:border-indigo-500" placeholder="S114001" />
           </div>
         </div>
-        <div class="pt-2 flex justify-end gap-2.5">
-          <button id="cancelProfileBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium cursor-pointer">取消</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">儲存學員資料</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 外部遊戲內嵌舞台 Modal -->
-  <div id="slotModal" class="fixed inset-0 z-50 hidden bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-    <div class="w-full max-w-4xl rounded-3xl bg-white border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] shadow-2xl">
-      <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
-        <h3 id="slotModalTitle" class="text-base sm:text-lg font-bold text-slate-900">遊戲插槽</h3>
-        <button id="closeSlotModalBtn" type="button" class="px-3 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium cursor-pointer">關閉</button>
       </div>
-      <div id="slotModalBody" class="p-5 overflow-y-auto space-y-4 flex-1"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelProfileBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold cursor-pointer">取消</button>
+        <button id="saveProfileBtn" type="button" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold cursor-pointer">儲存資料</button>
+      </div>
     </div>
   </div>
 
@@ -413,757 +228,31 @@ function doPost(e) {
     (function () {
       'use strict';
 
-      // =====================================================================
-      // 1. 狀態管理與本機儲存常數
-      // =====================================================================
-      const STORAGE_KEYS = {
-        PROFILE: 'starfleet_hub_profile_v1',
-        GAS_URL: 'starfleet_hub_gas_url_v1',
-        DEMO_MODE: 'starfleet_hub_demo_mode_v1',
-        HISTORY: 'starfleet_hub_history_v1',
-        SLOTS: 'starfleet_hub_slots_v1',
-        LOGO_PATH: 'laps_hub_logo_path_v1',
-      };
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HISTORY_KEY = 'starfleet_hub_history_v1';
+      const GAS_KEY = 'starfleet_hub_gas_url_v1';
 
-      const DEFAULT_LOGO_PATH = './longan-logo.png';
-      const DEFAULT_GAS_EXEC_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
-
-      const DEFAULT_PROFILE = {
-        name: '',
-        seat: '',
-        id: '',
-      };
-
-      const DEFAULT_SLOTS = [
-        {
-          id: 'voxel-survivor',
-          title: 'Voxel Survivor: Infinite Rush',
-          tag: '3D 生存射擊',
-          url: './voxel-survivor.html',
-          embedMode: 'newtab',
-          description: '外接專頁 voxel-survivor.html，支援角色進化、BOSS 挑戰與 GAS 紀錄。',
-        },
-        {
-          id: 'logic-grid',
-          title: '邏輯數陣',
-          tag: '思維訓練',
-          url: './logic-grid.html',
-          embedMode: 'newtab',
-          description: '3×3 與 4×4 能量矩陣推演挑戰，限時解題拿連擊與剩餘時間獎勵。',
-        },
-        {
-          id: 'word-dash',
-          title: '單字星際衝刺',
-          tag: '語文挑戰',
-          url: './word-dash.html',
-          embedMode: 'newtab',
-          description: '上方提示詞搭配 4 選 1 攔截方塊，答對加分與連擊，答錯扣時並可替換題庫。',
-        },
-        {
-          id: 'reflex-rail',
-          title: '反應力光軌',
-          tag: '專注敏捷',
-          url: './reflex-rail.html',
-          embedMode: 'newtab',
-          description: '三軌節奏與反應衝刺小遊戲，支援 A/S/D、J/K/L 與觸控點擊，結算自動回傳成績。',
-        },
-        {
-          id: 'core-guard',
-          title: '核心防禦',
-          tag: '策略守門',
-          url: './core-guard.html',
-          embedMode: 'newtab',
-          description: '點擊攔截靠近龍安核心的能量球與 ★ 星標目標，每波可選 1 項強化方向，結算自動回傳成績。',
-        },
-        {
-          id: 'lantern-delve',
-          title: '幻影地牢',
-          tag: '光影探險',
-          url: './lantern-delve.html',
-          embedMode: 'newtab',
-          description: '提著暖光燈籠深入暗影地牢，尋找鑰匙開啟傳送門、閃避守衛與陷阱並收集寶石，結算自動回傳成績。',
-        },
-        {
-          id: 'math-quest',
-          title: '星艦數學挑戰',
-          tag: '1~6年級數學',
-          url: './math-quest.html',
-          embedMode: 'newtab',
-          description: '支援 1～6 年級不同程度題型選擇，大按鈕點擊作答適合平板操作，限時拼連擊與高分。',
-        },
-        {
-          id: 'chinese-quest',
-          title: '星艦國文挑戰',
-          tag: '1~6年級國文',
-          url: './chinese-quest.html',
-          embedMode: 'newtab',
-          description: '支援 1～6 年級注音、量詞、成語、修辭與文意理解，大按鈕點擊作答適合平板操作。',
-        },
-        {
-          id: 'math-forge',
-          title: '星艦算式拼組',
-          tag: '1~6年級拼算式',
-          url: './math-forge.html',
-          embedMode: 'newtab',
-          description: '自選 1～6 年級程度，點選數字牌與運算子牌組合成目標數值，免看選擇題也能動手算。',
-        },
-        {
-          id: 'chinese-forge',
-          title: '星艦國文拼詞',
-          tag: '1~6年級拼詞',
-          url: './chinese-forge.html',
-          embedMode: 'newtab',
-          description: '依語意線索從字卡中依序點選拼出詞語與成語，支援 1～6 年級程度與平板點擊。',
-        },
+      const GAME_SLOTS = [
+        { id: 'voxel-survivor', title: 'Voxel Survivor: Infinite Rush', href: './voxel-survivor.html', tag: '3D 射擊生存', desc: '操控戰士在立體戰場走位射擊、累積擊殺與進化技能。' },
+        { id: 'reflex-rail', title: '反應力光軌', href: './reflex-rail.html', tag: '三軌節奏反應', desc: '三條光軌節奏方塊與刺障挑戰，考驗專注與連擊手感。' },
+        { id: 'logic-grid', title: '邏輯數陣', href: './logic-grid.html', tag: '矩陣邏輯推演', desc: '依行列目標數量切換能量格，解鎖 3×3 與 4×4 數陣。' },
+        { id: 'word-dash', title: '單字星際衝刺', href: './word-dash.html', tag: '知識限時攔截', desc: '在倒數結束前攔截正確單字或知識選項，越答越快。' },
+        { id: 'core-guard', title: '核心防禦', href: './core-guard.html', tag: '環形光束守衛', desc: '守護中央龍安核心，攔截能量球並在波次間選擇強化方向。' },
+        { id: 'lantern-delve', title: '幻影地牢', href: './lantern-delve.html', tag: '燈籠光影探險', desc: '提著暖光燈籠深入暗影地牢，尋找鑰匙開啟傳送門。' },
+        { id: 'math-quest', title: '星艦數學挑戰', href: './math-quest.html', tag: '1～6 年級數學', desc: '支援 1～6 年級程度切換與平板大按鈕點擊作答。' },
+        { id: 'chinese-quest', title: '星艦國文挑戰', href: './chinese-quest.html', tag: '1～6 年級國文', desc: '涵蓋注音、量詞、多音字、成語與修辭，1～6 年級自選。' },
+        { id: 'math-forge', title: '星艦算式拼組', href: './math-forge.html', tag: '算式建構動手玩', desc: '點選數字牌與運算子牌拼出目標數值，支援 1～6 年級。' },
+        { id: 'chinese-forge', title: '星艦國文拼詞', href: './chinese-forge.html', tag: '字卡拼組鍛造', desc: '依語意線索點選字卡拼出詞語與成語，支援 1～6 年級。' },
       ];
 
-      function loadJson(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          if (!raw) return fallback;
-          const parsed = JSON.parse(raw);
-          return parsed ?? fallback;
-        } catch (err) {
-          console.warn('讀取本機資料失敗:', key, err);
-          return fallback;
-        }
-      }
-
-      function saveJson(key, value) {
-        try {
-          localStorage.setItem(key, JSON.stringify(value));
-        } catch (err) {
-          console.warn('儲存本機資料失敗:', key, err);
-        }
-      }
-
-      function normalizeSavedSlots(savedSlots) {
-        if (!Array.isArray(savedSlots) || savedSlots.length === 0) {
-          return DEFAULT_SLOTS;
-        }
-        const merged = DEFAULT_SLOTS.map((defSlot) => {
-          const found = savedSlots.find((s) => s && s.id === defSlot.id);
-          if (!found) return defSlot;
-          return {
-            ...defSlot,
-            ...found,
-            url: (found.url && found.url.trim()) ? found.url.trim() : defSlot.url,
-          };
-        });
-        return merged;
-      }
-
       const state = {
-        profile: loadJson(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE),
-        gasUrl: (localStorage.getItem(STORAGE_KEYS.GAS_URL) || '').trim() || DEFAULT_GAS_EXEC_URL,
-        demoMode: localStorage.getItem(STORAGE_KEYS.DEMO_MODE) === 'true',
-        history: loadJson(STORAGE_KEYS.HISTORY, []),
-        slots: normalizeSavedSlots(loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS)),
-        logoPath: (localStorage.getItem(STORAGE_KEYS.LOGO_PATH) || DEFAULT_LOGO_PATH).trim() || DEFAULT_LOGO_PATH,
-        activeTab: 'lobby',
+        profile: { id: 'GUEST', name: '訪客學員', seat: '01' },
+        gasUrl: DEFAULT_GAS_URL,
+        history: [],
+        activeTab: 'arcade',
+        filterGame: 'ALL',
       };
-
-      // =====================================================================
-      // 2. 訊息提示、選單切換與學員資料同步
-      // =====================================================================
-      function showToast(message, type = 'info') {
-        const container = document.getElementById('toastContainer');
-        if (!container) return;
-        const styleMap = {
-          success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
-          warn: 'bg-amber-50 border-amber-200 text-amber-900',
-          info: 'bg-white border-indigo-200 text-slate-800',
-        };
-        const toast = document.createElement('div');
-        toast.className = `pointer-events-auto rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium shadow-lg transition-all duration-200 ${styleMap[type] || styleMap.info}`;
-        toast.textContent = message;
-        container.appendChild(toast);
-
-        setTimeout(() => {
-          toast.classList.add('opacity-0', 'translate-y-2');
-          setTimeout(() => toast.remove(), 220);
-        }, 3000);
-      }
-
-      function closeMobileSidebar() {
-        document.getElementById('sidebar').classList.add('-translate-x-full');
-        document.getElementById('mobileOverlay').classList.add('hidden');
-      }
-
-      function openMobileSidebar() {
-        document.getElementById('sidebar').classList.remove('-translate-x-full');
-        document.getElementById('mobileOverlay').classList.remove('hidden');
-      }
-
-      function switchTab(tabName) {
-        const validTabs = ['lobby', 'history', 'gas'];
-        const targetTab = validTabs.includes(tabName) ? tabName : 'lobby';
-        state.activeTab = targetTab;
-
-        const headingMap = {
-          lobby: '遊戲選擇與排行榜',
-          history: '完整紀錄明細',
-          gas: '教師 GAS 與系統設定',
-        };
-        const subheadingMap = {
-          lobby: '挑選想玩的遊戲，挑戰各關卡排行榜高分',
-          history: '查詢各款遊戲的遊玩紀錄與得分明細',
-          gas: '管理 GAS 試算表連線、模擬模式與匯出檔案',
-        };
-        document.getElementById('pageHeading').textContent = headingMap[targetTab];
-        document.getElementById('pageSubheading').textContent = subheadingMap[targetTab];
-
-        document.querySelectorAll('.tab-panel').forEach((panel) => {
-          panel.classList.toggle('hidden', panel.id !== `tab-${targetTab}`);
-        });
-
-        document.querySelectorAll('.nav-tab').forEach((btn) => {
-          const isActive = btn.dataset.tab === targetTab;
-          btn.className = isActive
-            ? 'nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/90 transition cursor-pointer'
-            : 'nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100/80 border border-transparent transition cursor-pointer';
-        });
-
-        closeMobileSidebar();
-      }
-
-      function isProfileComplete(prof) {
-        return Boolean(
-          prof &&
-            String(prof.name || '').trim() &&
-            String(prof.seat || '').trim() &&
-            String(prof.id || '').trim()
-        );
-      }
-
-      function syncProfileAndModeUI() {
-        const loggedIn = isProfileComplete(state.profile);
-        const seatText = loggedIn ? String(state.profile.seat).padStart(2, '0') : '--';
-        document.getElementById('avatarBadge').textContent = seatText;
-        document.getElementById('displayStudentName').textContent = loggedIn ? state.profile.name : '尚未登入';
-        document.getElementById('displayStudentSeat').textContent = loggedIn ? state.profile.seat : '--';
-        document.getElementById('displayStudentId').textContent = loggedIn ? state.profile.id : '請先登入';
-        document.getElementById('gasUrlInput').value = state.gasUrl;
-
-        const toggleBtn = document.getElementById('demoModeToggle');
-        const knob = document.getElementById('demoModeKnob');
-        toggleBtn.setAttribute('aria-checked', String(state.demoMode));
-        if (state.demoMode) {
-          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-amber-400 transition-colors';
-          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-5 transform rounded-full bg-slate-950 shadow transition';
-        } else {
-          toggleBtn.className = 'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-transparent bg-slate-300 transition-colors';
-          knob.className = 'pointer-events-none inline-block h-5 w-5 translate-x-0 transform rounded-full bg-white shadow transition';
-        }
-
-        const badge = document.getElementById('sidebarConnectionBadge');
-        const gasStatusCard = document.getElementById('statGasStatus');
-        if (state.demoMode || !state.gasUrl) {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-medium';
-          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>本機紀錄';
-          if (gasStatusCard) {
-            gasStatusCard.textContent = state.demoMode ? '本機模擬模式' : '未設定 GAS';
-            gasStatusCard.className = 'text-xs font-semibold text-amber-700 mt-1';
-          }
-        } else {
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium';
-          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>雲端已連線';
-          if (gasStatusCard) {
-            gasStatusCard.textContent = 'GAS 已連線';
-            gasStatusCard.className = 'text-xs font-semibold text-emerald-700 mt-1';
-          }
-        }
-      }
-
-      function openProfileModal(isMandatoryLogin = false) {
-        document.getElementById('inputStudentName').value = state.profile.name || '';
-        document.getElementById('inputStudentSeat').value = state.profile.seat || '';
-        document.getElementById('inputStudentId').value = state.profile.id || '';
-        const canDismiss = !isMandatoryLogin && isProfileComplete(state.profile);
-        document.getElementById('closeProfileModalBtn').classList.toggle('hidden', !canDismiss);
-        document.getElementById('cancelProfileBtn').classList.toggle('hidden', !canDismiss);
-        document.getElementById('profileModal').dataset.mandatory = isMandatoryLogin ? 'true' : 'false';
-        document.getElementById('profileModal').classList.remove('hidden');
-      }
-
-      function ensureLoggedIn() {
-        if (!isProfileComplete(state.profile)) {
-          openProfileModal(true);
-          showToast('請先完成學員登入（姓名、座號、學號）再開始遊玩', 'warn');
-          return false;
-        }
-        return true;
-      }
-
-      // =====================================================================
-      // 3. 遊戲卡片、下拉選單與啟動專頁
-      // =====================================================================
-      function closeQuickGameDropdown() {
-        const menu = document.getElementById('quickGameDropdownMenu');
-        const btn = document.getElementById('quickLaunchFirstGameBtn');
-        const chevron = document.getElementById('quickLaunchChevron');
-        if (menu) menu.classList.add('hidden');
-        if (btn) btn.setAttribute('aria-expanded', 'false');
-        if (chevron) chevron.classList.remove('rotate-180');
-      }
-
-      function toggleQuickGameDropdown(e) {
-        e.stopPropagation();
-        const menu = document.getElementById('quickGameDropdownMenu');
-        const btn = document.getElementById('quickLaunchFirstGameBtn');
-        const chevron = document.getElementById('quickLaunchChevron');
-        if (!menu || !btn) return;
-        const willOpen = menu.classList.contains('hidden');
-        if (willOpen) {
-          menu.classList.remove('hidden');
-          btn.setAttribute('aria-expanded', 'true');
-          if (chevron) chevron.classList.add('rotate-180');
-        } else {
-          closeQuickGameDropdown();
-        }
-      }
-
-      function launchGameSlot(slot) {
-        if (!slot || !slot.url) return;
-        const sep = slot.url.includes('?') ? '&' : '?';
-        const extraGas = state.gasUrl ? `&gasUrl=${encodeURIComponent(state.gasUrl)}` : '';
-        const fullUrl = `${slot.url}${sep}studentId=${encodeURIComponent(state.profile.id)}&studentName=${encodeURIComponent(state.profile.name)}${extraGas}`;
-
-        if (slot.embedMode === 'iframe') {
-          document.getElementById('slotModalTitle').textContent = `${slot.title} — 學員：${state.profile.name}`;
-          document.getElementById('slotModalBody').innerHTML = `
-            <div class="space-y-3">
-              <div class="text-xs text-slate-500 flex flex-wrap items-center justify-between gap-2">
-                <span>已帶入學員：<strong class="text-slate-800">${escapeHtml(state.profile.name)}</strong>（${escapeHtml(state.profile.id)}）</span>
-                <a href="${escapeAttr(fullUrl)}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 font-semibold hover:underline">另開新分頁 ↗</a>
-              </div>
-              <div class="w-full h-[62vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-950">
-                <iframe src="${escapeAttr(fullUrl)}" class="w-full h-full border-0" allowfullscreen></iframe>
-              </div>
-            </div>
-          `;
-          document.getElementById('slotModal').classList.remove('hidden');
-          return;
-        }
-
-        window.open(fullUrl, '_blank', 'noopener,noreferrer');
-        showToast(`已開啟「${slot.title}」`, 'info');
-      }
-
-      function closeSlotModal() {
-        document.getElementById('slotModal').classList.add('hidden');
-        document.getElementById('slotModalBody').innerHTML = '';
-      }
-
-      function renderGameSlots() {
-        const grid = document.getElementById('gameSlotsGrid');
-        const dropdownMenu = document.getElementById('quickGameDropdownMenu');
-        if (!grid) return;
-
-        if (dropdownMenu) {
-          dropdownMenu.innerHTML = state.slots
-            .filter((slot) => slot.url && slot.url.trim())
-            .map((slot) => `
-              <button type="button" data-dropdown-slot="${escapeAttr(slot.id)}" class="w-full px-3 py-2.5 rounded-xl hover:bg-slate-100 text-left flex items-center justify-between gap-2 transition cursor-pointer">
-                <div class="min-w-0">
-                  <div class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(slot.title)}</div>
-                  <div class="text-[11px] font-mono text-indigo-600 truncate">${escapeHtml(slot.tag || '遊戲專頁')}</div>
-                </div>
-                <span class="text-xs font-bold text-amber-600 shrink-0">前往 ↗</span>
-              </button>
-            `)
-            .join('');
-
-          dropdownMenu.querySelectorAll('[data-dropdown-slot]').forEach((itemBtn) => {
-            itemBtn.addEventListener('click', (e) => {
-              e.stopPropagation();
-              closeQuickGameDropdown();
-              if (!ensureLoggedIn()) return;
-              const slot = state.slots.find((s) => s.id === itemBtn.dataset.dropdownSlot);
-              launchGameSlot(slot);
-            });
-          });
-        }
-
-        grid.innerHTML = state.slots
-          .map((slot) => {
-            const hasUrl = Boolean(slot.url && slot.url.trim());
-            const gameRecords = state.history.filter(
-              (r) => r.gameId === slot.id || r.gameName === slot.title
-            );
-            const topScore = gameRecords.reduce(
-              (max, r) => Math.max(max, Number(r.score || 0)),
-              0
-            );
-            return `
-              <div class="rounded-2xl bg-white border border-slate-200/90 p-5 flex flex-col justify-between gap-4 shadow-2xs hover:border-indigo-300 hover:shadow-md transition">
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200/80">
-                      ${escapeHtml(slot.tag || '遊戲關卡')}
-                    </span>
-                    <span class="text-xs font-mono font-bold text-amber-600">
-                      最高 ${topScore.toLocaleString()} 分
-                    </span>
-                  </div>
-                  <h4 class="text-base font-bold text-slate-900">${escapeHtml(slot.title)}</h4>
-                  <p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(slot.description || '')}</p>
-                </div>
-
-                <div class="flex items-center gap-2 pt-3 border-t border-slate-100">
-                  <button type="button" data-play-slot="${escapeAttr(slot.id)}" ${
-                    hasUrl ? '' : 'disabled'
-                  } class="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold transition ${
-                    hasUrl
-                      ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs cursor-pointer'
-                      : 'bg-slate-100 text-slate-400 cursor-not-allowed'
-                  }">
-                    ${hasUrl ? '開始遊戲' : '尚未開放'}
-                  </button>
-                </div>
-              </div>
-            `;
-          })
-          .join('');
-
-        grid.querySelectorAll('[data-play-slot]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            if (!ensureLoggedIn()) return;
-            const slot = state.slots.find((s) => s.id === btn.dataset.playSlot);
-            launchGameSlot(slot);
-          });
-        });
-      }
-
-      // =====================================================================
-      // 4. 各遊戲長條圖排行榜與紀錄明細渲染
-      // =====================================================================
-      function renderPerGameLeaderboards() {
-        const container = document.getElementById('perGameLeaderboardGrid');
-        if (!container) return;
-
-        const gameCatalog = state.slots.map((s) => ({
-          id: s.id,
-          name: s.title,
-        }));
-
-        const barColors = [
-          'from-indigo-500 to-indigo-600',
-          'from-teal-500 to-emerald-500',
-          'from-amber-400 to-amber-500',
-        ];
-        const rankBadges = ['🥇', '🥈', '🥉'];
-
-        container.innerHTML = gameCatalog
-          .map((game) => {
-            const matchedRows = state.history.filter(
-              (r) =>
-                r.gameId === game.id ||
-                r.gameName === game.name ||
-                String(r.gameName || '').startsWith(game.name.replace(/挑戰$/, ''))
-            );
-
-            // 每位學員在同一款遊戲僅保留最高分紀錄，避免同一筆成績重複洗版
-            const bestByStudent = new Map();
-            matchedRows.forEach((r, idx) => {
-              const studentKey = String(r.studentId || r.studentName || `row-${idx}`).trim().toLowerCase();
-              const scoreVal = Number(r.score || 0);
-              const tsVal = new Date(r.timestamp || 0).getTime() || 0;
-              const prev = bestByStudent.get(studentKey);
-              if (
-                !prev ||
-                scoreVal > prev.scoreNum ||
-                (scoreVal === prev.scoreNum && tsVal > prev.tsNum)
-              ) {
-                bestByStudent.set(studentKey, {
-                  ...r,
-                  scoreNum: scoreVal,
-                  tsNum: tsVal,
-                });
-              }
-            });
-
-            const rows = Array.from(bestByStudent.values()).sort((a, b) => {
-              if (b.scoreNum !== a.scoreNum) return b.scoreNum - a.scoreNum;
-              if (b.tsNum !== a.tsNum) return b.tsNum - a.tsNum;
-              return String(a.studentName || '').localeCompare(String(b.studentName || ''));
-            });
-
-            const topScore = rows.length > 0 ? rows[0].scoreNum : 0;
-            const plays = matchedRows.length;
-            const top3 = rows.slice(0, 3);
-            const maxBarVal = Math.max(1, topScore);
-
-            const chartHtml =
-              top3.length === 0
-                ? '<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-400">尚無紀錄，等玩家遊玩後呈現長條圖</div>'
-                : `<div class="space-y-2.5">
-                    ${top3
-                      .map((r, idx) => {
-                        const scoreNum = r.scoreNum;
-                        const pct = scoreNum <= 0 ? 4 : Math.max(10, Math.min(100, Math.round((scoreNum / maxBarVal) * 100)));
-                        const barGrad = barColors[idx] || barColors[2];
-                        return `
-                          <div class="space-y-1">
-                            <div class="flex items-center justify-between text-xs gap-2">
-                              <span class="font-semibold text-slate-800 truncate">${rankBadges[idx] || '•'} ${escapeHtml(r.studentName || '學員')}</span>
-                              <span class="font-mono font-bold text-slate-900 shrink-0">${scoreNum.toLocaleString()}</span>
-                            </div>
-                            <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200/70">
-                              <div class="h-full rounded-full bg-gradient-to-r ${barGrad} transition-all duration-300" style="width: ${pct}%"></div>
-                            </div>
-                          </div>
-                        `;
-                      })
-                      .join('')}
-                  </div>`;
-
-            return `
-              <div class="rounded-2xl bg-white border border-slate-200/90 p-4 flex flex-col justify-between gap-3 shadow-2xs">
-                <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
-                  <div class="min-w-0">
-                    <h4 class="text-sm font-bold text-slate-900 truncate">${escapeHtml(game.name)}</h4>
-                    <p class="text-[11px] font-mono text-slate-500 mt-0.5">
-                      最高 <span class="text-indigo-600 font-bold">${topScore.toLocaleString()}</span> 分 · ${plays} 場
-                    </p>
-                  </div>
-                </div>
-                ${chartHtml}
-              </div>
-            `;
-          })
-          .join('');
-      }
-
-      function formatTimestamp(isoStr) {
-        if (!isoStr) return '--';
-        const d = new Date(isoStr);
-        if (Number.isNaN(d.getTime())) return String(isoStr);
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-      }
-
-      function renderHistoryAndLeaderboard() {
-        renderPerGameLeaderboards();
-        renderGameSlots();
-
-        const studentQuery = (document.getElementById('filterStudentInput').value || '').trim().toLowerCase();
-        const gameFilter = document.getElementById('filterGameSelect').value || 'ALL';
-
-        const filtered = state.history.filter((item) => {
-          const matchGame = gameFilter === 'ALL' || item.gameId === gameFilter;
-          const matchStudent =
-            !studentQuery ||
-            String(item.studentName || '').toLowerCase().includes(studentQuery) ||
-            String(item.studentId || '').toLowerCase().includes(studentQuery);
-          return matchGame && matchStudent;
-        });
-
-        const totalCount = filtered.length;
-        const highestRecord = filtered.reduce(
-          (best, r) => (Number(r.score || 0) > Number(best.score || 0) ? r : best),
-          { score: 0, studentName: '尚無紀錄' }
-        );
-        const totalDuration = filtered.reduce((sum, r) => sum + Number(r.durationSec || 0), 0);
-
-        document.getElementById('statTotalRecords').textContent = String(totalCount);
-        document.getElementById('statDataSourceNote').textContent =
-          state.demoMode || !state.gasUrl ? '本機紀錄' : 'GAS 雲端同步';
-        document.getElementById('statHighestScore').textContent = Number(highestRecord.score || 0).toLocaleString();
-        document.getElementById('statHighestHolder').textContent =
-          highestRecord.score > 0 ? `${highestRecord.studentName}（${highestRecord.gameName || '遊戲'}）` : '尚無紀錄';
-        document.getElementById('statTotalDuration').textContent = `${totalDuration}s`;
-
-        const tbody = document.getElementById('historyTableBody');
-        if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">尚無遊玩紀錄，等玩家實際遊玩後將在此呈現。</td></tr>';
-          return;
-        }
-
-        tbody.innerHTML = filtered
-          .map((r) => `
-            <tr class="hover:bg-slate-50 transition">
-              <td class="py-3 px-3 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHtml(formatTimestamp(r.timestamp))}</td>
-              <td class="py-3 px-3 font-semibold text-slate-900 whitespace-nowrap">
-                ${escapeHtml(r.studentName || '')} <span class="text-xs font-mono text-slate-400">(${escapeHtml(r.studentId || '')})</span>
-              </td>
-              <td class="py-3 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(r.gameName || r.gameId || '')}</td>
-              <td class="py-3 px-3 text-right font-mono font-bold text-indigo-600">${Number(r.score || 0).toLocaleString()}</td>
-              <td class="py-3 px-3 text-right font-mono text-xs text-slate-600">W${Number(r.wave || 1)}</td>
-              <td class="py-3 px-3 text-right font-mono text-xs text-teal-700">${Number(r.durationSec || 0)}s</td>
-              <td class="py-3 px-3 whitespace-nowrap">
-                <span class="px-2.5 py-0.5 rounded-full text-xs bg-slate-100 border border-slate-200 text-slate-700">${escapeHtml(r.status || '已記錄')}</span>
-              </td>
-            </tr>
-          `)
-          .join('');
-      }
-
-      // =====================================================================
-      // 5. 紀錄合併、GAS 同步、LOGO 載入與事件綁定
-      // =====================================================================
-      function mergeRecords(localList, remoteList) {
-        const merged = [];
-        const seen = new Set();
-        const pushUnique = (item) => {
-          if (!item || typeof item !== 'object') return;
-          const key = `${item.timestamp || ''}|${item.studentId || ''}|${item.gameId || ''}|${item.score || 0}`;
-          if (seen.has(key)) return;
-          seen.add(key);
-          merged.push({
-            timestamp: item.timestamp || new Date().toISOString(),
-            studentId: String(item.studentId || 'GUEST'),
-            studentName: String(item.studentName || '學員'),
-            gameId: String(item.gameId || 'game'),
-            gameName: String(item.gameName || item.gameId || '遊戲'),
-            score: Number(item.score || 0),
-            wave: Number(item.wave || 1),
-            durationSec: Number(item.durationSec || 0),
-            status: String(item.status || '已同步'),
-          });
-        };
-
-        (Array.isArray(remoteList) ? remoteList : []).forEach(pushUnique);
-        (Array.isArray(localList) ? localList : []).forEach(pushUnique);
-
-        merged.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-        return merged;
-      }
-
-      async function submitGameResult(rawPayload) {
-        const record = {
-          timestamp: rawPayload.timestamp || new Date().toISOString(),
-          studentId: String(rawPayload.studentId || state.profile.id || 'GUEST'),
-          studentName: String(rawPayload.studentName || state.profile.name || '學員'),
-          gameId: String(rawPayload.gameId || 'external-game'),
-          gameName: String(rawPayload.gameName || '外部遊戲'),
-          score: Number(rawPayload.score || 0),
-          wave: Number(rawPayload.wave || 1),
-          durationSec: Number(rawPayload.durationSec || 0),
-          status: state.demoMode || !state.gasUrl ? '本機紀錄' : '已送出至 GAS',
-        };
-
-        state.history = mergeRecords([record], state.history);
-        saveJson(STORAGE_KEYS.HISTORY, state.history);
-        renderHistoryAndLeaderboard();
-
-        if (state.demoMode || !state.gasUrl) {
-          showToast(`已記錄「${record.gameName}」成績 ${record.score} 分（本機）`, 'info');
-          return;
-        }
-
-        try {
-          await fetch(state.gasUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(record),
-          });
-          showToast(`已送出「${record.gameName}」成績至 GAS 試算表`, 'success');
-        } catch (err) {
-          console.error('送出成績至 GAS 失敗:', err);
-          showToast('GAS 連線暫時無回應，成績已保留於本機', 'warn');
-        }
-      }
-
-      async function fetchRecordsFromGas(silent = false) {
-        if (!state.gasUrl) return;
-        try {
-          const sep = state.gasUrl.includes('?') ? '&' : '?';
-          const res = await fetch(`${state.gasUrl}${sep}action=logs&t=${Date.now()}`);
-          const data = await res.json();
-          if (data && data.ok && Array.isArray(data.records)) {
-            state.history = mergeRecords(state.history, data.records);
-            saveJson(STORAGE_KEYS.HISTORY, state.history);
-            renderHistoryAndLeaderboard();
-            if (!silent) {
-              showToast(`已同步 ${data.records.length} 筆雲端紀錄`, 'success');
-            }
-          }
-        } catch (err) {
-          if (!silent) {
-            console.warn('讀取 GAS 紀錄失敗:', err);
-            showToast('無法讀取雲端紀錄，目前顯示本機資料', 'warn');
-          }
-        }
-      }
-
-      function refreshHubFromStorageAndGas(silent = true) {
-        const latestLocal = loadJson(STORAGE_KEYS.HISTORY, []);
-        state.history = mergeRecords(latestLocal, state.history);
-        saveJson(STORAGE_KEYS.HISTORY, state.history);
-        renderHistoryAndLeaderboard();
-        if (!state.demoMode && state.gasUrl) {
-          fetchRecordsFromGas(silent);
-        }
-      }
-
-      async function testGasPing() {
-        const diagBox = document.getElementById('gasDiagnosticBox');
-        const targetUrl = (document.getElementById('gasUrlInput').value || state.gasUrl || '').trim();
-        if (!targetUrl) {
-          if (diagBox) diagBox.textContent = '請先輸入有效的 GAS 網頁應用程式網址。';
-          return;
-        }
-        if (diagBox) diagBox.textContent = '正在測試 GAS 連線...';
-        try {
-          const sep = targetUrl.includes('?') ? '&' : '?';
-          const res = await fetch(`${targetUrl}${sep}action=ping&t=${Date.now()}`);
-          const text = await res.text();
-          if (diagBox) diagBox.textContent = `連線成功（HTTP ${res.status}）：${text}`;
-          showToast('GAS 連線測試成功', 'success');
-        } catch (err) {
-          console.error('GAS Ping 失敗:', err);
-          if (diagBox) {
-            diagBox.textContent = `連線測試失敗：${err && err.message ? err.message : '網路或權限錯誤'}`;
-          }
-          showToast('GAS 連線測試失敗，請確認部署權限', 'warn');
-        }
-      }
-
-      function triggerFileDownload(filename, content, mimeType = 'text/plain;charset=utf-8') {
-        try {
-          const blob = new Blob([content], { type: mimeType });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showToast(`已開始下載 ${filename}`, 'success');
-        } catch (err) {
-          console.error('下載檔案失敗:', err);
-          showToast('下載失敗，請改用複製功能手動存檔', 'warn');
-        }
-      }
-
-      function applyBrandLogo(customPath) {
-        const targetPath = (customPath || DEFAULT_LOGO_PATH).trim() || DEFAULT_LOGO_PATH;
-        const imgs = [
-          document.getElementById('desktopLogoImg'),
-          document.getElementById('mobileLogoImg'),
-        ].filter(Boolean);
-        const fallbacks = [
-          document.getElementById('desktopLogoFallback'),
-          document.getElementById('mobileLogoFallback'),
-        ].filter(Boolean);
-
-        const probe = new Image();
-        probe.onload = () => {
-          imgs.forEach((img) => {
-            img.src = targetPath;
-            img.classList.remove('hidden');
-          });
-          fallbacks.forEach((fb) => fb.classList.add('hidden'));
-        };
-        probe.onerror = () => {
-          imgs.forEach((img) => img.classList.add('hidden'));
-          fallbacks.forEach((fb) => fb.classList.remove('hidden'));
-        };
-        probe.src = targetPath;
-      }
 
       function escapeHtml(str) {
         return String(str)
@@ -1174,161 +263,422 @@ function doPost(e) {
           .replaceAll("'", '&#39;');
       }
 
-      function escapeAttr(str) {
-        return escapeHtml(str);
+      function loadProfile() {
+        try {
+          const raw = localStorage.getItem(PROFILE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state.profile = {
+              id: String(parsed.id || 'GUEST'),
+              name: String(parsed.name || '訪客學員'),
+              seat: String(parsed.seat || '01'),
+            };
+          }
+        } catch (err) {
+          console.warn('讀取學員資料失敗:', err);
+        }
+
+        const savedGas = (localStorage.getItem(GAS_KEY) || '').trim();
+        state.gasUrl = savedGas || DEFAULT_GAS_URL;
+
+        document.getElementById('sidebarSeatBadge').textContent = state.profile.seat || '01';
+        document.getElementById('sidebarStudentName').textContent = state.profile.name || '訪客學員';
+        document.getElementById('sidebarStudentMeta').textContent =
+          `座號 ${state.profile.seat || '--'} · 學號 ${state.profile.id || 'GUEST'}`;
       }
 
-      window.addEventListener('message', (event) => {
-        const data = event.data;
-        if (!data || typeof data !== 'object') return;
-        if (data.type === 'ARCADE_CLOSE_MODAL') {
-          closeSlotModal();
-          refreshHubFromStorageAndGas(true);
+      function saveProfileFromModal() {
+        const nameVal = (document.getElementById('inputStudentName').value || '').trim() || '訪客學員';
+        const seatVal = (document.getElementById('inputStudentSeat').value || '').trim() || '01';
+        const idVal = (document.getElementById('inputStudentId').value || '').trim() || 'GUEST';
+
+        state.profile = { id: idVal, name: nameVal, seat: seatVal };
+        try {
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile));
+        } catch (err) {
+          console.warn('儲存學員資料失敗:', err);
+        }
+        loadProfile();
+        document.getElementById('profileModal').classList.add('hidden');
+      }
+
+      function loadLocalHistory() {
+        try {
+          const raw = localStorage.getItem(HISTORY_KEY);
+          const list = raw ? JSON.parse(raw) : [];
+          return Array.isArray(list) ? list : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function saveLocalHistory(list) {
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn('寫入本機紀錄失敗:', err);
+        }
+      }
+
+      // 統一遊戲識別（相容新舊 gameId 與 gameName）
+      function normalizeRecordGameId(rec) {
+        const gid = String(rec.gameId || '').trim().toLowerCase();
+        const gname = String(rec.gameName || '').trim();
+
+        if (gid) return gid;
+        if (gname.includes('Voxel')) return 'voxel-survivor';
+        if (gname.includes('光軌')) return 'reflex-rail';
+        if (gname.includes('數陣')) return 'logic-grid';
+        if (gname.includes('單字')) return 'word-dash';
+        if (gname.includes('核心防禦')) return 'core-guard';
+        if (gname.includes('幻影地牢')) return 'lantern-delve';
+        if (gname.includes('數學挑戰') || gname.includes('星艦數學')) return 'math-quest';
+        if (gname.includes('國文挑戰') || gname.includes('星艦國文(')) return 'chinese-quest';
+        if (gname.includes('算式拼組')) return 'math-forge';
+        if (gname.includes('國文拼詞')) return 'chinese-forge';
+        return gid || gname;
+      }
+
+      function mergeRecords(localList, remoteList) {
+        const merged = [];
+        const seen = new Set();
+
+        const pushItem = (item) => {
+          if (!item || typeof item !== 'object') return;
+          const uid = String(item.clientRecordId || '').trim();
+          const normGameId = normalizeRecordGameId(item);
+          const key = uid
+            ? `id:${uid}`
+            : `row:${item.timestamp || ''}|${item.studentId || ''}|${item.studentName || ''}|${normGameId}|${Number(item.score || 0)}|${Number(item.durationSec || 0)}`;
+          if (seen.has(key)) return;
+          seen.add(key);
+
+          merged.push({
+            clientRecordId: uid || undefined,
+            timestamp: item.timestamp || new Date().toISOString(),
+            studentId: String(item.studentId || 'GUEST'),
+            studentName: String(item.studentName || '學員'),
+            gameId: normGameId,
+            gameName: String(item.gameName || normGameId || '遊戲'),
+            score: Number(item.score || 0),
+            wave: Number(item.wave || 1),
+            durationSec: Number(item.durationSec || 0),
+            status: String(item.status || '已同步'),
+          });
+        };
+
+        (Array.isArray(remoteList) ? remoteList : []).forEach(pushItem);
+        (Array.isArray(localList) ? localList : []).forEach(pushItem);
+
+        merged.sort((a, b) => {
+          const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+          if (scoreDiff !== 0) return scoreDiff;
+          return String(b.timestamp || '').localeCompare(String(a.timestamp || ''));
+        });
+        return merged;
+      }
+
+      async function fetchGasRecords() {
+        if (!state.gasUrl) return [];
+        try {
+          const sep = state.gasUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${state.gasUrl}${sep}action=logs&t=${Date.now()}`);
+          if (!res.ok) return [];
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.records)) {
+            return data.records;
+          }
+          if (Array.isArray(data)) {
+            return data;
+          }
+          return [];
+        } catch (err) {
+          console.warn('讀取 GAS 紀錄失敗:', err);
+          return [];
+        }
+      }
+
+      function setSyncingVisual(active) {
+        const wrap = document.getElementById('syncProgressWrap');
+        const bar = document.getElementById('syncProgressBar');
+        if (!wrap || !bar) return;
+        if (active) {
+          wrap.classList.remove('hidden');
+          bar.style.width = '75%';
+        } else {
+          bar.style.width = '100%';
+          setTimeout(() => {
+            wrap.classList.add('hidden');
+            bar.style.width = '25%';
+          }, 260);
+        }
+      }
+
+      async function refreshAllData() {
+        setSyncingVisual(true);
+        const localRows = loadLocalHistory();
+        state.history = mergeRecords(localRows, []);
+        renderAll();
+
+        const remoteRows = await fetchGasRecords();
+        if (remoteRows.length > 0) {
+          state.history = mergeRecords(localRows, remoteRows);
+          saveLocalHistory(state.history);
+        }
+        renderAll();
+        setSyncingVisual(false);
+      }
+
+      function renderQuickLaunchMenu() {
+        const menu = document.getElementById('quickLaunchMenu');
+        menu.innerHTML = GAME_SLOTS.map((g) => {
+          const url = buildGameHref(g.href);
+          return `
+            <a href="${escapeHtml(url)}" class="block px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
+              ${escapeHtml(g.title)}
+            </a>
+          `;
+        }).join('');
+      }
+
+      function buildGameHref(baseHref) {
+        const params = new URLSearchParams();
+        if (state.profile.id) params.set('studentId', state.profile.id);
+        if (state.profile.name) params.set('studentName', state.profile.name);
+        if (state.gasUrl) params.set('gasUrl', state.gasUrl);
+        params.set('returnUrl', './index.html');
+        const sep = baseHref.includes('?') ? '&' : '?';
+        return `${baseHref}${sep}${params.toString()}`;
+      }
+
+      function renderPerGameLeaderboards() {
+        const container = document.getElementById('perGameLeaderboardGrid');
+        const barColors = [
+          'from-indigo-500 to-indigo-600',
+          'from-teal-500 to-emerald-500',
+          'from-amber-400 to-amber-500',
+        ];
+        const rankBadges = ['🥇', '🥈', '🥉'];
+
+        container.innerHTML = GAME_SLOTS.map((game) => {
+          const rows = state.history.filter((r) => normalizeRecordGameId(r) === game.id);
+
+          // 每位學員在同款遊戲取最高分代表上榜，避免同人重複洗版
+          const bestByStudent = new Map();
+          for (const row of rows) {
+            const key = `${String(row.studentId || '').trim()}|${String(row.studentName || '').trim()}`;
+            const prev = bestByStudent.get(key);
+            if (!prev || Number(row.score || 0) > Number(prev.score || 0)) {
+              bestByStudent.set(key, row);
+            }
+          }
+
+          const top3 = Array.from(bestByStudent.values())
+            .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
+            .slice(0, 3);
+
+          const maxScore = top3.length > 0 ? Math.max(1, Number(top3[0].score || 0)) : 1;
+          const topScore = rows.length > 0
+            ? Math.max(...rows.map((r) => Number(r.score || 0)))
+            : 0;
+
+          const barsHtml = top3.length === 0
+            ? `<div class="rounded-xl bg-slate-50 border border-dashed border-slate-200 py-6 text-center text-xs text-slate-400">
+                 尚無紀錄，等玩家遊玩後呈現長條圖
+               </div>`
+            : top3.map((entry, idx) => {
+                const scoreVal = Number(entry.score || 0);
+                const pct = Math.max(8, Math.min(100, Math.round((scoreVal / maxScore) * 100)));
+                return `
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs gap-2">
+                      <span class="font-bold text-slate-700 truncate">
+                        ${rankBadges[idx] || ''} ${escapeHtml(entry.studentName || '學員')}
+                      </span>
+                      <span class="font-mono font-extrabold text-slate-900 shrink-0">
+                        ${scoreVal.toLocaleString()}
+                      </span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full rounded-full bg-gradient-to-r ${barColors[idx] || barColors[0]}" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('');
+
+          return `
+            <div class="rounded-2xl bg-white border border-slate-200/90 p-4 shadow-xs flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-black text-slate-900 leading-snug">${escapeHtml(game.title)}</h3>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-[10px] font-mono font-bold text-slate-500 shrink-0">
+                    ${rows.length} 筆
+                  </span>
+                </div>
+                <div class="text-xs text-slate-500 mt-0.5">
+                  最高 <span class="font-mono font-extrabold text-indigo-600">${topScore.toLocaleString()}</span> 分 · ${rows.length} 場
+                </div>
+              </div>
+              <div class="space-y-2.5">
+                ${barsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderGameSlots() {
+        const container = document.getElementById('gameSlotsGrid');
+        container.innerHTML = GAME_SLOTS.map((game) => {
+          const href = buildGameHref(game.href);
+          return `
+            <div class="rounded-2xl bg-white border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between gap-4 hover:border-indigo-300 transition">
+              <div class="space-y-2">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 text-xs font-bold">
+                  ${escapeHtml(game.tag)}
+                </span>
+                <h3 class="text-base font-black text-slate-900">${escapeHtml(game.title)}</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">${escapeHtml(game.desc)}</p>
+              </div>
+              <a href="${escapeHtml(href)}" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-center text-xs sm:text-sm font-extrabold transition">
+                開啟遊戲專頁 →
+              </a>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderHistoryFilterOptions() {
+        const select = document.getElementById('historyGameFilter');
+        const currentVal = select.value || 'ALL';
+        select.innerHTML =
+          '<option value="ALL">全部遊戲</option>' +
+          GAME_SLOTS.map(
+            (g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.title)}</option>`
+          ).join('');
+        select.value = currentVal;
+      }
+
+      function renderHistoryTable() {
+        const tbody = document.getElementById('historyTableBody');
+        const filterVal = document.getElementById('historyGameFilter').value || 'ALL';
+
+        const rows = state.history.filter((r) => {
+          if (filterVal === 'ALL') return true;
+          return normalizeRecordGameId(r) === filterVal;
+        });
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="py-8 text-center text-xs text-slate-400">目前尚無符合條件的遊玩紀錄</td>
+            </tr>
+          `;
           return;
         }
-        if (data.type === 'ARCADE_SCORE_SUBMIT' && data.payload) {
-          submitGameResult(data.payload);
+
+        tbody.innerHTML = rows.slice(0, 100).map((r) => {
+          const timeStr = String(r.timestamp || '').replace('T', ' ').slice(0, 19);
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2.5 px-3 font-mono text-xs text-slate-500 whitespace-nowrap">${escapeHtml(timeStr)}</td>
+              <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(r.studentName || '學員')}</td>
+              <td class="py-2.5 px-3 text-slate-700 whitespace-nowrap">${escapeHtml(r.gameName || r.gameId)}</td>
+              <td class="py-2.5 px-3 font-mono font-extrabold text-indigo-600 text-right">${Number(r.score || 0).toLocaleString()}</td>
+              <td class="py-2.5 px-3 font-mono text-xs text-slate-600 text-right">${Number(r.wave || 1)}</td>
+              <td class="py-2.5 px-3 font-mono text-xs text-slate-600 text-right">${Number(r.durationSec || 0)}s</td>
+              <td class="py-2.5 px-3 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(r.status || '已同步')}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderQuickLaunchMenu();
+        renderPerGameLeaderboards();
+        renderGameSlots();
+        renderHistoryFilterOptions();
+        renderHistoryTable();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        const isArcade = tabName === 'arcade';
+        document.getElementById('view-arcade').classList.toggle('hidden', !isArcade);
+        document.getElementById('view-history').classList.toggle('hidden', isArcade);
+
+        document.getElementById('pageMainTitle').textContent =
+          isArcade ? '遊戲選擇與排行榜' : '完整遊玩紀錄明細';
+        document.getElementById('pageSubTitle').textContent =
+          isArcade ? '挑選想玩的遊戲，挑戰各關卡排行榜高分' : '檢視所有學員的遊玩歷程與同步狀態';
+
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          const active = btn.dataset.nav === tabName;
+          btn.className = active
+            ? 'nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80 cursor-pointer'
+            : 'nav-btn w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer';
+        });
+      }
+
+      // 事件綁定
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.nav));
+      });
+
+      document.getElementById('refreshLeaderboardBtn').addEventListener('click', () => {
+        refreshAllData();
+      });
+
+      const quickLaunchBtn = document.getElementById('quickLaunchBtn');
+      const quickLaunchMenu = document.getElementById('quickLaunchMenu');
+      quickLaunchBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        quickLaunchMenu.classList.toggle('hidden');
+      });
+      document.addEventListener('click', () => {
+        quickLaunchMenu.classList.add('hidden');
+      });
+
+      document.getElementById('editProfileBtn').addEventListener('click', () => {
+        document.getElementById('inputStudentName').value = state.profile.name || '';
+        document.getElementById('inputStudentSeat').value = state.profile.seat || '';
+        document.getElementById('inputStudentId').value = state.profile.id || '';
+        document.getElementById('profileModal').classList.remove('hidden');
+      });
+      document.getElementById('closeProfileModalBtn').addEventListener('click', () => {
+        document.getElementById('profileModal').classList.add('hidden');
+      });
+      document.getElementById('cancelProfileBtn').addEventListener('click', () => {
+        document.getElementById('profileModal').classList.add('hidden');
+      });
+      document.getElementById('saveProfileBtn').addEventListener('click', saveProfileFromModal);
+
+      document.getElementById('historyGameFilter').addEventListener('change', renderHistoryTable);
+
+      window.addEventListener('message', (event) => {
+        const data = event && event.data;
+        if (data && data.type === 'ARCADE_SCORE_SUBMIT' && data.payload) {
+          const current = loadLocalHistory();
+          const updated = mergeRecords([data.payload, ...current], []);
+          saveLocalHistory(updated);
+          state.history = updated;
+          renderAll();
+          setTimeout(refreshAllData, 900);
         }
       });
 
-      function bindEvents() {
-        document.querySelectorAll('.nav-tab').forEach((btn) => {
-          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-        });
+      window.addEventListener('focus', () => {
+        refreshAllData();
+      });
 
-        document.getElementById('mobileMenuBtn').addEventListener('click', openMobileSidebar);
-        document.getElementById('mobileOverlay').addEventListener('click', closeMobileSidebar);
-
-        const triggerSyncRefresh = () => {
-          renderHistoryAndLeaderboard();
-          if (!state.demoMode && state.gasUrl) {
-            fetchRecordsFromGas(false);
-          } else {
-            showToast('已重新整理榜單', 'info');
-          }
-        };
-
-        document.getElementById('syncNowHeaderBtn').addEventListener('click', triggerSyncRefresh);
-        document.getElementById('refreshHistoryBtn').addEventListener('click', triggerSyncRefresh);
-
-        const quickBtn = document.getElementById('quickLaunchFirstGameBtn');
-        if (quickBtn) quickBtn.addEventListener('click', toggleQuickGameDropdown);
-
-        document.addEventListener('click', (e) => {
-          const wrapper = document.getElementById('quickGameDropdownWrapper');
-          if (wrapper && !wrapper.contains(e.target)) {
-            closeQuickGameDropdown();
-          }
-        });
-
-        document.getElementById('editProfileBtn').addEventListener('click', () => {
-          openProfileModal(false);
-        });
-
-        document.getElementById('closeProfileModalBtn').addEventListener('click', () => {
-          if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
-          document.getElementById('profileModal').classList.add('hidden');
-        });
-
-        document.getElementById('cancelProfileBtn').addEventListener('click', () => {
-          if (document.getElementById('profileModal').dataset.mandatory === 'true') return;
-          document.getElementById('profileModal').classList.add('hidden');
-        });
-
-        document.getElementById('profileForm').addEventListener('submit', (e) => {
-          e.preventDefault();
-          const nameVal = document.getElementById('inputStudentName').value.trim();
-          const seatVal = document.getElementById('inputStudentSeat').value.trim();
-          const idVal = document.getElementById('inputStudentId').value.trim();
-          if (!nameVal || !seatVal || !idVal) {
-            showToast('請完整填寫姓名、座號與學號', 'warn');
-            return;
-          }
-          state.profile = { name: nameVal, seat: seatVal, id: idVal };
-          saveJson(STORAGE_KEYS.PROFILE, state.profile);
-          syncProfileAndModeUI();
-          document.getElementById('profileModal').dataset.mandatory = 'false';
-          document.getElementById('profileModal').classList.add('hidden');
-          showToast(`歡迎 ${nameVal}（座號 ${seatVal}）完成登入`, 'success');
-        });
-
-        document.getElementById('demoModeToggle').addEventListener('click', () => {
-          state.demoMode = !state.demoMode;
-          localStorage.setItem(STORAGE_KEYS.DEMO_MODE, String(state.demoMode));
-          syncProfileAndModeUI();
-          renderHistoryAndLeaderboard();
-          showToast(
-            state.demoMode ? '已切換為「模擬展示模式」' : '已切換為「GAS 正式連線模式」',
-            'info'
-          );
-        });
-
-        document.getElementById('saveGasUrlBtn').addEventListener('click', () => {
-          state.gasUrl = document.getElementById('gasUrlInput').value.trim();
-          localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
-          syncProfileAndModeUI();
-          showToast('已儲存 GAS 網頁應用程式網址', 'success');
-        });
-
-        document.getElementById('testGasPingBtn').addEventListener('click', testGasPing);
-
-        document.getElementById('downloadIndexBtn').addEventListener('click', () => {
-          const fullHtml = `<!DOCTYPE html>\n${document.documentElement.outerHTML}`;
-          triggerFileDownload('index.html', fullHtml, 'text/html;charset=utf-8');
-        });
-
-        document.getElementById('copyGasCodeBtn').addEventListener('click', () => {
-          const codeText = document.getElementById('gasCodeBlock').textContent || '';
-          const ta = document.createElement('textarea');
-          ta.value = codeText;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            document.execCommand('copy');
-            showToast('已複製完整 GAS Code.gs 程式碼', 'success');
-          } catch (err) {
-            showToast('複製失敗，請手動選取複製', 'warn');
-          }
-          document.body.removeChild(ta);
-        });
-
-        document.getElementById('downloadGasCodeBtn').addEventListener('click', () => {
-          const codeText = document.getElementById('gasCodeBlock').textContent || '';
-          triggerFileDownload('Code.gs', codeText, 'text/plain;charset=utf-8');
-        });
-
-        document.getElementById('filterStudentInput').addEventListener('input', renderHistoryAndLeaderboard);
-        document.getElementById('filterGameSelect').addEventListener('change', renderHistoryAndLeaderboard);
-        document.getElementById('closeSlotModalBtn').addEventListener('click', closeSlotModal);
-
-        window.addEventListener('focus', () => refreshHubFromStorageAndGas(true));
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
-            refreshHubFromStorageAndGas(true);
-          }
-        });
-        window.addEventListener('pageshow', () => refreshHubFromStorageAndGas(true));
-      }
-
-      try {
-        bindEvents();
-        applyBrandLogo(state.logoPath);
-        syncProfileAndModeUI();
-        renderHistoryAndLeaderboard();
-
-        if (!state.demoMode && state.gasUrl) {
-          fetchRecordsFromGas(true);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          refreshAllData();
         }
+      });
 
-        if (!isProfileComplete(state.profile)) {
-          openProfileModal(true);
-        }
-      } catch (err) {
-        console.error('首頁初始化發生錯誤:', err);
-        renderHistoryAndLeaderboard();
-      }
+      loadProfile();
+      refreshAllData();
     })();
   </script>
 </body>
