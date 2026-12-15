@@ -107,16 +107,27 @@
 
   <!-- 步驟 3：預覽與寫入遊戲題庫 -->
   <div class="card">
-    <h2>3. 預覽與存入題庫</h2>
+    <h2>3. 預覽與發布雲端題庫</h2>
+    <div class="row" style="margin-bottom:12px;">
+      <label>題庫名稱：<input id="bankName" type="text" maxlength="80" placeholder="例如：六年級數學分數複習" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;min-width:260px;"></label>
+      <label>教師名稱：<input id="teacherName" type="text" maxlength="60" placeholder="例如：六年級數學老師" style="padding:8px;border:1px solid #cbd5e1;border-radius:8px;"></label>
+    </div>
     <div class="row">
-      <button type="button" class="success" id="saveBtn" disabled>存入遊戲題庫</button>
+      <button type="button" class="success" id="saveBtn" disabled>發布題庫並產生代碼</button>
       <span id="saveStatus" class="status"></span>
+    </div>
+    <div id="publishedResult" style="display:none;margin-top:14px;padding:16px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;">
+      <strong>題庫發布成功！請將以下代碼提供給學生：</strong>
+      <div id="publishedCode" style="font-size:28px;font-weight:800;letter-spacing:3px;color:#047857;margin:8px 0;"></div>
+      <button type="button" id="copyCodeBtn">複製題庫代碼</button>
+      <div id="publishedMeta" style="font-size:13px;margin-top:8px;"></div>
     </div>
     <div id="previewArea">尚未解析題目。</div>
   </div>
 
   <script>
     const STORAGE_KEY = 'teacher_imported_questions_v1';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwa39_YjinIwqDH-yA3tqM_HzhE_H6THNj-h3s4Zg7nzGaO8f1iXIphHxnohrNla8Qx/exec';
     let parsedQuestions = [];
 
     const defaultSubjectEl = document.getElementById('defaultSubject');
@@ -366,12 +377,103 @@
       saveStatusEl.textContent = '';
     });
 
-    saveBtnEl.addEventListener('click', () => {
+    function makeBankCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = 'LA-';
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function jsonpGet(params) {
+      return new Promise((resolve, reject) => {
+        const callbackName = 'lapsJsonp_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+        const script = document.createElement('script');
+        const query = new URLSearchParams({ ...params, callback: callbackName });
+        const timer = setTimeout(() => cleanup(new Error('雲端查詢逾時，請稍後重試。')), 12000);
+        function cleanup(err, data) {
+          clearTimeout(timer);
+          try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+          script.remove();
+          if (err) reject(err); else resolve(data);
+        }
+        window[callbackName] = data => cleanup(null, data);
+        script.onerror = () => cleanup(new Error('無法連線至 GAS，請檢查部署網址。'));
+        script.src = GAS_URL + '?' + query.toString();
+        document.body.appendChild(script);
+      });
+    }
+
+    saveBtnEl.addEventListener('click', async () => {
       if (parsedQuestions.length === 0) return;
-      const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      const merged = existing.concat(parsedQuestions);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-      saveStatusEl.textContent = `已存入 ${parsedQuestions.length} 題（目前本機累計 ${merged.length} 題）`;
+      const bankName = document.getElementById('bankName').value.trim();
+      const teacherName = document.getElementById('teacherName').value.trim() || '教師';
+      if (!bankName) {
+        alert('請先輸入題庫名稱。');
+        document.getElementById('bankName').focus();
+        return;
+      }
+      const teacherKey = prompt('請輸入教師發布驗證碼：');
+      if (!teacherKey) return;
+
+      const code = makeBankCode();
+      const subject = parsedQuestions[0].subject || defaultSubjectEl.value;
+      const payload = {
+        action: 'publishBank',
+        teacherKey,
+        code,
+        name: bankName,
+        subject,
+        teacher: teacherName,
+        questions: parsedQuestions
+      };
+
+      saveBtnEl.disabled = true;
+      saveStatusEl.textContent = '正在發布題庫至雲端...';
+      document.getElementById('publishedResult').style.display = 'none';
+
+      try {
+        // GAS Web App 的跨網域 POST 使用 no-cors；接著以 JSONP 讀取新代碼確認是否真的寫入。
+        await fetch(GAS_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        let verified = null;
+        for (let attempt = 0; attempt < 4; attempt++) {
+          await new Promise(resolve => setTimeout(resolve, 900 + attempt * 700));
+          try {
+            const result = await jsonpGet({ action: 'getBank', code });
+            if (result && result.ok && result.bank) { verified = result.bank; break; }
+          } catch (e) {}
+        }
+        if (!verified) throw new Error('尚未能從雲端確認題庫。請檢查教師驗證碼、GAS 部署版本及試算表權限；請勿直接重複發布。');
+
+        // 保留原本本機題庫，方便教師在同一台裝置預覽；學生端將改用代碼讀取雲端題庫。
+        const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(existing.concat(parsedQuestions)));
+
+        document.getElementById('publishedCode').textContent = verified.code;
+        document.getElementById('publishedMeta').textContent =
+          `${verified.name}｜${verified.questionCount} 題｜${verified.subject}`;
+        document.getElementById('publishedResult').style.display = 'block';
+        saveStatusEl.textContent = '雲端發布成功，題庫已可供學生使用。';
+      } catch (err) {
+        saveStatusEl.textContent = err.message || '發布失敗，請稍後再試。';
+      } finally {
+        saveBtnEl.disabled = parsedQuestions.length === 0;
+      }
+    });
+
+    document.getElementById('copyCodeBtn').addEventListener('click', async () => {
+      const code = document.getElementById('publishedCode').textContent;
+      try {
+        await navigator.clipboard.writeText(code);
+        document.getElementById('copyCodeBtn').textContent = '已複製！';
+      } catch (e) {
+        alert('請手動複製題庫代碼：' + code);
+      }
     });
 
     refreshPrompt();
