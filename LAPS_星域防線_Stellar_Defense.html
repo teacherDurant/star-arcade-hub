@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#081321">
+<title>LAPS｜星域防線 Stellar Defense</title>
+<style>
+:root{--bg:#07111f;--panel:#101f34;--panel2:#172a43;--line:#29445f;--gold:#ffc96b;--cyan:#66e7f2;--text:#edf6ff;--muted:#9eb3c9;--red:#ff718b;--green:#79efbd}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans TC","Microsoft JhengHei",sans-serif;touch-action:manipulation}
+body{background:radial-gradient(ellipse at 50% 40%,#173251 0,#09182a 48%,#050c16 100%)}
+#app{height:100dvh;display:flex;flex-direction:column;padding:8px 10px max(8px,env(safe-area-inset-bottom));gap:8px;max-width:1800px;margin:auto}
+header{height:58px;flex:none;display:flex;align-items:center;gap:14px;padding:7px 12px;border:1px solid #2a4562;border-radius:17px;background:linear-gradient(110deg,#142943ee,#0b1729ee);box-shadow:0 8px 30px #0005}
+.brand{display:flex;align-items:center;gap:10px;min-width:220px}.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#ffe4a2,#e99a38);color:#492d0b;font-size:22px;box-shadow:0 0 24px #ffbd5c55}.brand strong{font-size:16px;letter-spacing:.08em}.brand small{display:block;color:#9db3ca;font-size:9px;letter-spacing:.2em;margin-top:3px}
+.stats{display:flex;gap:clamp(12px,3vw,42px);margin:auto}.stat{min-width:52px;text-align:center}.stat label{display:block;color:#91a9c2;font-size:9px;letter-spacing:.14em}.stat b{font-size:18px;color:var(--gold);font-variant-numeric:tabular-nums}.stat:nth-child(2) b{color:var(--cyan)}.stat:nth-child(3) b{color:var(--green)}
+#homeBtn{border:1px solid #36516f;background:#1c3451;color:#fff;border-radius:12px;padding:10px 15px;font-weight:800;white-space:nowrap}
+main{min-height:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:9px}
+#arenaWrap{position:relative;min-width:0;min-height:0;border:1px solid #294763;border-radius:20px;overflow:hidden;background:#071525;box-shadow:inset 0 0 60px #020813,0 12px 36px #0005}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#06101ddd,#0b1c30d9);backdrop-filter:blur(7px);z-index:5}
+.dialog{width:min(510px,90%);padding:26px;border:1px solid #42617d;border-radius:22px;background:linear-gradient(145deg,#172e49,#0c1b2e);box-shadow:0 24px 80px #0009;text-align:center}
+.dialog .eyebrow{color:var(--cyan);font-size:10px;letter-spacing:.28em}.dialog h1{font-size:clamp(25px,4vw,39px);margin:10px 0 8px;letter-spacing:.08em}.dialog p{color:#b1c3d6;line-height:1.8;font-size:13px}.primary{border:0;border-radius:13px;padding:14px 25px;background:linear-gradient(135deg,#ffe09b,#f2a83f);color:#39230a;font-weight:1000;font-size:15px;box-shadow:0 8px 25px #f3ae4a33}
+#side{min-height:0;display:flex;flex-direction:column;gap:8px;overflow:auto;scrollbar-width:thin}
+.panel{border:1px solid #2b4662;border-radius:16px;padding:12px;background:linear-gradient(145deg,#142942ed,#0c1a2bed);box-shadow:0 7px 24px #0003}
+.panel h3{font-size:10px;letter-spacing:.18em;color:#9db5ce;margin:0 0 10px}
+.resource{display:flex;justify-content:space-between;align-items:center;padding:4px 0;color:#b9c9da;font-size:12px}.resource b{font-size:17px;color:var(--gold)}
+#towerList{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tower{border:1px solid #355270;border-radius:12px;padding:9px 7px;background:linear-gradient(145deg,#203b59,#142941);color:#eaf5ff;text-align:left;min-height:68px;position:relative}
+.tower.selected{border-color:var(--gold);box-shadow:0 0 0 1px #ffc96b55,inset 0 0 20px #ffc96b16;background:linear-gradient(145deg,#574326,#27364a)}
+.tower:disabled{opacity:.38}.tower .ico{font-size:20px;float:left;margin-right:6px}.tower strong{font-size:11px;display:block}.tower small{font-size:9px;color:#b0c3d6;display:block;margin-top:4px}
+#actionBtn{width:100%;padding:12px;border-radius:12px;border:1px solid #52718e;background:#1d3b59;color:#fff;font-weight:900;margin-top:8px}
+#actionBtn.ready{background:linear-gradient(135deg,#ffe09b,#f2a83f);color:#3b260d;border:0}
+#waveBtn{width:100%;padding:12px;border-radius:12px;border:0;background:linear-gradient(135deg,#72e8ef,#3c9fc3);color:#062033;font-weight:1000;margin-top:7px}
+#message{min-height:34px;color:#bdd0e4;font-size:11px;line-height:1.6}
+#upgradeInfo{font-size:11px;line-height:1.7;color:#b8cadd}
+#bottomHint{color:#8fa8c1;font-size:10px;text-align:center;padding:2px}
+#toast{position:absolute;left:50%;top:15px;transform:translateX(-50%);padding:9px 15px;border-radius:99px;background:#132b44ee;border:1px solid #4a6c8b;color:#fff;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:4;white-space:nowrap}
+@media(max-width:760px){#app{padding:5px;gap:5px}header{height:48px;padding:5px 8px;gap:6px}.brand{min-width:0}.logo{width:32px;height:32px}.brand strong{font-size:12px}.brand small{font-size:7px}.stats{gap:8px}.stat label{font-size:7px}.stat b{font-size:14px}#homeBtn{padding:8px;font-size:10px}main{grid-template-columns:minmax(0,1fr) 190px;gap:5px}.panel{padding:8px;border-radius:12px}#towerList{gap:5px}.tower{padding:7px 5px;min-height:58px}.tower .ico{font-size:17px}.tower strong{font-size:10px}.tower small{font-size:8px}}
+@media(max-width:520px){main{grid-template-columns:minmax(0,1fr) 145px}.brand small{display:none}.brand strong{max-width:90px;line-height:1.15}.stats{gap:5px}.stat{min-width:38px}#homeBtn{padding:7px 8px}.tower .ico{float:none;display:block;margin:0 0 3px}.tower{min-height:65px}.resource{font-size:10px}.resource b{font-size:14px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><div class="logo">✦</div><div><strong>星域防線 STELLAR DEFENSE</strong><small>LAPS ARCADE · TOWER DEFENSE</small></div></div>
+ <div class="stats">
+  <div class="stat"><label>ENERGY</label><b id="energy">180</b></div>
+  <div class="stat"><label>CORE HP</label><b id="hp">20</b></div>
+  <div class="stat"><label>WAVE</label><b id="wave">0 / 8</b></div>
+  <div class="stat"><label>SCORE</label><b id="score">0</b></div>
+ </div>
+ <button id="homeBtn">↩ 首頁</button>
+</header>
+<main>
+ <section id="arenaWrap">
+  <canvas id="game"></canvas><div id="toast"></div>
+  <div id="overlay"><div class="dialog"><div class="eyebrow">LAPS ARCADE · DEFENSE PROTOCOL</div><h1>守住最後的星核</h1><p>敵方艦隊正沿著航道逼近星核。建造防禦塔、升級火力，撐過 8 波攻勢。<br>點選右側塔台，再點擊場地空地即可部署。</p><button class="primary" id="startBtn">啟動防線</button></div></div>
+ </section>
+ <aside id="side">
+  <section class="panel"><h3>RESOURCES / 資源</h3><div class="resource">可用能量 <b id="energy2">180</b></div><div class="resource">星核耐久 <b id="hp2">20</b></div><div class="resource">擊退敵軍 <b id="kills">0</b></div></section>
+  <section class="panel"><h3>BUILD TOWERS / 建造防禦塔</h3><div id="towerList">
+   <button class="tower selected" data-type="pulse"><span class="ico">🔹</span><strong>脈衝砲</strong><small>60 能量 · 均衡單體</small></button>
+   <button class="tower" data-type="cannon"><span class="ico">💥</span><strong>重砲台</strong><small>90 能量 · 範圍傷害</small></button>
+   <button class="tower" data-type="frost"><span class="ico">❄️</span><strong>寒霜塔</strong><small>75 能量 · 緩速控制</small></button>
+   <button class="tower" data-type="laser"><span class="ico">⚡</span><strong>雷射塔</strong><small>110 能量 · 高速連射</small></button>
+  </div><button id="actionBtn" class="ready">選擇位置建造</button><button id="waveBtn">▶ 開始下一波</button></section>
+  <section class="panel"><h3>TOWER CONTROL / 塔台操作</h3><div id="upgradeInfo">點選已建造的防禦塔，可查看資訊、升級或出售。</div><button id="upgradeBtn" style="display:none;width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:#f5c56d;color:#35220c;font-weight:900">⬆ 升級</button><button id="sellBtn" style="display:none;width:100%;padding:9px;margin-top:6px;border:1px solid #54718d;border-radius:10px;background:#1b344f;color:white;font-weight:800">出售回收</button></section>
+  <section class="panel"><h3>MISSION / 任務</h3><div id="message">部署防禦塔，準備迎擊敵軍。</div><div id="bottomHint">提示：塔台需放在航道外的空地。</div></section>
+ </aside>
+</main>
+</div>
+<script>
+(()=> {
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('game'),ctx=canvas.getContext('2d');
+const params=new URLSearchParams(location.search);
+const studentId=params.get('studentId')||'',studentName=params.get('studentName')||'';
+const gasUrl=params.get('gasUrl')||'';
+const returnUrl=params.get('returnUrl')||'./index.html';
+const GAME_ID='stellar-defense',GAME_NAME='星域防線';
+const W=1200,H=760;
+let dpr=1,scale=1,offsetX=0,offsetY=0;
+let running=false,started=false,gameOver=false,wave=0,energy=180,hp=20,score=0,kills=0;
+let selectedType='pulse',selectedTower=null,placing=true,spawnLeft=0,spawnTimer=0,waveActive=false,betweenTimer=0,elapsed=0;
+let enemies=[],towers=[],shots=[],particles=[],floating=[],last=0,submitted=false;
+const path=[{x:-40,y:170},{x:180,y:170},{x:180,y:540},{x:440,y:540},{x:440,y:250},{x:720,y:250},{x:720,y:590},{x:1010,y:590},{x:1010,y:360},{x:1240,y:360}];
+const defs={
+ pulse:{name:'脈衝砲',cost:60,range:155,rate:.72,damage:18,color:'#69e8ff',shot:540,desc:'均衡單體攻擊'},
+ cannon:{name:'重砲台',cost:90,range:175,rate:1.55,damage:42,color:'#ffad6b',shot:390,splash:62,desc:'範圍爆炸傷害'},
+ frost:{name:'寒霜塔',cost:75,range:145,rate:1.05,damage:8,color:'#9acbff',shot:460,slow:.55,desc:'降低敵人移動速度'},
+ laser:{name:'雷射塔',cost:110,range:190,rate:.22,damage:7,color:'#e49bff',shot:0,desc:'高速持續火力'}
+};
+function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);scale=Math.min(canvas.width/W,canvas.height/H);offsetX=(canvas.width-W*scale)/2;offsetY=(canvas.height-H*scale)/2;}
+new ResizeObserver(resize).observe(canvas);resize();
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1500)}
+function ui(){ $('energy').textContent=$('energy2').textContent=Math.floor(energy);$('hp').textContent=$('hp2').textContent=hp;$('wave').textContent=wave+' / 8';$('score').textContent=score.toLocaleString();$('kills').textContent=kills;}
+function say(t){$('message').textContent=t}
+function point(e){const r=canvas.getBoundingClientRect();return{x:((e.clientX-r.left)*dpr-offsetX)/scale,y:((e.clientY-r.top)*dpr-offsetY)/scale}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function pathDistance(p){let best=1e9;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)));best=Math.min(best,Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy));}return best}
+function validSpot(p){return p.x>35&&p.x<W-35&&p.y>35&&p.y<H-35&&pathDistance(p)>88&&!towers.some(t=>dist(t,p)<58)}
+function chooseTower(type){selectedType=type;selectedTower=null;placing=true;document.querySelectorAll('.tower').forEach(b=>b.classList.toggle('selected',b.dataset.type===type));$('actionBtn').textContent='點擊場地部署 '+defs[type].name;$('upgradeInfo').textContent='已選擇'+defs[type].name+'。請在航道外的空地點擊部署。';$('upgradeBtn').style.display=$('sellBtn').style.display='none'}
+document.querySelectorAll('.tower').forEach(b=>b.addEventListener('click',()=>chooseTower(b.dataset.type)));
+$('actionBtn').onclick=()=>{placing=true;selectedTower=null;$('upgradeInfo').textContent='請點擊場地空地部署 '+defs[selectedType].name;$('upgradeBtn').style.display=$('sellBtn').style.display='none';toast('選擇部署位置')};
+function selectBuilt(t){selectedTower=t;placing=false;const cost=Math.round(defs[t.type].cost*(.72+t.level*.48));$('upgradeInfo').innerHTML=`<b style="color:${defs[t.type].color}">${defs[t.type].name} Lv.${t.level}</b><br>攻擊力：${Math.round(defs[t.type].damage*(1+(t.level-1)*.55))}<br>射程：${Math.round(defs[t.type].range+(t.level-1)*18)}<br>升級費用：${Math.round(defs[t.type].cost*.7*t.level)} 能量`;$('upgradeBtn').style.display='block';$('sellBtn').style.display='block';$('upgradeBtn').textContent='⬆ 升級（'+Math.round(defs[t.type].cost*.7*t.level)+'）'}
+$('upgradeBtn').onclick=()=>{if(!selectedTower)return;const cost=Math.round(defs[selectedTower.type].cost*.7*selectedTower.level);if(energy<cost){toast('能量不足');return}if(selectedTower.level>=4){toast('已達最高等級');return}energy-=cost;selectedTower.level++;ui();selectBuilt(selectedTower);toast('防禦塔升級成功')};
+$('sellBtn').onclick=()=>{if(!selectedTower)return;energy+=Math.round(defs[selectedTower.type].cost*.55*selectedTower.level);towers=towers.filter(t=>t!==selectedTower);selectedTower=null;$('upgradeInfo').textContent='防禦塔已回收。';$('upgradeBtn').style.display=$('sellBtn').style.display='none';ui()};
+canvas.addEventListener('pointerdown',e=>{if(!started||gameOver)return;const p=point(e);if(placing){const d=defs[selectedType];if(!validSpot(p)){toast('此處無法部署：請避開航道與其他塔台');return}if(energy<d.cost){toast('能量不足');return}energy-=d.cost;towers.push({x:p.x,y:p.y,type:selectedType,level:1,cool:0,angle:0});selectedTower=null;ui();say(d.name+'部署完成！');toast('防禦塔已部署');}else{const t=[...towers].reverse().find(t=>dist(t,p)<30);if(t){selectBuilt(t)}else{selectedTower=null;placing=true;$('upgradeInfo').textContent='點選已建造的防禦塔，可查看資訊、升級或出售。';$('upgradeBtn').style.display=$('sellBtn').style.display='none'}}});
+$('waveBtn').onclick=()=>{if(!started||gameOver)return;if(waveActive){toast('敵軍正在進攻');return}if(wave>=8){toast('所有波次已完成');return}startWave()};
+function startWave(){wave++;waveActive=true;spawnLeft=7+wave*2;spawnTimer=.2;betweenTimer=0;say('第 '+wave+' 波敵軍來襲！');$('waveBtn').textContent='⚔ 第 '+wave+' 波進行中';$('waveBtn').disabled=true;ui()}
+function spawnEnemy(){const elite=wave>=3&&Math.random()<.16;const boss=wave===8&&spawnLeft===1;const e={x:path[0].x,y:path[0].y,seg:0,progress:0,hp:(elite?115:boss?560:55)*(1+wave*.17),max:(elite?115:boss?560:55)*(1+wave*.17),speed:(elite?54:boss?33:67)*(1+wave*.025),r:boss?25:elite?17:13,reward:elite?24:boss?100:12,color:boss?'#ff637f':elite?'#ffb86b':'#ff6e9b',slow:0,boss};enemies.push(e)}
+function moveEnemy(e,dt){if(e.slow>0)e.slow=Math.max(0,e.slow-dt);let move=e.speed*(e.slow>0?.48:1)*dt;while(move>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],len=dist(a,b),remain=len-e.progress;if(move<remain){e.progress+=move;move=0}else{move-=remain;e.seg++;e.progress=0}}if(e.seg>=path.length-1){hp-=e.boss?5:1;enemies=enemies.filter(x=>x!==e);ui();if(hp<=0)endGame(false);}}
+function enemyPos(e){const a=path[Math.min(e.seg,path.length-2)],b=path[Math.min(e.seg+1,path.length-1)],len=dist(a,b)||1,t=e.progress/len;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}
+function fireTower(t,dt){const d=defs[t.type],mult=1+(t.level-1)*.55,range=d.range+(t.level-1)*18;t.cool-=dt;const candidates=enemies.map(e=>({e,p:enemyPos(e),d:0})).map(o=>(o.d=dist(t,o.p),o)).filter(o=>o.d<range).sort((a,b)=>b.e.seg-a.e.seg||b.e.progress-a.e.progress);if(!candidates.length)return;const target=candidates[0];if(t.type==='laser'){if(t.cool<=0){target.e.hp-=d.damage*mult;target.e.slow=d.slow||0;t.cool=d.rate;particles.push({x:target.p.x,y:target.p.y,life:.12,max:.12,color:d.color,beam:{x:t.x,y:t.y}})}}else if(t.cool<=0){shots.push({x:t.x,y:t.y,target:target.e,type:t.type,speed:d.shot,damage:d.damage*mult,color:d.color,splash:d.splash||0,slow:d.slow||0});t.cool=d.rate}t.angle=Math.atan2(target.p.y-t.y,target.p.x-t.x)}
+function burst(x,y,color,n=10){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=35+Math.random()*130;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,max:.8,color})}}
+function update(dt){if(!running)return;elapsed+=dt;if(waveActive){if(spawnLeft>0){spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();spawnLeft--;spawnTimer=Math.max(.38,1.05-wave*.055)}}if(spawnLeft===0&&enemies.length===0){waveActive=false;energy+=35+wave*7;score+=wave*100;ui();if(wave===8){endGame(true);return}$('waveBtn').disabled=false;$('waveBtn').textContent='▶ 開始第 '+(wave+1)+' 波';say('第 '+wave+' 波成功守住！獲得補給能量。');toast('波次完成：補給已送達')}}
+ for(const e of [...enemies])moveEnemy(e,dt);
+ for(const t of towers)fireTower(t,dt);
+ for(const s of [...shots]){if(!enemies.includes(s.target)){shots.splice(shots.indexOf(s),1);continue}const p=enemyPos(s.target),dx=p.x-s.x,dy=p.y-s.y,len=Math.hypot(dx,dy)||1,step=s.speed*dt;if(len<=step+10){if(s.splash){for(const e of enemies){const ep=enemyPos(e);if(dist(ep,p)<s.splash)e.hp-=s.damage}}else s.target.hp-=s.damage;if(s.slow)s.target.slow=.9;burst(p.x,p.y,s.color,5);shots.splice(shots.indexOf(s),1)}else{s.x+=dx/len*step;s.y+=dy/len*step}}
+ for(const e of [...enemies])if(e.hp<=0){const p=enemyPos(e);burst(p.x,p.y,e.color,13);energy+=e.reward;score+=e.boss?500:e.max>100?100:35;kills++;enemies.splice(enemies.indexOf(e),1);ui()}
+ for(const p of [...particles]){p.life-=dt;if(p.life<=0){particles.splice(particles.indexOf(p),1);continue}if(p.vx!==undefined){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96}}
+}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,offsetX,offsetY);
+ const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#0b2035');bg.addColorStop(1,'#071321');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+ // starfield and grid
+ for(let i=0;i<95;i++){const x=(i*173)%W,y=(i*293)%H;ctx.fillStyle=`rgba(145,199,231,${.12+(i%4)*.07})`;ctx.beginPath();ctx.arc(x,y,i%3===0?2:1,0,Math.PI*2);ctx.fill()}
+ ctx.strokeStyle='#24425b55';ctx.lineWidth=1;for(let x=0;x<W;x+=60){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=60){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // route underlay
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#030a12';ctx.lineWidth=72;ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.strokeStyle='#24445f';ctx.lineWidth=61;ctx.stroke();ctx.setLineDash([12,18]);ctx.strokeStyle='#6b8ba3';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+ // core
+ const core=path[path.length-1];ctx.shadowColor='#65e6ff';ctx.shadowBlur=28;ctx.fillStyle='#173e58';ctx.beginPath();ctx.arc(core.x-25,core.y,38,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7beaff';ctx.lineWidth=4;ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#d9fbff';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('CORE',core.x-25,core.y+5);
+ // build range preview
+ if(placing&&started&&!gameOver){ctx.strokeStyle='#ffc96b66';ctx.lineWidth=2;ctx.setLineDash([7,7]);ctx.beginPath();ctx.arc(610,90,defs[selectedType].range,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+ for(const t of towers){const d=defs[t.type];ctx.save();ctx.translate(t.x,t.y);ctx.strokeStyle=d.color+'55';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#12283e';ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle=d.color;ctx.lineWidth=3;ctx.stroke();ctx.rotate(t.angle);ctx.fillStyle=d.color;ctx.fillRect(-4,-7,29,14);ctx.fillStyle='#dffaff';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.restore();for(let n=0;n<t.level;n++){ctx.fillStyle='#ffd67d';ctx.beginPath();ctx.arc(t.x-10+(n*7),t.y+34,2.5,0,Math.PI*2);ctx.fill()}if(t===selectedTower){ctx.strokeStyle='#ffe29a';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(t.x,t.y,d.range+(t.level-1)*18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}}
+ for(const e of enemies){const p=enemyPos(e);ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor=e.color;ctx.shadowBlur=17;ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-4,-3,3,0,Math.PI*2);ctx.arc(5,-3,3,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#26384b';ctx.fillRect(p.x-e.r,p.y-e.r-10,e.r*2,4);ctx.fillStyle=e.boss?'#ff647f':'#7af0b9';ctx.fillRect(p.x-e.r,p.y-e.r-10,e.r*2*Math.max(0,e.hp/e.max),4)}
+ for(const s of shots){ctx.shadowColor=s.color;ctx.shadowBlur=15;ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/(p.max||.8));if(p.beam){ctx.strokeStyle=p.color;ctx.lineWidth=4;ctx.shadowColor=p.color;ctx.shadowBlur=15;ctx.beginPath();ctx.moveTo(p.beam.x,p.beam.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.shadowBlur=0}else{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
+ if(placing&&started&&!gameOver){ctx.fillStyle='#d9eaff';ctx.font='14px sans-serif';ctx.textAlign='left';ctx.fillText('選擇右側防禦塔，再點擊空地部署',25,35)}
+}
+function loop(ts){const dt=Math.min(.033,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop)}
+function start(){if(started)return;started=true;running=true;$('overlay').style.display='none';chooseTower('pulse');say('先部署防禦塔，再開始第一波攻勢。');$('waveBtn').textContent='▶ 開始第 1 波';toast('防線啟動！');}
+$('startBtn').onclick=start;
+function submitScore(success){if(submitted)return;submitted=true;const record={gameId:GAME_ID,gameName:GAME_NAME,studentId,studentName,score:Math.max(0,Math.floor(score)),level:wave,kills,success,playedAt:new Date().toISOString()};try{const key='starfleet_hub_history_v1',arr=JSON.parse(localStorage.getItem(key)||'[]');arr.unshift(record);localStorage.setItem(key,JSON.stringify(arr.slice(0,100)))}catch(e){}try{parent.postMessage({type:'ARCADE_SCORE_SUBMIT',...record},'*')}catch(e){}if(gasUrl){try{fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/json'},body:JSON.stringify(record),keepalive:true}).catch(()=>{})}catch(e){}}}
+function endGame(win){if(gameOver)return;gameOver=true;running=false;waveActive=false;submitScore(win);$('overlay').style.display='flex';$('overlay').innerHTML=`<div class="dialog"><div class="eyebrow">${win?'MISSION COMPLETE':'DEFENSE FAILED'}</div><h1>${win?'星核守住了！':'星核防線失守'}</h1><p>完成波次：${wave} / 8<br>擊退敵軍：${kills}<br>最終分數：${score.toLocaleString()}<br>${studentName?('挑戰者：'+studentName):''}</p><button class="primary" id="againBtn">再次挑戰</button></div>`;$('againBtn').onclick=()=>location.href=location.pathname+location.search}
+$('homeBtn').onclick=()=>{try{parent.postMessage({type:'ARCADE_CLOSE_MODAL'},'*')}catch(e){}if(window.parent===window)location.href=returnUrl;else{try{parent.postMessage({type:'ARCADE_NAVIGATE',url:returnUrl},'*')}catch(e){location.href=returnUrl}}};
+ui();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
