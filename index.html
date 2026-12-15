@@ -96,7 +96,7 @@
             <span>🕹️</span>
             <span>遊戲選擇</span>
           </span>
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">10</span>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">11</span>
         </button>
 
         <button type="button" data-tab="leaderboard" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-900 hover:text-slate-200 border border-transparent cursor-pointer">
@@ -197,7 +197,7 @@
           <p class="text-xs text-slate-400">所有遊戲皆以獨立專頁開啟，支援動作反應、策略解謎與 1～6 年級學科互動。</p>
         </div>
         <span class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-mono font-bold text-teal-300">
-          10 MODES AVAILABLE
+          11 MODES AVAILABLE
         </span>
       </div>
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -284,7 +284,7 @@
     (function () {
       'use strict';
 
-      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyOJT_WxhReMWZtMnyzpoowmJZTpYJhn7UVjeec30wtl_E6NqM8rkdgU018PWdEss8o/exec';
       const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
       const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
       const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
@@ -300,7 +300,8 @@
         { id: 'math-quest', title: '星艦數學挑戰 Math Quest', tag: '1～6年級數學', desc: '支援 1～6 年級程度切換，平板大按鈕點擊作答與連擊加分。', href: './math-quest.html' },
         { id: 'chinese-quest', title: '星艦國文挑戰 Chinese Quest', tag: '1～6年級國文', desc: '涵蓋注音、量詞、多音字、成語與修辭，1～6 年級自選程度。', href: './chinese-quest.html' },
         { id: 'math-forge', title: '星艦算式拼組 Math Forge', tag: '1～6年級算式拼組', desc: '點選數字牌與運算子牌拼出目標算式，動手算不靠猜選項。', href: './math-forge.html' },
-        { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' }
+        { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' },
+        { id: 'custom-quest', title: '教師題庫闖關挑戰 Custom Quest', tag: '教師自主命題', desc: '輸入教師提供的題庫代碼，讀取指定雲端題庫進行闖關，成績自動回傳。', href: './custom-quest.html' }
       ];
 
       function safeGet(storage, key) {
@@ -344,6 +345,7 @@
         const rawId = String((record && record.gameId) || '').trim().toLowerCase();
         const rawName = String((record && record.gameName) || '').trim();
         if (rawId) return rawId;
+        if (rawName.indexOf('教師題庫') >= 0 || rawName.indexOf('Custom Quest') >= 0) return 'custom-quest';
         if (rawName.indexOf('國文拼詞') >= 0) return 'chinese-forge';
         if (rawName.indexOf('算式拼組') >= 0) return 'math-forge';
         if (rawName.indexOf('星艦國文') >= 0) return 'chinese-quest';
