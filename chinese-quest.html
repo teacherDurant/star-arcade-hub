@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>星艦國文挑戰 Chinese Quest — LAPS遊戲平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #090D16;
+      color: #F8FAFC;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .chinese-bg {
+      background-image:
+        radial-gradient(circle at 18% 16%, rgba(251, 191, 36, 0.14), transparent 42%),
+        radial-gradient(circle at 82% 20%, rgba(251, 113, 133, 0.12), transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .tap-btn {
+      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tap-btn:active {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="chinese-bg min-h-screen flex flex-col">
+  <!-- 頂部狀態與返回列 -->
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
+        ← 返回 LAPS 首頁
+      </button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">星艦國文挑戰 Chinese Quest</h1>
+          <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-400/15 text-amber-300 border border-amber-400/30 truncate">
+            學員：載入中
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時數據 HUD -->
+    <div class="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">得分</div>
+        <div id="hudScore" class="text-base sm:text-lg font-extrabold text-amber-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">年級</div>
+        <div id="hudGrade" class="text-base sm:text-lg font-extrabold text-rose-300">3年級</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">連擊</div>
+        <div id="hudCombo" class="text-base sm:text-lg font-extrabold text-teal-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">剩餘時間</div>
+        <div id="hudTime" class="text-base sm:text-lg font-extrabold text-purple-300">60.0s</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 中央平板點擊作答舞台 -->
+  <main class="relative flex-1 flex items-center justify-center p-3 sm:p-6">
+    <div class="w-full max-w-3xl rounded-3xl bg-slate-900/90 border border-slate-800/90 p-4 sm:p-6 shadow-2xl space-y-5">
+      <!-- 頂部年級快速切換與題型標籤 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span id="topicBadge" class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-mono font-bold">
+            多音字與詞語辨析
+          </span>
+          <span class="text-xs font-mono text-slate-400">
+            已答對 <span id="hudCorrectCount" class="text-white font-bold">0</span> 題
+          </span>
+        </div>
+
+        <!-- 1～6 年級快速切換列（平板好點） -->
+        <div id="quickGradeBar" class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" data-grade="1" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">1年級</button>
+          <button type="button" data-grade="2" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">2年級</button>
+          <button type="button" data-grade="3" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">3年級</button>
+          <button type="button" data-grade="4" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">4年級</button>
+          <button type="button" data-grade="5" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">5年級</button>
+          <button type="button" data-grade="6" class="quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer">6年級</button>
+        </div>
+      </div>
+
+      <!-- 題目顯示區 -->
+      <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-5 sm:p-7 text-center space-y-2">
+        <div id="questionSubHint" class="text-xs sm:text-sm text-teal-300/90 font-medium">
+          點選下方最適合的國語答案
+        </div>
+        <div id="questionPrompt" class="text-xl sm:text-3xl font-black text-white tracking-wide leading-relaxed py-1">
+          題目載入中...
+        </div>
+      </div>
+
+      <!-- 2×2 大按鈕選項區（專為平板手指點擊設計） -->
+      <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+        <!-- 由 JS 動態渲染大點擊按鈕 -->
+      </div>
+
+      <!-- 即時回饋列 -->
+      <div class="rounded-xl bg-slate-950/75 border border-slate-800/80 px-4 py-3 text-xs sm:text-sm text-slate-300 flex flex-wrap items-center justify-between gap-2">
+        <span id="feedbackText">答對加分並累積連擊；答錯會中斷連擊並扣除 2.0 秒。</span>
+        <span id="streakBonusText" class="font-mono text-xs text-amber-300">連擊加成 +0</span>
+      </div>
+    </div>
+
+    <!-- 開始與年級選擇遮罩 -->
+    <div id="startOverlay" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-slate-700/80 p-6 text-center space-y-4 shadow-2xl">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-mono font-bold">
+          60 SEC TAP CHINESE · GRADES 1–6
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">星艦國文挑戰</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          自選 <span class="text-amber-300 font-bold">1～6 年級</span> 國語程度（注音、量詞、成語、修辭與文意理解），全程用手指或滑鼠<span class="text-teal-300 font-bold">點擊大按鈕</span>作答，限時 60 秒挑戰高分！
+        </p>
+
+        <!-- 年級選擇網格 -->
+        <div class="space-y-2 text-left">
+          <div class="text-xs font-bold text-slate-300">請選擇挑戰年級：</div>
+          <div id="modalGradeGrid" class="grid grid-cols-3 gap-2">
+            <button type="button" data-select-grade="1" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">1年級 · 注音與量詞</button>
+            <button type="button" data-select-grade="2" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">2年級 · 詞彙與辨字</button>
+            <button type="button" data-select-grade="3" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">3年級 · 多音字與語意</button>
+            <button type="button" data-select-grade="4" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">4年級 · 成語與句意</button>
+            <button type="button" data-select-grade="5" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">5年級 · 修辭與典故</button>
+            <button type="button" data-select-grade="6" class="modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold transition cursor-pointer">6年級 · 文意與精準用詞</button>
+          </div>
+        </div>
+
+        <button id="startBtn" type="button" class="tap-btn w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
+          開始國文挑戰
+        </button>
+        <div class="text-[11px] text-slate-400">創作者：龍安資科老師黃詠澂</div>
+      </div>
+    </div>
+
+    <!-- 結算遮罩 -->
+    <div id="endOverlay" class="hidden fixed inset-0 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-amber-400/40 p-6 text-center space-y-4 shadow-2xl">
+        <div class="text-xs font-mono uppercase tracking-widest text-amber-300">CHINESE CHALLENGE COMPLETE</div>
+        <h2 class="text-2xl font-black text-white">本局結算</h2>
+        <div id="endPlayerInfo" class="text-xs text-slate-300 font-mono">學員：--</div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最終得分</div>
+            <div id="endScore" class="text-lg font-mono font-extrabold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">答對題數</div>
+            <div id="endCorrect" class="text-lg font-mono font-extrabold text-white mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最高連擊</div>
+            <div id="endMaxCombo" class="text-lg font-mono font-extrabold text-teal-300 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+          正在同步成績紀錄...
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="replayBtn" type="button" class="tap-btn flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+            再玩一次
+          </button>
+          <button id="endBackHubBtn" type="button" class="tap-btn flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            返回 LAPS 首頁
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 平台參數、學員資料與 GAS 端點
+      // =====================================================================
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+      const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
+      const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      const paramId = (params.get('studentId') || '').trim();
+      const paramName = (params.get('studentName') || '').trim();
+      const paramGas = (params.get('gasUrl') || '').trim();
+      const paramReturnUrl = (params.get('returnUrl') || '').trim();
+
+      function readSavedProfile() {
+        try {
+          const raw = localStorage.getItem(HUB_PROFILE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      const savedProfile = readSavedProfile();
+      const student = {
+        id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
+        name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
+        seat: (savedProfile && savedProfile.seat) || '',
+      };
+
+      const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+      const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
+
+      document.getElementById('playerTagBadge').textContent =
+        student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
+
+      function goBackToHub() {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
+            return;
+          }
+        } catch (err) {
+          console.warn('無法通知外層視窗:', err);
+        }
+        window.location.href = paramReturnUrl || './index.html';
+      }
+
+      document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
+      document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
+
+      // =====================================================================
+      // 2. 輕量音效回饋
+      // =====================================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+
+      function playTone(freq, duration = 0.08, type = 'triangle', gainVal = 0.07) {
+        if (!AudioCtx) return;
+        try {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {
+          // 忽略音訊限制
+        }
+      }
+
+      // =====================================================================
+      // 3. 1～6 年級國語題庫（依年級程度分層）
+      // =====================================================================
+      const ROUND_SECONDS = 60.0;
+
+      const CHINESE_BANK_BY_GRADE = {
+        1: [
+          { topic: '1年級 · 注音辨識', hint: '選出正確的注音符號', prompt: '「月亮」的「月」注音是？', answer: 'ㄩㄝˋ', distractors: ['ㄩㄝˊ', 'ㄖˋ', 'ㄩㄣˋ'] },
+          { topic: '1年級 · 注音辨識', hint: '選出正確的注音符號', prompt: '「星星」的「星」注音是？', answer: 'ㄒㄧㄥ', distractors: ['ㄕㄥ', 'ㄒㄧㄣ', 'ㄙㄧㄥ'] },
+          { topic: '1年級 · 量詞搭配', hint: '哪一個量詞最適合？', prompt: '一（　）小狗在草地上跑。', answer: '隻', distractors: ['張', '本', '顆'] },
+          { topic: '1年級 · 量詞搭配', hint: '哪一個量詞最適合？', prompt: '桌上有三（　）故事書。', answer: '本', distractors: ['把', '朵', '條'] },
+          { topic: '1年級 · 詞彙理解', hint: '找出意思相近的詞語', prompt: '「開心」的意思和下面哪一個詞最接近？', answer: '快樂', distractors: ['生氣', '害怕', '難過'] },
+          { topic: '1年級 · 相反詞', hint: '找出意思相反的詞語', prompt: '「大」的相反詞是？', answer: '小', distractors: ['高', '長', '多'] },
+        ],
+        2: [
+          { topic: '2年級 · 量詞搭配', hint: '選出正確的量詞', prompt: '天空中飄著一（　）白雲。', answer: '朵', distractors: ['棵', '張', '件'] },
+          { topic: '2年級 · 量詞搭配', hint: '選出正確的量詞', prompt: '公園裡有一（　）大樹。', answer: '棵', distractors: ['隻', '片', '雙'] },
+          { topic: '2年級 · 形近字辨析', hint: '看清楚字形與部首', prompt: '「喝水」的「喝」右邊是哪一個字？', answer: '曷', distractors: ['喝', '渴', '褐'] },
+          { topic: '2年級 · 字義理解', hint: '哪一個詞語意思最合理？', prompt: '下雨天出門記得帶（　）。', answer: '雨傘', distractors: ['墨鏡', '扇子', '泳圈'] },
+          { topic: '2年級 · 相反詞', hint: '選出意思相反的詞語', prompt: '「安靜」的相反詞是？', answer: '吵鬧', distractors: ['溫柔', '乾淨', '明亮'] },
+          { topic: '2年級 · 詞語運用', hint: '選出最適合填入句子的詞語', prompt: '他每天都很（　）完成功課。', answer: '準時', distractors: ['突然', '勉強', '慌張'] },
+        ],
+        3: [
+          { topic: '3年級 · 多音字辨析', hint: '注意句子中的讀音與意思', prompt: '「銀行」的「行」讀音是？', answer: 'ㄏㄤˊ', distractors: 'ㄒㄧㄥˊ'.split(',').concat(['ㄏㄤˋ', 'ㄒㄧㄥˋ']) },
+          { topic: '3年級 · 多音字辨析', hint: '注意句子中的讀音與意思', prompt: '「假日去旅行」的「行」讀音是？', answer: 'ㄒㄧㄥˊ', distractors: ['ㄏㄤˊ', 'ㄏㄤˋ', 'ㄒㄧㄥˋ'] },
+          { topic: '3年級 · 成語理解', hint: '哪一個成語表示很有耐心？', prompt: '做事不急躁、很有耐心的成語是？', answer: '聚精會神', distractors: ['半途而廢', '心猿意馬', '粗心大意'] },
+          { topic: '3年級 · 詞語搭配', hint: '找出最適合的詞語', prompt: '面對困難，我們要保持（　）的心。', answer: '勇敢', distractors: ['軟弱', '驕傲', '冷漠'] },
+          { topic: '3年級 · 相似詞', hint: '選出意思相近的詞語', prompt: '「珍貴」的意思接近哪一個詞語？', answer: '寶貴', distractors: ['便宜', '普通', '浪費'] },
+          { topic: '3年級 · 句子理解', hint: '選出最通順的句子', prompt: '下列哪一句話語意最完整通順？', answer: '雖然下雨了，我們還是準時到達。', distractors: ['雖然下雨了，因此我們準時到達。', '因為下雨了，但是我們準時到達。', '只有下雨了，才我們準時到達。'] },
+        ],
+        4: [
+          { topic: '4年級 · 成語運用', hint: '選出最貼切句意的成語', prompt: '他花了很多時間練習，終於（　）考上理想學校。', answer: '皇天不負苦心人', distractors: ['畫蛇添足', '掩耳盜鈴', '守株待兔'] },
+          { topic: '4年級 · 成語辨析', hint: '哪一個成語常用來比喻白費力氣？', prompt: '比喻多此一舉、反而把事情弄糟的成語是？', answer: '畫蛇添足', distractors: ['一舉兩得', '水落石出', '溫故知新'] },
+          { topic: '4年級 · 多音字辨析', hint: '判斷字詞正確讀音', prompt: '「落葉歸根」的「落」在這裡讀作？', answer: 'ㄌㄨㄛˋ', distractors: ['ㄌㄠˋ', 'ㄌㄚˋ', 'ㄌㄨㄛˊ'] },
+          { topic: '4年級 · 詞語感情色彩', hint: '找出含有讚美意味的詞語', prompt: '下列哪一個詞語屬於褒義詞（讚美）？', answer: '機智', distractors: ['狡猾', '武斷', '固執'] },
+          { topic: '4年級 · 句型判斷', hint: '找出使用「譬喻法」的句子', prompt: '下列哪一句使用了譬喻修辭？', answer: '彎彎的月亮像一艘小船。', distractors: '今天天氣非常炎熱。', distractorsAlt: ['小狗在院子裡搖尾巴。', '我每天早上七點起床。'] },
+          { topic: '4年級 · 文意理解', hint: '推論短句想表達的道理', prompt: '「滴水穿石」主要想告訴我們什麼道理？', answer: '只要持之以恆，小力量也能成就大事', distractors: ['水滴本身非常堅硬', '石頭遇到水就會融化', '做事要快不要慢'] },
+        ],
+        5: [
+          { topic: '5年級 · 修辭技巧', hint: '辨識句子使用的修辭', prompt: '「微風輕輕撫摸著稻浪，笑彎了腰。」運用了什麼修辭？', answer: '擬人法', distractors: ['誇飾法', '設問法', '映襯法'] },
+          { topic: '5年級 · 修辭技巧', hint: '辨識句子使用的修辭', prompt: '「這座山高得好像要戳破天際了！」屬於哪一種修辭？', answer: '誇飾法', distractors: ['譬喻法', '轉化法', '排比法'] },
+          { topic: '5年級 · 成語典故', hint: '選出成語正確意思', prompt: '「青出於藍」用來比喻什麼？', answer: '學生或後輩勝過老師或前輩', distractors: ['顏色比藍色更深', '畫畫技巧退步', '只會模仿別人'] },
+          { topic: '5年級 · 成語典故', hint: '選出成語正確意思', prompt: '「臨渴掘井」是指？', answer: '遇到緊急狀況才臨時想辦法，往往緩不濟急', distractors: ['提前做好完整準備', '勤勞挖掘水井', '冷靜思考對策'] },
+          { topic: '5年級 · 詞語辨析', hint: '選出意思最相近的詞語', prompt: '「周詳」的意思最接近下列哪一個詞？', answer: '嚴密詳細', distractors: ['草率馬虎', '模糊不清', '匆忙短暫'] },
+          { topic: '5年級 · 閱讀推論', hint: '推論段落重點', prompt: '閱讀時遇到不懂的詞彙，先看前後文猜測意思，這是哪一種閱讀策略？', answer: '上下文推論', distractors: ['逐字死背', '跳過整段不看', '只看標點符號'] },
+        ],
+        6: [
+          { topic: '6年級 · 修辭與句意', hint: '辨識排比修辭', prompt: '「讀書能增長見識，旅行能開闊眼界，運動能強健體魄。」主要運用了？', answer: '排比修辭', distractors: ['譬喻修辭', '借代修辭', '倒裝修辭'] },
+          { topic: '6年級 · 精準用詞', hint: '選出最符合語境的詞彙', prompt: '這份報告論點清晰、證據充分，具有高度的（　）。', answer: '說服力', distractors: ['破壞力', '隨意性', '盲目性'] },
+          { topic: '6年級 · 成語深究', hint: '選出用法正確的選項', prompt: '下列哪一個成語的使用情境最恰當？', answer: '他做事向來深思熟慮，絕不輕舉妄動。', distractors: ['他第一次上台就駕輕就熟，完全不會緊張。', '這件事已經塵埃落定，還在草創階段。', '他慷慨解囊，一毛不拔地捐出獎學金。'] },
+          { topic: '6年級 · 文言與警句', hint: '理解名言佳句的含義', prompt: '「學而不思則罔，思而不學則殆」提醒我們？', answer: '學習與思考必須並行，缺一不可', distractors: ['只要死記硬背就夠了', '不用讀書只要空想就好', '考試前才需要複習'] },
+          { topic: '6年級 · 詞義轉化', hint: '選出意思最接近的詞語', prompt: '「融會貫通」的意思是指？', answer: '把所學的知識徹底理解並靈活串聯', distractors: ['把書本全部背下來', '只懂皮毛就急著發表', '把不同科目混在一起寫錯'] },
+          { topic: '6年級 · 文意判讀', hint: '找出最核心的表達重點', prompt: '寫作時先列大綱再分段撰寫，最主要的好處是？', answer: '讓文章架構清楚、條理分明', distractors: ['讓字數變得很少', '不用修改錯別字', '不需要寫結尾'] },
+        ],
+      };
+
+      const state = {
+        running: false,
+        ended: false,
+        grade: 3,
+        timeLeft: ROUND_SECONDS,
+        elapsed: 0,
+        score: 0,
+        correctCount: 0,
+        combo: 0,
+        maxCombo: 0,
+        currentQ: null,
+        recentPrompts: [],
+        locked: false,
+        lastTick: 0,
+        timerId: null,
+      };
+
+      function buildOptions(correctText, rawDistractors) {
+        const flatDistractors = Array.isArray(rawDistractors) ? rawDistractors : [];
+        const cleanSet = new Set([String(correctText)]);
+        for (const item of flatDistractors) {
+          const s = String(item || '').trim();
+          if (s && !cleanSet.has(s)) {
+            cleanSet.add(s);
+          }
+          if (cleanSet.size >= 4) break;
+        }
+        const fallbackPool = ['正確選項', '相近詞語', '其他用法', '相關概念'];
+        let guard = 0;
+        while (cleanSet.size < 4 && guard < 10) {
+          const fb = fallbackPool[guard % fallbackPool.length];
+          if (!cleanSet.has(fb)) cleanSet.add(fb);
+          guard++;
+        }
+        const arr = Array.from(cleanSet).slice(0, 4);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function generateGradeQuestion(grade) {
+        const g = Math.min(6, Math.max(1, Number(grade) || 3));
+        const pool = CHINESE_BANK_BY_GRADE[g] || CHINESE_BANK_BY_GRADE[3];
+
+        let chosen = pool[Math.floor(Math.random() * pool.length)];
+        if (pool.length > 1) {
+          let guard = 0;
+          while (state.recentPrompts.includes(chosen.prompt) && guard < 12) {
+            chosen = pool[Math.floor(Math.random() * pool.length)];
+            guard++;
+          }
+        }
+
+        state.recentPrompts.push(chosen.prompt);
+        if (state.recentPrompts.length > Math.min(3, pool.length - 1)) {
+          state.recentPrompts.shift();
+        }
+
+        const mergedDistractors = [
+          ...(chosen.distractors || []),
+          ...(chosen.distractorsAlt || []),
+        ];
+
+        return {
+          topic: chosen.topic,
+          hint: chosen.hint,
+          prompt: chosen.prompt,
+          answer: chosen.answer,
+          options: buildOptions(chosen.answer, mergedDistractors),
+        };
+      }
+
+      // =====================================================================
+      // 4. 介面更新與作答流程
+      // =====================================================================
+      function syncGradeButtonsUI() {
+        document.querySelectorAll('.quick-grade-btn').forEach((btn) => {
+          const active = Number(btn.dataset.grade) === state.grade;
+          btn.className = active
+            ? 'quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-amber-400 text-slate-950 border-amber-300 transition cursor-pointer'
+            : 'quick-grade-btn px-2.5 py-1 rounded-lg text-xs font-bold border bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-500 transition cursor-pointer';
+        });
+
+        document.querySelectorAll('.modal-grade-btn').forEach((btn) => {
+          const active = Number(btn.dataset.selectGrade) === state.grade;
+          btn.className = active
+            ? 'modal-grade-btn py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold bg-amber-400/20 text-amber-200 border-amber-300 transition cursor-pointer'
+            : 'modal-grade-btn py-2.5 px-2 rounded-xl border text-xs font-bold bg-slate-950/90 text-slate-300 border-slate-700 hover:border-slate-500 transition cursor-pointer';
+        });
+
+        document.getElementById('hudGrade').textContent = `${state.grade}年級`;
+      }
+
+      function selectGrade(newGrade) {
+        state.grade = Math.min(6, Math.max(1, Number(newGrade) || 3));
+        syncGradeButtonsUI();
+        state.currentQ = generateGradeQuestion(state.grade);
+        renderQuestion();
+        updateHud();
+      }
+
+      function renderQuestion() {
+        const q = state.currentQ;
+        if (!q) return;
+
+        document.getElementById('topicBadge').textContent = q.topic;
+        document.getElementById('questionSubHint').textContent = q.hint;
+        document.getElementById('questionPrompt').textContent = q.prompt;
+
+        const grid = document.getElementById('optionsGrid');
+        grid.innerHTML = q.options
+          .map((optText) => `
+            <button type="button" data-ans="${escapeAttr(optText)}" class="tap-btn w-full min-h-[68px] py-4 px-4 rounded-2xl bg-slate-950/90 hover:bg-slate-800/95 border-2 border-slate-700 hover:border-amber-300/80 text-white font-bold text-base sm:text-lg flex items-center justify-center text-center shadow-md cursor-pointer">
+              ${escapeHtml(optText)}
+            </button>
+          `)
+          .join('');
+
+        grid.querySelectorAll('[data-ans]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            handleAnswerTap(btn.dataset.ans, btn);
+          });
+        });
+      }
+
+      function handleAnswerTap(chosenText, clickedBtn) {
+        if (!state.running || state.ended || state.locked || !state.currentQ) return;
+        state.locked = true;
+
+        const isCorrect = chosenText === state.currentQ.answer;
+        document.querySelectorAll('#optionsGrid [data-ans]').forEach((b) => {
+          b.disabled = true;
+          if (b.dataset.ans === state.currentQ.answer) {
+            b.classList.remove('border-slate-700', 'bg-slate-950/90');
+            b.classList.add('border-emerald-400', 'bg-emerald-500/20', 'text-emerald-200');
+          } else if (b === clickedBtn && !isCorrect) {
+            b.classList.remove('border-slate-700', 'bg-slate-950/90');
+            b.classList.add('border-rose-400', 'bg-rose-500/20', 'text-rose-200');
+          }
+        });
+
+        if (isCorrect) {
+          state.correctCount += 1;
+          state.combo += 1;
+          if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+          const gradeBase = 95 + state.grade * 15;
+          const comboBonus = (state.combo - 1) * 20;
+          const gained = gradeBase + comboBonus;
+          state.score += gained;
+
+          playTone(640 + Math.min(320, state.combo * 22), 0.08, 'triangle', 0.08);
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-emerald-300 font-bold">答對了！+${gained} 分</span>（目前 ${state.combo} 連擊）`;
+        } else {
+          state.combo = 0;
+          state.timeLeft = Math.max(0, state.timeLeft - 2.0);
+          playTone(150, 0.14, 'sawtooth', 0.09);
+          document.getElementById('feedbackText').innerHTML =
+            `<span class="text-rose-400 font-bold">答錯了！</span> 正確答案是 <span class="text-emerald-300 font-bold">${escapeHtml(state.currentQ.answer)}</span>，扣除 2.0 秒`;
+        }
+
+        updateHud();
+
+        setTimeout(() => {
+          if (!state.running || state.ended) return;
+          if (state.timeLeft <= 0) {
+            finishRound();
+            return;
+          }
+          state.currentQ = generateGradeQuestion(state.grade);
+          state.locked = false;
+          renderQuestion();
+        }, 360);
+      }
+
+      function updateHud() {
+        const comboBonus = Math.max(0, (state.combo - 1) * 20);
+        document.getElementById('hudScore').textContent = state.score.toLocaleString();
+        document.getElementById('hudGrade').textContent = `${state.grade}年級`;
+        document.getElementById('hudCombo').textContent = String(state.combo);
+        document.getElementById('hudTime').textContent = `${Math.max(0, state.timeLeft).toFixed(1)}s`;
+        document.getElementById('hudCorrectCount').textContent = String(state.correctCount);
+        document.getElementById('streakBonusText').textContent = `連擊加成 +${comboBonus}`;
+      }
+
+      function startRound() {
+        if (state.timerId) clearInterval(state.timerId);
+        state.running = true;
+        state.ended = false;
+        state.timeLeft = ROUND_SECONDS;
+        state.elapsed = 0;
+        state.score = 0;
+        state.correctCount = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.recentPrompts = [];
+        state.locked = false;
+        state.lastTick = performance.now();
+
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+        document.getElementById('feedbackText').textContent =
+          '答對加分並累積連擊；答錯會中斷連擊並扣除 2.0 秒。';
+
+        state.currentQ = generateGradeQuestion(state.grade);
+        renderQuestion();
+        updateHud();
+        playTone(540, 0.1, 'triangle', 0.08);
+
+        state.timerId = setInterval(() => {
+          if (!state.running || state.ended) return;
+          const now = performance.now();
+          const dt = Math.min((now - state.lastTick) / 1000, 0.25);
+          state.lastTick = now;
+
+          state.timeLeft -= dt;
+          state.elapsed += dt;
+          updateHud();
+
+          if (state.timeLeft <= 0) {
+            finishRound();
+          }
+        }, 100);
+      }
+
+      async function finishRound() {
+        if (state.ended) return;
+        state.ended = true;
+        state.running = false;
+        if (state.timerId) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+
+        const durationSec = Math.max(1, Math.round(state.elapsed));
+        const record = {
+          timestamp: new Date().toISOString(),
+          studentId: student.id,
+          studentName: student.name,
+          gameId: 'chinese-quest',
+          gameName: `星艦國文(${state.grade}年級)`,
+          score: Number(state.score || 0),
+          wave: state.grade,
+          durationSec,
+          status: demoMode || !gasUrl ? '本機紀錄' : '已送出至 GAS',
+        };
+
+        document.getElementById('endPlayerInfo').textContent =
+          `學員：${student.name} (${student.id}) · ${state.grade}年級組`;
+        document.getElementById('endScore').textContent = record.score.toLocaleString();
+        document.getElementById('endCorrect').textContent = `${state.correctCount} 題`;
+        document.getElementById('endMaxCombo').textContent = String(state.maxCombo);
+        document.getElementById('syncStatusBox').textContent = '正在儲存成績至平台與 GAS 試算表...';
+        document.getElementById('endOverlay').classList.remove('hidden');
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(HUB_HISTORY_KEY) || '[]');
+          const list = Array.isArray(existing) ? existing : [];
+          list.unshift(record);
+          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn('儲存本機歷史紀錄失敗:', err);
+        }
+
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'ARCADE_SCORE_SUBMIT',
+              payload: record,
+            }, '*');
+          }
+        } catch (err) {
+          console.warn('postMessage 失敗:', err);
+        }
+
+        if (demoMode || !gasUrl) {
+          document.getElementById('syncStatusBox').textContent =
+            '本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+          return;
+        }
+
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(record),
+          });
+          document.getElementById('syncStatusBox').textContent =
+            '成績已送出至 Google Apps Script 試算表（GameLogs），返回首頁即可查看最新榜單！';
+        } catch (err) {
+          console.error('GAS 寫入失敗:', err);
+          document.getElementById('syncStatusBox').textContent =
+            'GAS 連線暫時無回應，成績已保留於本機紀錄。';
+        }
+      }
+
+      // =====================================================================
+      // 5. 工具與按鈕事件綁定
+      // =====================================================================
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str);
+      }
+
+      document.querySelectorAll('.quick-grade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectGrade(Number(btn.dataset.grade));
+        });
+      });
+
+      document.querySelectorAll('.modal-grade-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          selectGrade(Number(btn.dataset.selectGrade));
+        });
+      });
+
+      document.getElementById('startBtn').addEventListener('click', startRound);
+      document.getElementById('replayBtn').addEventListener('click', startRound);
+
+      syncGradeButtonsUI();
+      state.currentQ = generateGradeQuestion(state.grade);
+      renderQuestion();
+      updateHud();
+    })();
+  </script>
+</body>
+</html>
