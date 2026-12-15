@@ -264,7 +264,7 @@
   </main>
 
   <!-- 學員資料編輯視窗 -->
-  <div id="profileModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+  <div id="profileModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-lg font-black text-white">學員登入資料</h3>
@@ -347,6 +347,8 @@
         gasUrl: DEFAULT_GAS_URL,
         history: [],
         activeTab: 'games',
+        hasPromptedThisVisit: false,
+        booted: false,
       };
 
       function initBrandLogo() {
@@ -804,14 +806,30 @@
         }
       });
 
-      const savedTab = safeStorageGet(window.sessionStorage, HUB_TAB_KEY);
-      const initialTab = savedTab && ['games', 'leaderboard', 'history'].includes(savedTab) ? savedTab : 'games';
+      function bootHub() {
+        if (state.booted) return;
+        state.booted = true;
 
-      switchTab(initialTab);
-      initBrandLogo();
-      loadProfile();
-      renderAll();
-      syncAllData();
+        const savedTab = safeStorageGet(window.sessionStorage, HUB_TAB_KEY);
+        const initialTab = savedTab && ['games', 'leaderboard', 'history'].includes(savedTab) ? savedTab : 'games';
+
+        switchTab(initialTab);
+        initBrandLogo();
+        loadProfile();
+        renderAll();
+        syncAllData();
+
+        if (!state.hasPromptedThisVisit) {
+          state.hasPromptedThisVisit = true;
+          openProfileModal();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bootHub);
+      } else {
+        bootHub();
+      }
     })();
   </script>
 </body>
