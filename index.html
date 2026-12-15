@@ -81,7 +81,7 @@
   <header class="lg:hidden sticky top-0 z-30 bg-slatebase/90 backdrop-blur-md border-b border-hairline px-4 py-3 flex items-center justify-between">
     <div class="flex items-center gap-2.5">
       <div id="mobileLogoContainer" class="w-9 h-9 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center text-amber-300 overflow-hidden shrink-0">
-        <img id="mobileLogoImg" src="./assets/longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
+        <img id="mobileLogoImg" src="./longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
         <!-- 星艦 SVG fallback 圖示 -->
         <svg id="mobileLogoFallback" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
           <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
@@ -109,7 +109,7 @@
         <div class="hidden lg:flex items-center justify-between gap-2 pb-4 border-b border-hairline">
           <div class="flex items-center gap-3 min-w-0">
             <div id="desktopLogoContainer" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400/20 to-teal-400/10 border border-amber-400/30 flex items-center justify-center text-amber-300 shadow-inner overflow-hidden shrink-0">
-              <img id="desktopLogoImg" src="./assets/longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
+              <img id="desktopLogoImg" src="./longan-logo.png" alt="龍安 LOGO" class="w-full h-full object-contain hidden" />
               <svg id="desktopLogoFallback" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                 <path d="M12 2L16 10L22 12L16 14L12 22L8 14L2 12L8 10L12 2Z" stroke-linejoin="round" />
                 <circle cx="12" cy="12" r="2.2" fill="currentColor" />
@@ -185,13 +185,17 @@
       </div>
 
       <!-- 側邊欄底部連線狀態 -->
-      <div class="p-4 border-t border-hairline bg-obsidian/50">
+      <div class="p-4 border-t border-hairline bg-obsidian/50 space-y-2">
         <div class="flex items-center justify-between text-xs">
           <span class="text-slate-400">紀錄寫入狀態</span>
           <span id="sidebarConnectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/25 font-medium">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span>
             模擬展示模式
           </span>
+        </div>
+        <div class="text-[11px] text-slate-400 flex items-center justify-between pt-1 border-t border-hairline/70">
+          <span>創作者</span>
+          <span class="text-slate-200 font-medium">龍安資科老師黃詠澂</span>
         </div>
       </div>
     </aside>
@@ -344,7 +348,7 @@
           <div class="rounded-2xl bg-cardbg border border-hairline p-4">
             <div class="text-xs text-slate-400">累計遊玩時長</div>
             <div id="statTotalDuration" class="text-2xl font-mono font-bold text-teal-300 mt-1">0s</div>
-            <div class="text-[11px] text-slate-400 mt-1">含所有已記錄場次</div>
+            <div id="statDurationSub" class="text-[11px] text-slate-400 mt-1">含所有已記錄場次</div>
           </div>
           <div class="rounded-2xl bg-cardbg border border-hairline p-4">
             <div class="text-xs text-slate-400">目前 GAS 狀態</div>
@@ -376,6 +380,7 @@
               <select id="filterGameSelect" class="px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white focus:outline-none focus:border-amber-400/60">
                 <option value="ALL">全部遊戲</option>
                 <option value="particle-blaster">粒子射擊 (Particle Blaster)</option>
+                <option value="voxel-survivor">Voxel Survivor</option>
                 <option value="logic-grid">邏輯數陣</option>
                 <option value="word-dash">單字星際衝刺</option>
                 <option value="reflex-rail">反應力光軌</option>
@@ -437,7 +442,7 @@
             <h4 class="text-base font-bold text-white">GitHub Pages 上傳與部署步驟</h4>
             <ol class="list-decimal list-inside space-y-2 text-sm text-slate-300 leading-relaxed">
               <li>登入 GitHub 並建立新的 <span class="text-amber-300 font-medium">Repository</span>（例如 <code class="font-mono text-xs text-teal-300">star-arcade-hub</code>，描述可填 <code class="font-mono text-xs text-slate-200">LAPS遊戲平台</code>，建議設為 Public 以便免費啟用 GitHub Pages）。</li>
-              <li>點擊上方「下載 index.html」取得最新單檔，或直接於 Repository 點選「Add file」→「Upload files」上傳 <code class="font-mono text-xs text-white">index.html</code> 至根目錄並 Commit。</li>
+              <li>將 <code class="font-mono text-xs text-white">index.html</code>、<code class="font-mono text-xs text-white">voxel-survivor.html</code> 與 <code class="font-mono text-xs text-white">longan-logo.png</code> 放至儲存庫根目錄並 Commit。</li>
               <li>前往 Repository 的 <span class="text-teal-300 font-medium">Settings → Pages</span>，在 Build and deployment 的 Branch 選擇 <code class="font-mono text-xs text-amber-300">main</code> 與 <code class="font-mono text-xs text-amber-300">/ (root)</code>，按 Save。</li>
               <li>等待約 1～2 分鐘部署完成，即可透過 <code class="font-mono text-xs text-slate-200">https://teacherdurant.github.io/star-arcade-hub/</code> 讓學生連線遊玩。</li>
             </ol>
@@ -461,7 +466,7 @@
             <div class="rounded-2xl bg-cardbg border border-hairline p-5 sm:p-6 space-y-3.5">
               <h4 class="text-base font-bold text-white">如何串接您手邊現有的遊戲網？</h4>
               <p class="text-sm text-slate-300 leading-relaxed">
-                在「遊戲大廳」任何插槽填入您的遊戲網址（如同 Repo 下的 <code class="font-mono text-xs text-teal-300">./games/logic/index.html</code> 相對路徑或外部網址）後，開啟時會自動帶入學生參數（<code class="font-mono text-xs text-teal-300">?studentId=...&studentName=...</code>）。
+                在「遊戲大廳」任何插槽填入您的遊戲網址（如同 Repo 下的 <code class="font-mono text-xs text-teal-300">./voxel-survivor.html</code> 相對路徑或外部網址）後，開啟時會自動帶入學生參數（<code class="font-mono text-xs text-teal-300">?studentId=...&studentName=...&gasUrl=...</code>）。
               </p>
               <p class="text-sm text-slate-300 leading-relaxed">
                 若您的遊戲以 <code class="font-mono text-xs text-amber-300">iframe</code> 內嵌於本頁，遊戲結束時只要呼叫：
@@ -494,12 +499,12 @@
           <pre id="gasCodeBlock" class="bg-obsidian border border-hairline rounded-2xl p-4 text-xs font-mono text-slate-200 overflow-x-auto max-h-[420px] leading-relaxed">function doGet(e) {
   try {
     var sheet = getOrCreateLogSheet_();
-    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : 'logs';
+    var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? String(e.parameter.action) : 'logs';
 
     if (action === 'ping') {
       return jsonResponse_({
         ok: true,
-        message: '星艦學園 GAS 連線正常',
+        message: 'LAPS遊戲平台 GAS 連線正常',
         timestamp: new Date().toISOString()
       });
     }
@@ -540,7 +545,7 @@
 
 function doPost(e) {
   try {
-    var rawData = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var rawData = (e &amp;&amp; e.postData &amp;&amp; e.postData.contents) ? e.postData.contents : '{}';
     var payload = JSON.parse(rawData);
     var sheet = getOrCreateLogSheet_();
 
@@ -755,13 +760,13 @@ function jsonResponse_(obj) {
         LOGO_PATH: 'laps_hub_logo_path_v1',
       };
 
-      const DEFAULT_LOGO_PATH = './assets/longan-logo.png';
+      const DEFAULT_LOGO_PATH = './longan-logo.png';
       const COMMON_LOGO_CANDIDATES = [
-        './assets/longan-logo.png',
-        './assets/longan-logo.svg',
-        './assets/longan-logo.jpg',
-        './assets/logo.png',
         './longan-logo.png',
+        './longan-logo.jpg',
+        './longan-logo.svg',
+        './assets/longan-logo.png',
+        './assets/logo.png',
       ];
 
       const DEFAULT_PROFILE = {
@@ -771,6 +776,14 @@ function jsonResponse_(obj) {
       };
 
       const DEFAULT_SLOTS = [
+        {
+          id: 'voxel-survivor',
+          title: 'Voxel Survivor: Infinite Rush',
+          tag: '3D 生存射擊',
+          url: './voxel-survivor.html',
+          embedMode: 'newtab',
+          description: '已串接根目錄子頁面 voxel-survivor.html，支援角色進化、BOSS 挑戰與 GAS 紀錄。',
+        },
         {
           id: 'logic-grid',
           title: '邏輯數陣',
@@ -794,14 +807,6 @@ function jsonResponse_(obj) {
           url: '',
           embedMode: 'iframe',
           description: '預留外部遊戲插槽，可選擇館內內嵌或另開新分頁遊玩。',
-        },
-        {
-          id: 'custom-slot-4',
-          title: '自訂遊戲插槽 #4',
-          tag: '自由擴充',
-          url: '',
-          embedMode: 'iframe',
-          description: '點選設定即可填入您手邊任何學生遊戲網址。',
         },
       ];
 
@@ -852,13 +857,32 @@ function jsonResponse_(obj) {
         },
       ];
 
+      function normalizeSavedLogoPath(saved) {
+        if (!saved || saved === './assets/longan-logo.png') {
+          return DEFAULT_LOGO_PATH;
+        }
+        return saved;
+      }
+
+      function normalizeSavedSlots(savedSlots) {
+        if (!Array.isArray(savedSlots) || savedSlots.length === 0) {
+          return DEFAULT_SLOTS;
+        }
+        return savedSlots.map((slot, idx) => {
+          if (idx === 0 && (!slot.url || slot.url === '')) {
+            return { ...DEFAULT_SLOTS[0] };
+          }
+          return slot;
+        });
+      }
+
       let state = {
         profile: loadJson(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE),
         gasUrl: localStorage.getItem(STORAGE_KEYS.GAS_URL) || '',
         demoMode: localStorage.getItem(STORAGE_KEYS.DEMO_MODE) !== 'false',
         history: loadJson(STORAGE_KEYS.HISTORY, SEED_DEMO_RECORDS),
-        slots: loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS),
-        logoPath: localStorage.getItem(STORAGE_KEYS.LOGO_PATH) || DEFAULT_LOGO_PATH,
+        slots: normalizeSavedSlots(loadJson(STORAGE_KEYS.SLOTS, DEFAULT_SLOTS)),
+        logoPath: normalizeSavedLogoPath(localStorage.getItem(STORAGE_KEYS.LOGO_PATH)),
         activeTab: 'lobby',
       };
 
@@ -1073,7 +1097,6 @@ function jsonResponse_(obj) {
 
         if (imgs.length === 0) return;
 
-        // 每次嘗試載入前先隱藏圖片、顯示退回徽章，避免破圖圖示閃現
         imgs.forEach((img) => {
           img.classList.add('hidden');
           img.removeAttribute('src');
@@ -1110,7 +1133,7 @@ function jsonResponse_(obj) {
         document.getElementById('slotModalBody').innerHTML = `
           <form id="logoConfigForm" class="space-y-4">
             <div>
-              <label class="block text-xs text-slate-400 mb-1">龍安 LOGO 圖片路徑（建議使用相對路徑 ./assets/...）</label>
+              <label class="block text-xs text-slate-400 mb-1">龍安 LOGO 圖片路徑（根目錄預設 ./longan-logo.png）</label>
               <input id="logoPathInput" name="logoPath" type="text" value="${escapeAttr(state.logoPath)}" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white focus:outline-none focus:border-amber-400/60" />
             </div>
             <div class="space-y-1.5">
@@ -1118,7 +1141,7 @@ function jsonResponse_(obj) {
               <div class="flex flex-wrap gap-2">${candidateChips}</div>
             </div>
             <p class="text-xs text-slate-400 leading-relaxed">
-              若您上傳的檔名或資料夾與預設 <code class="font-mono text-amber-300">./assets/longan-logo.png</code> 不同，可在此直接輸入或點選常見路徑測試；若圖片載入失敗，系統會自動保留原本徽章圖示且不會出現破圖。
+              若您上傳的檔名或資料夾與根目錄 <code class="font-mono text-amber-300">./longan-logo.png</code> 不同，可在此直接輸入或點選常見路徑測試；若圖片載入失敗，系統會自動保留原本徽章圖示且不會出現破圖。
             </p>
             <div class="flex justify-end gap-2.5 pt-2">
               <button type="button" id="resetLogoBtn" class="px-4 py-2 rounded-xl bg-cardelev hover:bg-slate-700 border border-hairline text-slate-200 text-sm">重設預設</button>
@@ -1160,14 +1183,14 @@ function jsonResponse_(obj) {
               <input name="title" type="text" value="${escapeAttr(slot.title)}" required class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white" />
             </div>
             <div>
-              <label class="block text-xs text-slate-400 mb-1">外部遊戲網址（支援 http / https 或本機相對路徑）</label>
-              <input name="url" type="text" value="${escapeAttr(slot.url || '')}" placeholder="https://example.com/my-student-game/" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white" />
+              <label class="block text-xs text-slate-400 mb-1">外部遊戲網址（支援同目錄相對路徑如 ./voxel-survivor.html 或外部網址）</label>
+              <input name="url" type="text" value="${escapeAttr(slot.url || '')}" placeholder="./voxel-survivor.html" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm font-mono text-white" />
             </div>
             <div>
               <label class="block text-xs text-slate-400 mb-1">開啟方式</label>
               <select name="embedMode" class="w-full px-3.5 py-2 rounded-xl bg-obsidian border border-hairline text-sm text-white">
-                <option value="iframe" ${slot.embedMode === 'iframe' ? 'selected' : ''}>在館內視窗內嵌 (iframe)</option>
                 <option value="newtab" ${slot.embedMode === 'newtab' ? 'selected' : ''}>另開新分頁</option>
+                <option value="iframe" ${slot.embedMode === 'iframe' ? 'selected' : ''}>在館內視窗內嵌 (iframe)</option>
               </select>
             </div>
             <div>
@@ -1199,7 +1222,8 @@ function jsonResponse_(obj) {
 
       function openSlotPlayModal(slot) {
         const sep = slot.url.includes('?') ? '&' : '?';
-        const fullUrl = `${slot.url}${sep}studentId=${encodeURIComponent(state.profile.id)}&studentName=${encodeURIComponent(state.profile.name)}`;
+        const extraGas = state.gasUrl ? `&gasUrl=${encodeURIComponent(state.gasUrl)}` : '';
+        const fullUrl = `${slot.url}${sep}studentId=${encodeURIComponent(state.profile.id)}&studentName=${encodeURIComponent(state.profile.name)}${extraGas}`;
 
         if (slot.embedMode === 'newtab') {
           window.open(fullUrl, '_blank', 'noopener,noreferrer');
@@ -1227,10 +1251,15 @@ function jsonResponse_(obj) {
         document.getElementById('slotModalBody').innerHTML = '';
       }
 
-      // 接收外部遊戲 postMessage 回傳分數
+      // 接收外部遊戲 postMessage 回傳分數或關閉內嵌視窗
       window.addEventListener('message', (event) => {
         const data = event.data;
-        if (!data || data.type !== 'ARCADE_SCORE_SUBMIT' || !data.payload) return;
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'ARCADE_CLOSE_MODAL') {
+          closeSlotModal();
+          return;
+        }
+        if (data.type !== 'ARCADE_SCORE_SUBMIT' || !data.payload) return;
         const p = data.payload;
         submitGameResult({
           gameId: p.gameId || 'external-game',
@@ -1257,7 +1286,6 @@ function jsonResponse_(obj) {
           status: state.demoMode || !state.gasUrl ? '本機模擬紀錄' : '傳送中...',
         };
 
-        // 先寫入本機歷史清單確保即時可見
         state.history.unshift(record);
         saveJson(STORAGE_KEYS.HISTORY, state.history);
         updateHeroMetrics();
@@ -1271,7 +1299,6 @@ function jsonResponse_(obj) {
         }
 
         try {
-          // GAS Web App 搭配 CORS 時，使用 text/plain 避免預檢封鎖，GAS 端仍可 JSON.parse(e.postData.contents)
           await fetch(state.gasUrl, {
             method: 'POST',
             mode: 'no-cors',
@@ -1303,7 +1330,6 @@ function jsonResponse_(obj) {
           const res = await fetch(`${state.gasUrl}${sep}action=logs&t=${Date.now()}`);
           const data = await res.json();
           if (data && data.ok && Array.isArray(data.records)) {
-            // 合併 GAS 雲端紀錄與本機未同步紀錄
             const localOnly = state.history.filter((r) => String(r.status || '').includes('模擬'));
             state.history = [...data.records, ...localOnly];
             saveJson(STORAGE_KEYS.HISTORY, state.history);
@@ -1365,7 +1391,6 @@ function jsonResponse_(obj) {
           return matchGame && matchStudent;
         });
 
-        // 統計卡
         const totalCount = filtered.length;
         const highestRecord = filtered.reduce(
           (best, r) => (Number(r.score || 0) > Number(best.score || 0) ? r : best),
@@ -1381,7 +1406,6 @@ function jsonResponse_(obj) {
           highestRecord.score > 0 ? `${highestRecord.studentName}（${highestRecord.gameName || '遊戲'}）` : '尚無紀錄';
         document.getElementById('statTotalDuration').textContent = `${totalDuration}s`;
 
-        // 排行榜 Top 5
         const sortedByScore = [...filtered].sort((a, b) => Number(b.score || 0) - Number(a.score || 0)).slice(0, 5);
         const lbContainer = document.getElementById('leaderboardList');
         if (sortedByScore.length === 0) {
@@ -1409,7 +1433,6 @@ function jsonResponse_(obj) {
             .join('');
         }
 
-        // 歷史紀錄表格
         const tbody = document.getElementById('historyTableBody');
         if (filtered.length === 0) {
           tbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">查無符合的遊玩紀錄，快去玩一場「粒子射擊」吧！</td></tr>';
@@ -1629,7 +1652,6 @@ function jsonResponse_(obj) {
           }
         }
 
-        // 移動星艦（鍵盤 + 指標）
         const ship = gameEngine.ship;
         let moveX = 0;
         let moveY = 0;
@@ -1652,7 +1674,6 @@ function jsonResponse_(obj) {
         ship.x = Math.min(Math.max(ship.x, ship.r + 10), w - ship.r - 10);
         ship.y = Math.min(Math.max(ship.y, ship.r + 10), h - ship.r - 10);
 
-        // 射擊冷卻
         gameEngine.fireCooldown -= dt;
         const wantFire = gameEngine.autoFire || Boolean(gameEngine.keys['Space']) || gameEngine.pointerActive;
         if (wantFire && gameEngine.fireCooldown <= 0) {
@@ -1660,7 +1681,6 @@ function jsonResponse_(obj) {
           gameEngine.fireCooldown = 0.16;
         }
 
-        // 生成靶標
         gameEngine.spawnTimer -= dt;
         const spawnInterval = Math.max(0.28, 0.85 - (gameEngine.wave - 1) * 0.08);
         if (gameEngine.spawnTimer <= 0) {
@@ -1668,7 +1688,6 @@ function jsonResponse_(obj) {
           gameEngine.spawnTimer = spawnInterval;
         }
 
-        // 更新子彈
         for (let i = gameEngine.bullets.length - 1; i >= 0; i--) {
           const b = gameEngine.bullets[i];
           b.y += b.vy * dt;
@@ -1677,7 +1696,6 @@ function jsonResponse_(obj) {
           }
         }
 
-        // 更新靶標與碰撞偵測
         for (let i = gameEngine.enemies.length - 1; i >= 0; i--) {
           const e = gameEngine.enemies[i];
           e.x += e.vx * dt;
@@ -1688,7 +1706,6 @@ function jsonResponse_(obj) {
             e.vx *= -1;
           }
 
-          // 子彈擊中靶標
           let destroyed = false;
           for (let j = gameEngine.bullets.length - 1; j >= 0; j--) {
             const b = gameEngine.bullets[j];
@@ -1713,7 +1730,6 @@ function jsonResponse_(obj) {
             continue;
           }
 
-          // 星艦碰撞靶標
           const shipDist = Math.hypot(e.x - ship.x, e.y - ship.y);
           if (shipDist < e.r + ship.r - 3) {
             spawnBurstParticles(e.x, e.y, '#FB7185', 24);
@@ -1727,13 +1743,11 @@ function jsonResponse_(obj) {
             continue;
           }
 
-          // 靶標飛出底部
           if (e.y - e.r > h + 20) {
             gameEngine.enemies.splice(i, 1);
           }
         }
 
-        // 更新粒子
         for (let i = gameEngine.particles.length - 1; i >= 0; i--) {
           const p = gameEngine.particles[i];
           p.x += p.vx * dt;
@@ -1746,7 +1760,6 @@ function jsonResponse_(obj) {
           }
         }
 
-        // 更新背景星塵
         for (const st of gameEngine.stars) {
           st.y += (st.speed + gameEngine.wave * 8) * dt;
           if (st.y > h) {
@@ -1763,7 +1776,6 @@ function jsonResponse_(obj) {
       function renderScene(w, h) {
         ctx.clearRect(0, 0, w, h);
 
-        // 背景星塵
         for (const st of gameEngine.stars) {
           ctx.fillStyle = `rgba(226, 232, 240, ${st.alpha})`;
           ctx.beginPath();
@@ -1771,7 +1783,6 @@ function jsonResponse_(obj) {
           ctx.fill();
         }
 
-        // 能量彈
         ctx.fillStyle = '#FBBF24';
         for (const b of gameEngine.bullets) {
           ctx.beginPath();
@@ -1779,7 +1790,6 @@ function jsonResponse_(obj) {
           ctx.fill();
         }
 
-        // 幾何靶標
         for (const e of gameEngine.enemies) {
           ctx.save();
           ctx.translate(e.x, e.y);
@@ -1808,7 +1818,6 @@ function jsonResponse_(obj) {
           ctx.restore();
         }
 
-        // 星艦本體
         const s = gameEngine.ship;
         ctx.save();
         ctx.translate(s.x, s.y);
@@ -1825,7 +1834,6 @@ function jsonResponse_(obj) {
         ctx.stroke();
         ctx.restore();
 
-        // 迸裂粒子
         for (const p of gameEngine.particles) {
           const alpha = Math.max(0, p.life / p.maxLife);
           ctx.globalAlpha = alpha;
@@ -1872,7 +1880,6 @@ function jsonResponse_(obj) {
             : '已記錄至本機歷史紀錄（模擬展示模式）';
       }
 
-      // 鍵盤與觸控/滑鼠事件
       window.addEventListener('keydown', (e) => {
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code) && gameEngine.running) {
           e.preventDefault();
@@ -1924,7 +1931,6 @@ function jsonResponse_(obj) {
         return escapeHtml(str);
       }
 
-      // 偵測目前託管環境（GitHub Pages / 本機檔案 / 一般 HTTPS 網站）
       function detectHostingEnvironment() {
         const host = window.location.hostname || '';
         const protocol = window.location.protocol || '';
@@ -1945,7 +1951,7 @@ function jsonResponse_(obj) {
           badgeEl.className = 'text-xs font-mono font-semibold text-emerald-300';
           badgeEl.textContent = 'GITHUB PAGES 線上託管中';
           adviceEl.textContent =
-            '目前運作於 LAPS遊戲平台 GitHub Pages（HTTPS）。外部遊戲插槽建議使用同儲存庫相對路徑（如 ./my-game/index.html）或支援 HTTPS 的網址；串接 GAS 時請確保「誰可以存取」為「所有人」。';
+            '目前運作於 LAPS遊戲平台 GitHub Pages（HTTPS）。外部遊戲插槽建議使用同儲存庫相對路徑（如 ./voxel-survivor.html）或支援 HTTPS 的網址；串接 GAS 時請確保「誰可以存取」為「所有人」。';
         } else if (protocol === 'file:' || host === 'localhost' || host === '127.0.0.1') {
           dotEl.className = 'mt-1 sm:mt-0 w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0';
           badgeEl.className = 'text-xs font-mono font-semibold text-amber-300';
@@ -1961,7 +1967,6 @@ function jsonResponse_(obj) {
         }
       }
 
-      // 觸發瀏覽器下載檔案
       function triggerFileDownload(filename, content, mimeType = 'text/plain;charset=utf-8') {
         try {
           const blob = new Blob([content], { type: mimeType });
@@ -2012,7 +2017,6 @@ function jsonResponse_(obj) {
         document.getElementById('launchHeroGameBtn').addEventListener('click', openGameModal);
         document.getElementById('heroPlayBtn').addEventListener('click', openGameModal);
 
-        // 學員資料 Modal
         document.getElementById('editProfileBtn').addEventListener('click', () => {
           document.getElementById('inputStudentName').value = state.profile.name;
           document.getElementById('inputStudentSeat').value = state.profile.seat;
@@ -2038,7 +2042,6 @@ function jsonResponse_(obj) {
           showToast('已更新學員資料', 'success');
         });
 
-        // 模擬展示模式切換
         document.getElementById('demoModeToggle').addEventListener('click', () => {
           state.demoMode = !state.demoMode;
           localStorage.setItem(STORAGE_KEYS.DEMO_MODE, String(state.demoMode));
@@ -2050,7 +2053,6 @@ function jsonResponse_(obj) {
           );
         });
 
-        // GAS 設定儲存、測試與複製程式碼
         document.getElementById('saveGasUrlBtn').addEventListener('click', () => {
           state.gasUrl = document.getElementById('gasUrlInput').value.trim();
           localStorage.setItem(STORAGE_KEYS.GAS_URL, state.gasUrl);
@@ -2077,7 +2079,6 @@ function jsonResponse_(obj) {
           document.body.removeChild(ta);
         });
 
-        // 歷史紀錄篩選與重新同步
         document.getElementById('filterStudentInput').addEventListener('input', renderHistoryAndLeaderboard);
         document.getElementById('filterGameSelect').addEventListener('change', renderHistoryAndLeaderboard);
         document.getElementById('refreshHistoryBtn').addEventListener('click', () => {
@@ -2089,7 +2090,6 @@ function jsonResponse_(obj) {
           }
         });
 
-        // 遊戲 Modal 控制
         document.getElementById('startRoundBtn').addEventListener('click', startNewRound);
         document.getElementById('replayRoundBtn').addEventListener('click', startNewRound);
         document.getElementById('pauseGameBtn').addEventListener('click', togglePauseGame);
