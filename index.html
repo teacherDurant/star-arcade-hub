@@ -282,6 +282,7 @@
                 <option value="word-dash">單字星際衝刺</option>
                 <option value="reflex-rail">反應力光軌</option>
                 <option value="core-guard">核心防禦</option>
+                <option value="lantern-delve">幻影地牢</option>
               </select>
             </div>
           </div>
@@ -673,6 +674,14 @@ function jsonResponse_(obj) {
           url: './core-guard.html',
           embedMode: 'newtab',
           description: '點擊攔截靠近龍安核心的能量球與 ★ 星標目標，每波可選 1 項強化方向，結算自動回傳成績。',
+        },
+        {
+          id: 'lantern-delve',
+          title: '幻影地牢',
+          tag: '光影探險',
+          url: './lantern-delve.html',
+          embedMode: 'newtab',
+          description: '提著暖光燈籠深入暗影地牢，尋找鑰匙開啟傳送門、閃避守衛與陷阱並收集寶石，結算自動回傳成績。',
         },
       ];
 
@@ -1251,7 +1260,6 @@ function jsonResponse_(obj) {
         }
 
         container.innerHTML = uniqueGames
-          .slice(0, 4)
           .map((game) => {
             const rows = state.history
               .filter((r) => r.gameId === game.id || r.gameName === game.name)
