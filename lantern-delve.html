@@ -1,0 +1,932 @@
+!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>幻影地牢 Lantern Delve — LAPS遊戲平台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+TC:wght@500;700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #05070C;
+      color: #F8FAFC;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    #delveCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .dpad-btn {
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .dpad-btn:active {
+      transform: scale(0.92);
+      background-color: rgba(251, 191, 36, 0.32);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-[#05070C]">
+  <!-- 頂部狀態與返回列 -->
+  <header class="shrink-0 px-3 sm:px-6 py-2.5 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/90 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="backHubBtn" type="button" class="px-3 py-1.5 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition shrink-0 cursor-pointer">
+        ← 返回 LAPS 首頁
+      </button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white truncate">幻影地牢 Lantern Delve</h1>
+          <span id="playerTagBadge" class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-400/15 text-amber-300 border border-amber-400/30 truncate">
+            學員：載入中
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 即時數據 HUD -->
+    <div class="flex items-center gap-3 sm:gap-5 font-mono text-xs sm:text-sm">
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">得分</div>
+        <div id="hudScore" class="text-base sm:text-lg font-extrabold text-amber-300">0</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">地牢層數</div>
+        <div id="hudFloor" class="text-base sm:text-lg font-extrabold text-purple-300">1F</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">鑰匙</div>
+        <div id="hudKey" class="text-base sm:text-lg font-extrabold text-amber-400">未取得</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] text-slate-400">生命</div>
+        <div id="hudLives" class="text-base sm:text-lg font-extrabold text-rose-400">♥♥♥</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 地牢光影畫布區 -->
+  <main class="relative flex-1 min-h-0 w-full">
+    <canvas id="delveCanvas"></canvas>
+
+    <!-- 左上簡短層級提示 -->
+    <div id="floorBanner" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/90 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold tracking-wider opacity-0 transition-opacity duration-300 shadow-lg">
+      深入第 1 層幻影地牢
+    </div>
+
+    <!-- 行動版／觸控方向鍵 -->
+    <div class="sm:hidden absolute bottom-3 right-3 z-20 grid grid-cols-3 gap-1.5 w-32 h-32">
+      <div></div>
+      <button type="button" data-dir="up" class="dpad-btn rounded-xl bg-slate-900/90 border border-slate-700 text-amber-200 font-bold flex items-center justify-center">▲</button>
+      <div></div>
+      <button type="button" data-dir="left" class="dpad-btn rounded-xl bg-slate-900/90 border border-slate-700 text-amber-200 font-bold flex items-center justify-center">◀</button>
+      <div class="rounded-xl bg-amber-400/10 border border-amber-400/25 flex items-center justify-center text-[10px] font-mono text-amber-300">燈</div>
+      <button type="button" data-dir="right" class="dpad-btn rounded-xl bg-slate-900/90 border border-slate-700 text-amber-200 font-bold flex items-center justify-center">▶</button>
+      <div></div>
+      <button type="button" data-dir="down" class="dpad-btn rounded-xl bg-slate-900/90 border border-slate-700 text-amber-200 font-bold flex items-center justify-center">▼</button>
+      <div></div>
+    </div>
+
+    <!-- 左下桌機提示 -->
+    <div class="pointer-events-none hidden sm:flex items-center gap-2 absolute bottom-4 left-4 px-3.5 py-2 rounded-2xl bg-slate-950/80 border border-slate-800/90 text-xs text-slate-300">
+      <span class="text-amber-300 font-bold">WASD / 方向鍵</span> 移動；
+      <span class="text-amber-400 font-bold">🔑 鑰匙</span> 開啟
+      <span class="text-teal-300 font-bold">🌀 傳送門</span>；
+      <span class="text-cyan-300 font-bold">💎 寶石</span> 加分
+    </div>
+
+    <!-- 開始遮罩 -->
+    <div id="startOverlay" class="absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-amber-400/35 p-6 text-center space-y-4 shadow-2xl">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-mono font-bold">
+          LANTERN SPOTLIGHT · DUNGEON DELVE
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white">幻影地牢：燈籠探險</h2>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          提著暖光燈籠深入暗影地牢，尋找 <span class="text-amber-300 font-bold">🔑 鑰匙</span> 喚醒 <span class="text-teal-300 font-bold">🌀 傳送門</span> 往下一層前進，並收集發光 <span class="text-cyan-300 font-bold">💎 寶石</span> 衝刺高分！
+        </p>
+        <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3 text-xs text-slate-300 space-y-1 text-left leading-relaxed">
+          <div>• <span class="text-amber-300 font-bold">燈籠視野：</span>層數越高，燈籠光圈會略微收斂且巡邏守衛增多，考驗路線判斷。</div>
+          <div>• <span class="text-rose-400 font-bold">守衛與陷阱：</span>避開巡邏守衛與週期性亮起的地面陷阱，受擊後會有短暫無敵與波紋回饋。</div>
+        </div>
+        <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-base shadow-lg shadow-amber-400/20 transition cursor-pointer">
+          點亮燈籠進入地牢
+        </button>
+        <div class="text-[11px] text-slate-400">創作者：龍安資科老師黃詠澂</div>
+      </div>
+    </div>
+
+    <!-- 結算遮罩 -->
+    <div id="endOverlay" class="hidden fixed inset-0 bg-slate-950/88 backdrop-blur-sm flex items-center justify-center p-4 z-30">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/95 border border-rose-400/40 p-6 text-center space-y-4 shadow-2xl">
+        <div class="text-xs font-mono uppercase tracking-widest text-rose-300">LANTERN EXTINGUISHED</div>
+        <h2 class="text-2xl font-black text-white">探險結算</h2>
+        <div id="endPlayerInfo" class="text-xs text-slate-300 font-mono">學員：--</div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">最終得分</div>
+            <div id="endScore" class="text-lg font-mono font-extrabold text-amber-300 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">抵達層數</div>
+            <div id="endFloor" class="text-lg font-mono font-extrabold text-purple-300 mt-0.5">1F</div>
+          </div>
+          <div class="rounded-2xl bg-slate-950 border border-slate-800 p-3">
+            <div class="text-[11px] text-slate-400">探險秒數</div>
+            <div id="endTime" class="text-lg font-mono font-extrabold text-teal-300 mt-0.5">0s</div>
+          </div>
+        </div>
+
+        <div id="syncStatusBox" class="rounded-2xl bg-slate-950/80 border border-slate-800 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+          正在同步成績紀錄...
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          <button id="replayBtn" type="button" class="flex-1 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+            再探一次
+          </button>
+          <button id="endBackHubBtn" type="button" class="flex-1 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            返回 LAPS 首頁
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. 平台參數、學員資料與 GAS 端點
+      // =====================================================================
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyiWc1gGK3n5se4rw6dlcrNDQ2M672_BshSnEzDR2EfYhpGxmyOw0ts9Ojji1aEuSgr/exec';
+      const HUB_PROFILE_KEY = 'starfleet_hub_profile_v1';
+      const HUB_GAS_KEY = 'starfleet_hub_gas_url_v1';
+      const HUB_DEMO_KEY = 'starfleet_hub_demo_mode_v1';
+      const HUB_HISTORY_KEY = 'starfleet_hub_history_v1';
+
+      const params = new URLSearchParams(window.location.search);
+      const paramId = (params.get('studentId') || '').trim();
+      const paramName = (params.get('studentName') || '').trim();
+      const paramGas = (params.get('gasUrl') || '').trim();
+      const paramReturnUrl = (params.get('returnUrl') || '').trim();
+
+      function readSavedProfile() {
+        try {
+          const raw = localStorage.getItem(HUB_PROFILE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      const savedProfile = readSavedProfile();
+      const student = {
+        id: paramId || (savedProfile && savedProfile.id) || 'GUEST',
+        name: paramName || (savedProfile && savedProfile.name) || '挑戰者',
+        seat: (savedProfile && savedProfile.seat) || '',
+      };
+
+      const gasUrl = paramGas || (localStorage.getItem(HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+      const demoMode = localStorage.getItem(HUB_DEMO_KEY) === 'true';
+
+      document.getElementById('playerTagBadge').textContent =
+        student.seat ? `座號 ${student.seat} · ${student.name}` : `學員：${student.name}`;
+
+      function goBackToHub() {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: 'ARCADE_CLOSE_MODAL' }, '*');
+            return;
+          }
+        } catch (err) {
+          console.warn('無法通知外層視窗:', err);
+        }
+        window.location.href = paramReturnUrl || './index.html';
+      }
+
+      document.getElementById('backHubBtn').addEventListener('click', goBackToHub);
+      document.getElementById('endBackHubBtn').addEventListener('click', goBackToHub);
+
+      // =====================================================================
+      // 2. 輕量音效回饋
+      // =====================================================================
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      let audioCtx = null;
+
+      function playTone(freq, duration = 0.08, type = 'sine', gainVal = 0.07) {
+        if (!AudioCtx) return;
+        try {
+          if (!audioCtx) audioCtx = new AudioCtx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (err) {
+          // 忽略音訊限制
+        }
+      }
+
+      // =====================================================================
+      // 3. 地牢生成、燈籠聚光燈遮罩與探險引擎
+      // =====================================================================
+      const COLS = 15;
+      const ROWS = 11;
+
+      const canvas = document.getElementById('delveCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // 離屏燈籠聚光燈遮罩畫布
+      const lightCanvas = document.createElement('canvas');
+      const lightCtx = lightCanvas.getContext('2d');
+
+      const game = {
+        running: false,
+        ended: false,
+        score: 0,
+        floor: 1,
+        lives: 3,
+        elapsed: 0,
+        hasKey: false,
+        invulnTimer: 0,
+        lastTimestamp: 0,
+        map: [], // 1 = 牆壁, 0 = 地板
+        player: { x: 1.5, y: 1.5, r: 0.32, speed: 4.3 },
+        keyItem: { x: 13.5, y: 9.5, collected: false },
+        portal: { x: 7.5, y: 5.5 },
+        gems: [], // { x, y, collected, value }
+        traps: [], // { x, y, phase }
+        guards: [], // { x, y, vx, vy, r }
+        ripples: [], // { x, y, radius, maxRadius, color, alpha }
+        keys: {},
+        touchDir: { x: 0, y: 0 },
+      };
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = Math.max(260, Math.floor(rect.width));
+        const h = Math.max(240, Math.floor(rect.height));
+
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        lightCanvas.width = Math.floor(w * dpr);
+        lightCanvas.height = Math.floor(h * dpr);
+        lightCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function getGridMetrics() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        const padX = 16;
+        const padY = 16;
+        const tile = Math.max(
+          22,
+          Math.floor(Math.min((w - padX * 2) / COLS, (h - padY * 2) / ROWS))
+        );
+        const originX = Math.floor((w - tile * COLS) / 2);
+        const originY = Math.floor((h - tile * ROWS) / 2);
+        return { w, h, tile, originX, originY };
+      }
+
+      function addRipple(gridX, gridY, color = '#FBBF24', maxRadius = 64) {
+        const { tile, originX, originY } = getGridMetrics();
+        game.ripples.push({
+          x: originX + gridX * tile,
+          y: originY + gridY * tile,
+          radius: 8,
+          maxRadius,
+          color,
+          alpha: 0.9,
+        });
+      }
+
+      function showFloorBanner(floorNum) {
+        const el = document.getElementById('floorBanner');
+        el.textContent = `深入第 ${floorNum} 層幻影地牢`;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 1600);
+      }
+
+      function generateFloor(floorNum) {
+        game.floor = floorNum;
+        game.hasKey = false;
+        game.ripples = [];
+
+        // 建立外框牆壁與內部柱狀/隔牆
+        const grid = Array.from({ length: ROWS }, (_, r) =>
+          Array.from({ length: COLS }, (_, c) => {
+            if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) return 1;
+            return 0;
+          })
+        );
+
+        const wallDensity = Math.min(0.24, 0.12 + floorNum * 0.02);
+        for (let r = 2; r < ROWS - 2; r += 2) {
+          for (let c = 2; c < COLS - 2; c += 2) {
+            if (Math.random() < wallDensity + 0.35) {
+              grid[r][c] = 1;
+              if (Math.random() < wallDensity && c + 1 < COLS - 2) {
+                grid[r][c + 1] = 1;
+              }
+            }
+          }
+        }
+
+        // 確保起點、鑰匙點與傳送門周圍保持暢通
+        const clearArea = (gc, gr) => {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = gr + dr;
+              const nc = gc + dc;
+              if (nr > 0 && nr < ROWS - 1 && nc > 0 && nc < COLS - 1) {
+                grid[nr][nc] = 0;
+              }
+            }
+          }
+        };
+
+        const startC = 1;
+        const startR = 1;
+        const keyC = COLS - 2;
+        const keyR = ROWS - 2;
+        const portalC = Math.floor(COLS / 2);
+        const portalR = Math.floor(ROWS / 2);
+
+        clearArea(startC, startR);
+        clearArea(keyC, keyR);
+        clearArea(portalC, portalR);
+
+        game.map = grid;
+        game.player.x = startC + 0.5;
+        game.player.y = startR + 0.5;
+        game.keyItem = { x: keyC + 0.5, y: keyR + 0.5, collected: false };
+        game.portal = { x: portalC + 0.5, y: portalR + 0.5 };
+
+        // 收集所有可用地板格
+        const openCells = [];
+        for (let r = 1; r < ROWS - 1; r++) {
+          for (let c = 1; c < COLS - 1; c++) {
+            if (grid[r][c] === 0) {
+              const farFromStart = Math.hypot(c - startC, r - startR) > 3;
+              if (farFromStart) openCells.push({ c, r });
+            }
+          }
+        }
+        openCells.sort(() => Math.random() - 0.5);
+
+        // 放置發光寶石
+        const gemCount = 6 + Math.min(6, floorNum);
+        game.gems = openCells.slice(0, gemCount).map((cell) => ({
+          x: cell.c + 0.5,
+          y: cell.r + 0.5,
+          collected: false,
+          value: 120 + (floorNum - 1) * 30,
+        }));
+
+        // 放置地面陷阱
+        const trapCount = Math.min(7, 2 + floorNum);
+        const trapCells = openCells.slice(gemCount, gemCount + trapCount);
+        game.traps = trapCells.map((cell, idx) => ({
+          x: cell.c + 0.5,
+          y: cell.r + 0.5,
+          phase: idx * 1.1,
+        }));
+
+        // 放置巡邏守衛（隨層數增加）
+        const guardCount = Math.min(6, 1 + floorNum);
+        const guardCells = openCells.slice(gemCount + trapCount, gemCount + trapCount + guardCount);
+        const guardSpeed = 1.35 + Math.min(1.6, floorNum * 0.22);
+        game.guards = guardCells.map((cell) => {
+          const ang = Math.random() * Math.PI * 2;
+          return {
+            x: cell.c + 0.5,
+            y: cell.r + 0.5,
+            vx: Math.cos(ang) * guardSpeed,
+            vy: Math.sin(ang) * guardSpeed,
+            r: 0.3,
+          };
+        });
+
+        addRipple(game.player.x, game.player.y, '#FBBF24', 72);
+        showFloorBanner(floorNum);
+        updateHud();
+      }
+
+      function isWallAt(gx, gy) {
+        const c = Math.floor(gx);
+        const r = Math.floor(gy);
+        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
+        return game.map[r][c] === 1;
+      }
+
+      function canMoveCircle(nx, ny, radius) {
+        const offsets = [
+          [-radius, -radius],
+          [radius, -radius],
+          [-radius, radius],
+          [radius, radius],
+        ];
+        return !offsets.some(([ox, oy]) => isWallAt(nx + ox, ny + oy));
+      }
+
+      function updateHud() {
+        document.getElementById('hudScore').textContent = game.score.toLocaleString();
+        document.getElementById('hudFloor').textContent = `${game.floor}F`;
+        document.getElementById('hudKey').textContent = game.hasKey ? '🔑 已取得' : '未取得';
+        document.getElementById('hudLives').textContent =
+          '♥'.repeat(Math.max(0, game.lives)) + '♡'.repeat(Math.max(0, 3 - game.lives));
+      }
+
+      function renderScene(nowSec) {
+        const { w, h, tile, originX, originY } = getGridMetrics();
+        ctx.fillStyle = '#05070C';
+        ctx.fillRect(0, 0, w, h);
+
+        // 1. 繪製地牢地板與磚紋牆面
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const x = originX + c * tile;
+            const y = originY + r * tile;
+            if (game.map[r][c] === 1) {
+              ctx.fillStyle = '#1E2534';
+              ctx.fillRect(x, y, tile, tile);
+              ctx.strokeStyle = '#334155';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x + 1, y + 1, tile - 2, tile - 2);
+              // 磚紋橫縫
+              ctx.beginPath();
+              ctx.moveTo(x + 2, y + tile * 0.5);
+              ctx.lineTo(x + tile - 2, y + tile * 0.5);
+              ctx.stroke();
+            } else {
+              ctx.fillStyle = '#0E1420';
+              ctx.fillRect(x, y, tile, tile);
+              ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+              ctx.lineWidth = 1;
+              ctx.strokeRect(x, y, tile, tile);
+            }
+          }
+        }
+
+        // 2. 地面陷阱（呼吸脈衝警告）
+        for (const t of game.traps) {
+          const pulse = 0.5 + 0.5 * Math.sin(nowSec * 4.5 + t.phase);
+          const px = originX + t.x * tile;
+          const py = originY + t.y * tile;
+          const sz = tile * 0.52;
+          ctx.fillStyle = `rgba(244, 63, 94, ${0.18 + pulse * 0.35})`;
+          ctx.strokeStyle = `rgba(251, 113, 133, ${0.45 + pulse * 0.5})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(px - sz / 2, py - sz / 2, sz, sz, 5);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // 3. 傳送門（取得鑰匙後亮起青綠光芒）
+        const portalX = originX + game.portal.x * tile;
+        const portalY = originY + game.portal.y * tile;
+        const portalPulse = 0.7 + 0.3 * Math.sin(nowSec * 5);
+        ctx.save();
+        ctx.translate(portalX, portalY);
+        ctx.strokeStyle = game.hasKey ? '#2DD4BF' : '#64748B';
+        ctx.fillStyle = game.hasKey
+          ? `rgba(45, 212, 191, ${0.22 * portalPulse})`
+          : 'rgba(51, 65, 85, 0.25)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, tile * 0.34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = game.hasKey ? '#99F6E4' : '#94A3B8';
+        ctx.font = `900 ${Math.max(11, Math.floor(tile * 0.34))}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(game.hasKey ? '🌀' : '🔒', 0, 1);
+        ctx.restore();
+
+        // 4. 鑰匙（呼吸發光）
+        if (!game.keyItem.collected) {
+          const kx = originX + game.keyItem.x * tile;
+          const ky = originY + game.keyItem.y * tile;
+          const kGlow = 0.75 + 0.25 * Math.sin(nowSec * 6);
+          ctx.save();
+          ctx.translate(kx, ky);
+          ctx.fillStyle = `rgba(251, 191, 36, ${0.25 * kGlow})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, tile * 0.36 * kGlow, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = `${Math.max(13, Math.floor(tile * 0.42))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('🔑', 0, 1);
+          ctx.restore();
+        }
+
+        // 5. 寶石（呼吸發光）
+        for (const g of game.gems) {
+          if (g.collected) continue;
+          const gx = originX + g.x * tile;
+          const gy = originY + g.y * tile;
+          const gGlow = 0.75 + 0.25 * Math.sin(nowSec * 5.2 + g.x);
+          ctx.save();
+          ctx.translate(gx, gy);
+          ctx.fillStyle = `rgba(56, 189, 248, ${0.22 * gGlow})`;
+          ctx.beginPath();
+          ctx.arc(0, 0, tile * 0.3 * gGlow, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = `${Math.max(12, Math.floor(tile * 0.38))}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('💎', 0, 1);
+          ctx.restore();
+        }
+
+        // 6. 巡邏守衛
+        for (const guard of game.guards) {
+          const ex = originX + guard.x * tile;
+          const ey = originY + guard.y * tile;
+          ctx.save();
+          ctx.translate(ex, ey);
+          ctx.fillStyle = '#FB7185';
+          ctx.strokeStyle = '#FFE4E6';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, guard.r * tile, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 7. 探險者與暖光燈籠
+        const px = originX + game.player.x * tile;
+        const py = originY + game.player.y * tile;
+        const blinkSkip = game.invulnTimer > 0 && Math.floor(game.invulnTimer * 16) % 2 === 0;
+        if (!blinkSkip) {
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.fillStyle = '#FBBF24';
+          ctx.strokeStyle = '#FEF3C7';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(0, 0, game.player.r * tile, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 8. 暖光聚光燈暗角遮罩（隨層數略微縮小光圈）
+        lightCtx.clearRect(0, 0, w, h);
+        lightCtx.fillStyle = 'rgba(4, 6, 12, 0.90)';
+        lightCtx.fillRect(0, 0, w, h);
+
+        const baseRadius = Math.max(105, Math.min(w, h) * (0.34 - Math.min(0.11, (game.floor - 1) * 0.022)));
+        const flickerRadius = baseRadius + Math.sin(nowSec * 9) * 4;
+
+        lightCtx.save();
+        lightCtx.globalCompositeOperation = 'destination-out';
+        const grad = lightCtx.createRadialGradient(px, py, flickerRadius * 0.18, px, py, flickerRadius);
+        grad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+        grad.addColorStop(0.62, 'rgba(0, 0, 0, 0.72)');
+        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        lightCtx.fillStyle = grad;
+        lightCtx.beginPath();
+        lightCtx.arc(px, py, flickerRadius, 0, Math.PI * 2);
+        lightCtx.fill();
+        lightCtx.restore();
+
+        // 聚光燈邊緣暖金微光
+        ctx.save();
+        const warmGrad = ctx.createRadialGradient(px, py, 4, px, py, flickerRadius * 0.85);
+        warmGrad.addColorStop(0, 'rgba(251, 191, 36, 0.14)');
+        warmGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = warmGrad;
+        ctx.beginPath();
+        ctx.arc(px, py, flickerRadius * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.drawImage(lightCanvas, 0, 0, w, h);
+
+        // 9. 波紋擴散特效（畫在遮罩上方更醒目）
+        for (const rp of game.ripples) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, rp.alpha);
+          ctx.strokeStyle = rp.color;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function damagePlayer(reasonGx, reasonGy) {
+        if (game.invulnTimer > 0 || game.ended) return;
+        game.lives -= 1;
+        game.invulnTimer = 1.25;
+        addRipple(reasonGx, reasonGy, '#FB7185', 78);
+        playTone(150, 0.18, 'sawtooth', 0.1);
+        updateHud();
+
+        if (game.lives <= 0) {
+          finishRound();
+        }
+      }
+
+      function stepGame(timestamp) {
+        if (!game.running || game.ended) return;
+        const dt = Math.min((timestamp - game.lastTimestamp) / 1000, 0.05);
+        game.lastTimestamp = timestamp;
+        const nowSec = timestamp / 1000;
+
+        game.elapsed += dt;
+        if (game.invulnTimer > 0) {
+          game.invulnTimer = Math.max(0, game.invulnTimer - dt);
+        }
+
+        // 玩家移動
+        let mx = game.touchDir.x;
+        let my = game.touchDir.y;
+        if (game.keys['ArrowLeft'] || game.keys['KeyA']) mx -= 1;
+        if (game.keys['ArrowRight'] || game.keys['KeyD']) mx += 1;
+        if (game.keys['ArrowUp'] || game.keys['KeyW']) my -= 1;
+        if (game.keys['ArrowDown'] || game.keys['KeyS']) my += 1;
+
+        if (mx !== 0 || my !== 0) {
+          const len = Math.hypot(mx, my);
+          const step = game.player.speed * dt;
+          const nextX = game.player.x + (mx / len) * step;
+          const nextY = game.player.y + (my / len) * step;
+
+          if (canMoveCircle(nextX, game.player.y, game.player.r)) {
+            game.player.x = nextX;
+          }
+          if (canMoveCircle(game.player.x, nextY, game.player.r)) {
+            game.player.y = nextY;
+          }
+        }
+
+        // 拾取鑰匙
+        if (!game.keyItem.collected) {
+          if (Math.hypot(game.player.x - game.keyItem.x, game.player.y - game.keyItem.y) < 0.62) {
+            game.keyItem.collected = true;
+            game.hasKey = true;
+            game.score += 200;
+            addRipple(game.keyItem.x, game.keyItem.y, '#FBBF24', 90);
+            playTone(740, 0.12, 'triangle', 0.09);
+            updateHud();
+          }
+        }
+
+        // 拾取寶石
+        for (const g of game.gems) {
+          if (g.collected) continue;
+          if (Math.hypot(game.player.x - g.x, game.player.y - g.y) < 0.58) {
+            g.collected = true;
+            game.score += g.value;
+            addRipple(g.x, g.y, '#38BDF8', 54);
+            playTone(880, 0.08, 'sine', 0.07);
+            updateHud();
+          }
+        }
+
+        // 檢查傳送門過層
+        if (game.hasKey) {
+          if (Math.hypot(game.player.x - game.portal.x, game.player.y - game.portal.y) < 0.62) {
+            game.score += 350 * game.floor;
+            addRipple(game.portal.x, game.portal.y, '#2DD4BF', 110);
+            playTone(620, 0.1, 'triangle', 0.08);
+            setTimeout(() => playTone(920, 0.14, 'triangle', 0.08), 90);
+            generateFloor(game.floor + 1);
+            game.lastTimestamp = performance.now();
+            requestAnimationFrame(stepGame);
+            return;
+          }
+        }
+
+        // 地面陷阱判定（週期性啟動）
+        for (const t of game.traps) {
+          const dangerActive = Math.sin(nowSec * 4.5 + t.phase) > 0.35;
+          if (dangerActive && Math.hypot(game.player.x - t.x, game.player.y - t.y) < 0.45) {
+            damagePlayer(t.x, t.y);
+            if (game.ended) return;
+          }
+        }
+
+        // 巡邏守衛移動與碰撞
+        for (const guard of game.guards) {
+          const nx = guard.x + guard.vx * dt;
+          if (canMoveCircle(nx, guard.y, guard.r)) {
+            guard.x = nx;
+          } else {
+            guard.vx *= -1;
+          }
+
+          const ny = guard.y + guard.vy * dt;
+          if (canMoveCircle(guard.x, ny, guard.r)) {
+            guard.y = ny;
+          } else {
+            guard.vy *= -1;
+          }
+
+          if (Math.hypot(game.player.x - guard.x, game.player.y - guard.y) < game.player.r + guard.r) {
+            damagePlayer(guard.x, guard.y);
+            if (game.ended) return;
+          }
+        }
+
+        // 波紋擴散動畫
+        for (let i = game.ripples.length - 1; i >= 0; i--) {
+          const rp = game.ripples[i];
+          rp.radius += 140 * dt;
+          rp.alpha = Math.max(0, 1 - rp.radius / rp.maxRadius);
+          if (rp.radius >= rp.maxRadius) {
+            game.ripples.splice(i, 1);
+          }
+        }
+
+        renderScene(nowSec);
+        requestAnimationFrame(stepGame);
+      }
+
+      function startRound() {
+        resizeCanvas();
+        game.running = true;
+        game.ended = false;
+        game.score = 0;
+        game.lives = 3;
+        game.elapsed = 0;
+        game.invulnTimer = 0;
+        game.lastTimestamp = performance.now();
+
+        document.getElementById('startOverlay').classList.add('hidden');
+        document.getElementById('endOverlay').classList.add('hidden');
+
+        generateFloor(1);
+        playTone(520, 0.12, 'triangle', 0.08);
+        requestAnimationFrame(stepGame);
+      }
+
+      async function finishRound() {
+        if (game.ended) return;
+        game.ended = true;
+        game.running = false;
+
+        const durationSec = Math.max(1, Math.round(game.elapsed));
+        const record = {
+          timestamp: new Date().toISOString(),
+          studentId: student.id,
+          studentName: student.name,
+          gameId: 'lantern-delve',
+          gameName: '幻影地牢',
+          score: Number(game.score || 0),
+          wave: Math.max(1, game.floor),
+          durationSec,
+          status: demoMode || !gasUrl ? '本機紀錄' : '已送出至 GAS',
+        };
+
+        document.getElementById('endPlayerInfo').textContent = `學員：${student.name} (${student.id})`;
+        document.getElementById('endScore').textContent = record.score.toLocaleString();
+        document.getElementById('endFloor').textContent = `${game.floor}F`;
+        document.getElementById('endTime').textContent = `${durationSec}s`;
+        document.getElementById('syncStatusBox').textContent = '正在儲存成績至平台與 GAS 試算表...';
+        document.getElementById('endOverlay').classList.remove('hidden');
+
+        try {
+          const existing = JSON.parse(localStorage.getItem(HUB_HISTORY_KEY) || '[]');
+          const list = Array.isArray(existing) ? existing : [];
+          list.unshift(record);
+          localStorage.setItem(HUB_HISTORY_KEY, JSON.stringify(list));
+        } catch (err) {
+          console.warn('儲存本機歷史紀錄失敗:', err);
+        }
+
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({
+              type: 'ARCADE_SCORE_SUBMIT',
+              payload: record,
+            }, '*');
+          }
+        } catch (err) {
+          console.warn('postMessage 失敗:', err);
+        }
+
+        if (demoMode || !gasUrl) {
+          document.getElementById('syncStatusBox').textContent =
+            '本局成績已記錄至本機排行榜（目前為本機模擬模式）。';
+          return;
+        }
+
+        try {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(record),
+          });
+          document.getElementById('syncStatusBox').textContent =
+            '成績已送出至 Google Apps Script 試算表（GameLogs），返回首頁即可查看最新榜單！';
+        } catch (err) {
+          console.error('GAS 寫入失敗:', err);
+          document.getElementById('syncStatusBox').textContent =
+            'GAS 連線暫時無回應，成績已保留於本機紀錄。';
+        }
+      }
+
+      // =====================================================================
+      // 4. 鍵盤、觸控方向與縮放事件綁定
+      // =====================================================================
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        game.keys[e.code] = true;
+        if (!game.running && !game.ended && e.code === 'Space') {
+          startRound();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        game.keys[e.code] = false;
+      });
+
+      const dirVecMap = {
+        up: { x: 0, y: -1 },
+        down: { x: 0, y: 1 },
+        left: { x: -1, y: 0 },
+        right: { x: 1, y: 0 },
+      };
+
+      document.querySelectorAll('.dpad-btn[data-dir]').forEach((btn) => {
+        const vec = dirVecMap[btn.dataset.dir];
+        if (!vec) return;
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          game.touchDir = vec;
+        });
+        const releaseDir = () => {
+          game.touchDir = { x: 0, y: 0 };
+        };
+        btn.addEventListener('pointerup', releaseDir);
+        btn.addEventListener('pointercancel', releaseDir);
+        btn.addEventListener('pointerleave', releaseDir);
+      });
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        renderScene(performance.now() / 1000);
+      });
+
+      document.getElementById('startBtn').addEventListener('click', startRound);
+      document.getElementById('replayBtn').addEventListener('click', startRound);
+
+      resizeCanvas();
+      generateFloor(1);
+      renderScene(0);
+    })();
+  </script>
+</body>
+</html>
