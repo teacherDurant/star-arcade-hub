@@ -364,18 +364,46 @@
         return baseHref + sep + 'studentId=' + sid + '&studentName=' + sname + '&gasUrl=' + gurl + '&returnUrl=' + encodeURIComponent('./index.html');
       }
 
-      function loadProfile() {
+      // 學員資料採多層保存：優先 localStorage，失敗時改用 cookie，避免環境限制造成每次都被視為新使用者。
+      const PROFILE_COOKIE_KEY = 'laps_student_profile_v1';
+
+      function readSavedProfile() {
+        let raw = safeGet(window.localStorage, HUB_PROFILE_KEY);
+        if (!raw) raw = safeGet(window.sessionStorage, HUB_PROFILE_KEY);
+        if (!raw) {
+          try {
+            const item = document.cookie.split('; ').find(function (part) {
+              return part.indexOf(PROFILE_COOKIE_KEY + '=') === 0;
+            });
+            if (item) raw = decodeURIComponent(item.substring(PROFILE_COOKIE_KEY.length + 1));
+          } catch (e) {}
+        }
+        if (!raw) return null;
         try {
-          const raw = safeGet(window.localStorage, HUB_PROFILE_KEY);
-          if (raw) {
-            const p = JSON.parse(raw);
-            state.profile = {
-              id: String(p.id || 'GUEST').trim(),
-              name: String(p.name || '訪客學員').trim(),
-              seat: String(p.seat || '01').trim()
-            };
-          }
+          const p = JSON.parse(raw);
+          if (!p || typeof p !== 'object') return null;
+          return {
+            id: String(p.id || 'GUEST').trim(),
+            name: String(p.name || '訪客學員').trim(),
+            seat: String(p.seat || '01').trim()
+          };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveStudentProfile(profile) {
+        const raw = JSON.stringify(profile);
+        safeSet(window.localStorage, HUB_PROFILE_KEY, raw);
+        safeSet(window.sessionStorage, HUB_PROFILE_KEY, raw);
+        try {
+          document.cookie = PROFILE_COOKIE_KEY + '=' + encodeURIComponent(raw) + '; max-age=31536000; path=/; SameSite=Lax';
         } catch (e) {}
+      }
+
+      function loadProfile() {
+        const saved = readSavedProfile();
+        if (saved) state.profile = saved;
 
         const seatText = String(state.profile.seat || '01').padStart(2, '0');
         document.getElementById('sidebarSeatBadge').textContent = seatText;
@@ -384,24 +412,11 @@
       }
 
       function hasSavedStudentProfile() {
-        try {
-          const raw = safeGet(window.localStorage, HUB_PROFILE_KEY);
-          if (!raw) return false;
-
-          const profile = JSON.parse(raw);
-          if (!profile || typeof profile !== 'object') return false;
-
-          const name = String(profile.name || '').trim();
-          const id = String(profile.id || '').trim();
-
-          // Treat a real name or student ID as a completed profile.
-          return (
-            (name !== '' && name !== '訪客學員') ||
-            (id !== '' && id !== 'GUEST')
-          );
-        } catch (e) {
-          return false;
-        }
+        const profile = readSavedProfile();
+        if (!profile) return false;
+        const name = String(profile.name || '').trim();
+        const id = String(profile.id || '').trim();
+        return (name !== '' && name !== '訪客學員') || (id !== '' && id !== 'GUEST');
       }
 
       function loadLocalHistory() {
@@ -672,7 +687,7 @@
         const nextSeat = (document.getElementById('modalSeatInput').value || '').trim() || '01';
         const nextId = (document.getElementById('modalIdInput').value || '').trim() || 'GUEST';
         state.profile = { name: nextName, seat: nextSeat, id: nextId };
-        safeSet(window.localStorage, HUB_PROFILE_KEY, JSON.stringify(state.profile));
+        saveStudentProfile(state.profile);
         loadProfile();
         renderGamesGrid();
         renderQuickMenu();
@@ -713,6 +728,7 @@
 
         // 只有第一次使用、尚未儲存學生資料時才自動開啟登入視窗。
         // 已有資料時直接載入，不再於每次重新整理或返回頁面時重複跳出。
+        loadProfile();
         if (!state.hasPrompted && !hasSavedStudentProfile()) {
           state.hasPrompted = true;
           openProfileModal();
