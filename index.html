@@ -284,6 +284,7 @@
                 <option value="core-guard">核心防禦</option>
                 <option value="lantern-delve">幻影地牢</option>
                 <option value="math-quest">星艦數學挑戰</option>
+                <option value="chinese-quest">星艦國文挑戰</option>
               </select>
             </div>
           </div>
@@ -691,6 +692,14 @@ function jsonResponse_(obj) {
           url: './math-quest.html',
           embedMode: 'newtab',
           description: '支援 1～6 年級不同程度題型選擇，大按鈕點擊作答適合平板操作，限時拼連擊與高分。',
+        },
+        {
+          id: 'chinese-quest',
+          title: '星艦國文挑戰',
+          tag: '1~6年級國文',
+          url: './chinese-quest.html',
+          embedMode: 'newtab',
+          description: '支援 1～6 年級注音、量詞、成語、修辭與文意理解，大按鈕點擊作答適合平板操作。',
         },
       ];
 
@@ -1198,11 +1207,29 @@ function jsonResponse_(obj) {
         }
         try {
           const sep = state.gasUrl.includes('?') ? '&' : '?';
-          const res = await fetch(`${state.gasUrl}${sep}action=logs&t=${Date.now()}`);
+          const res = await fetch(`${state.gasUrl}${sep}action=logs&t=${Date.now()}`, {
+            cache: 'no-store',
+          });
           const data = await res.json();
           if (data && data.ok && Array.isArray(data.records)) {
-            const localOnly = state.history.filter((r) => String(r.status || '').includes('模擬'));
-            state.history = [...data.records, ...localOnly];
+            const latestLocal = loadJson(STORAGE_KEYS.HISTORY, []);
+            const localRecent = Array.isArray(latestLocal)
+              ? latestLocal.filter((r) => {
+                  const ts = Date.parse(r.timestamp || 0);
+                  return !Number.isNaN(ts) && Date.now() - ts < 180000;
+                })
+              : [];
+            const merged = [...localRecent, ...data.records];
+            const deduped = [];
+            const seenKeys = new Set();
+            for (const row of merged) {
+              const key = `${row.timestamp || ''}|${row.studentId || ''}|${row.gameId || ''}|${row.score || 0}`;
+              if (!seenKeys.has(key)) {
+                seenKeys.add(key);
+                deduped.push(row);
+              }
+            }
+            state.history = deduped;
             saveJson(STORAGE_KEYS.HISTORY, state.history);
             updateHeroMetrics();
             renderHistoryAndLeaderboard();
@@ -1213,6 +1240,16 @@ function jsonResponse_(obj) {
         } catch (err) {
           console.warn('讀取 GAS 紀錄失敗:', err);
           if (!silent) showToast('無法直接讀取 GAS JSON，請確認部署權限設為「所有人」', 'warn');
+        }
+      }
+
+      function refreshHubFromStorageAndGas(triggerGas = true) {
+        state.history = loadJson(STORAGE_KEYS.HISTORY, []);
+        state.profile = loadJson(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE);
+        syncProfileAndModeUI();
+        renderHistoryAndLeaderboard();
+        if (triggerGas && !state.demoMode && state.gasUrl) {
+          fetchRecordsFromGas(true);
         }
       }
 
@@ -1271,7 +1308,12 @@ function jsonResponse_(obj) {
         container.innerHTML = uniqueGames
           .map((game) => {
             const rows = state.history
-              .filter((r) => r.gameId === game.id || r.gameName === game.name)
+              .filter(
+                (r) =>
+                  r.gameId === game.id ||
+                  r.gameName === game.name ||
+                  String(r.gameName || '').startsWith(game.name.replace(/挑戰$/, ''))
+              )
               .sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
 
             const topScore = rows.length > 0 ? Number(rows[0].score || 0) : 0;
@@ -1592,6 +1634,24 @@ function jsonResponse_(obj) {
         document.getElementById('filterStudentInput').addEventListener('input', renderHistoryAndLeaderboard);
         document.getElementById('filterGameSelect').addEventListener('change', renderHistoryAndLeaderboard);
         document.getElementById('closeSlotModalBtn').addEventListener('click', closeSlotModal);
+
+        // 學生從外接遊戲分頁回到首頁時，自動重新讀取本機與 GAS 最新榜單
+        window.addEventListener('focus', () => {
+          refreshHubFromStorageAndGas(true);
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            refreshHubFromStorageAndGas(true);
+            setTimeout(() => {
+              if (document.visibilityState === 'visible') {
+                refreshHubFromStorageAndGas(true);
+              }
+            }, 900);
+          }
+        });
+        window.addEventListener('pageshow', () => {
+          refreshHubFromStorageAndGas(true);
+        });
       }
 
       // 初始化啟動
