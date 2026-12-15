@@ -53,10 +53,8 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
-  <!-- 左側側邊欄：品牌 LOGO、登入學員資訊、子分頁切換、教師工具 -->
   <aside class="w-full lg:w-72 shrink-0 bg-slate-950/90 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col justify-between p-4 lg:p-5">
     <div class="space-y-5">
-      <!-- 品牌 LOGO -->
       <div class="flex items-center gap-3">
         <div id="brandLogoBox" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 via-purple-500 to-teal-400 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0 overflow-hidden">
           <img id="brandLogoImg" src="./longan-logo.png" alt="LAPS遊戲平台 LOGO" class="hidden w-full h-full object-cover" />
@@ -70,7 +68,6 @@
         </div>
       </div>
 
-      <!-- 學員登入資訊卡 -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-slate-400">目前登入學員</span>
@@ -89,7 +86,6 @@
         </div>
       </div>
 
-      <!-- 獨立子分頁導覽 -->
       <nav class="space-y-1.5" aria-label="主要子分頁">
         <button type="button" data-tab="games" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 cursor-pointer">
           <span class="flex items-center gap-2.5">
@@ -116,7 +112,6 @@
         </button>
       </nav>
 
-      <!-- 教師專用工具入口 -->
       <div class="pt-3 border-t border-slate-800/90 space-y-1.5">
         <div class="px-1 text-[11px] font-bold text-slate-500">教師工具</div>
         <a href="./quest-importer.html" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition">
@@ -129,7 +124,6 @@
       </div>
     </div>
 
-    <!-- 側邊欄底部狀態 -->
     <div class="pt-5 mt-5 border-t border-slate-800/90 space-y-2 text-xs">
       <div class="flex items-center justify-between">
         <span class="text-slate-400">紀錄狀態</span>
@@ -144,9 +138,7 @@
     </div>
   </aside>
 
-  <!-- 右側主舞台 -->
   <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
-    <!-- 頂部列：子分頁切換、重新整理榜單、快速選遊戲下拉選單 -->
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="space-y-2.5">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs font-mono font-bold">
@@ -157,7 +149,6 @@
           <p id="subHeading" class="text-sm text-slate-400 mt-0.5">挑選想挑戰的關卡或 1～6 年級學科模式，遊玩結算後自動寫入排行榜與試算表</p>
         </div>
 
-        <!-- 頂部子分頁列 -->
         <div class="inline-flex flex-wrap items-center p-1 rounded-2xl bg-slate-900/95 border border-slate-800 gap-1">
           <button type="button" data-tab="games" class="top-tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition cursor-pointer">
             🕹️ 遊戲選擇
@@ -176,25 +167,20 @@
           重新整理榜單 ↻
         </button>
 
-        <!-- 快速選遊戲下拉選單 -->
         <div class="relative">
           <button id="quickMenuBtn" type="button" class="neon-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-black flex items-center gap-2 transition cursor-pointer">
             <span>快速選遊戲</span>
             <span id="quickMenuArrow">▾</span>
           </button>
-          <div id="quickMenuDropdown" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-1.5 z-40 max-h-96 overflow-y-auto">
-            <!-- 由 JS 產生 -->
-          </div>
+          <div id="quickMenuDropdown" class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl py-1.5 z-40 max-h-96 overflow-y-auto"></div>
         </div>
       </div>
     </header>
 
-    <!-- 同步進度條 -->
     <div id="progressBarWrap" class="hidden w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
       <div id="progressBarFill" class="h-full w-1/3 bg-gradient-to-r from-indigo-500 via-teal-400 to-amber-300 transition-all duration-300"></div>
     </div>
 
-    <!-- 子分頁一：遊戲選擇 -->
     <section id="panel-games" class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -205,13 +191,9 @@
           10 MODES AVAILABLE
         </span>
       </div>
-
-      <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <!-- 由 JS 渲染遊戲卡片 -->
-      </div>
+      <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- 子分頁二：排行榜 -->
     <section id="panel-leaderboard" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -222,13 +204,9 @@
           BAR LEADERBOARD · TOP 3
         </span>
       </div>
-
-      <div id="leaderboardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        <!-- 由 JS 渲染長條圖排行榜卡片 -->
-      </div>
+      <div id="leaderboardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- 子分頁三：完整紀錄明細 -->
     <section id="panel-history" class="hidden space-y-4">
       <div class="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -254,16 +232,13 @@
                 <th class="py-2.5 px-3">狀態</th>
               </tr>
             </thead>
-            <tbody id="historyTableBody" class="divide-y divide-slate-800/70">
-              <!-- 由 JS 渲染 -->
-            </tbody>
+            <tbody id="historyTableBody" class="divide-y divide-slate-800/70"></tbody>
           </table>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 學員資料編輯視窗 -->
   <div id="profileModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 z-50">
     <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -314,32 +289,24 @@
         { id: 'math-quest', title: '星艦數學挑戰 Math Quest', tag: '1～6年級數學', desc: '支援 1～6 年級程度切換，平板大按鈕點擊作答與連擊加分。', href: './math-quest.html' },
         { id: 'chinese-quest', title: '星艦國文挑戰 Chinese Quest', tag: '1～6年級國文', desc: '涵蓋注音、量詞、多音字、成語與修辭，1～6 年級自選程度。', href: './chinese-quest.html' },
         { id: 'math-forge', title: '星艦算式拼組 Math Forge', tag: '1～6年級算式拼組', desc: '點選數字牌與運算子牌拼出目標算式，動手算不靠猜選項。', href: './math-forge.html' },
-        { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' },
+        { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' }
       ];
 
-      function safeStorageGet(storage, key) {
-        try {
-          return storage ? storage.getItem(key) : null;
-        } catch (err) {
-          return null;
-        }
+      function safeGet(storage, key) {
+        try { return storage ? storage.getItem(key) : null; } catch (e) { return null; }
       }
 
-      function safeStorageSet(storage, key, val) {
-        try {
-          if (storage) storage.setItem(key, val);
-        } catch (err) {
-          // 忽略受限儲存空間
-        }
+      function safeSet(storage, key, val) {
+        try { if (storage) storage.setItem(key, val); } catch (e) {}
       }
 
-      function escapeHtml(str) {
+      function esc(str) {
         return String(str || '')
-          .replaceAll('&', '&')
-          .replaceAll('<', '<')
-          .replaceAll('>', '>')
-          .replaceAll('"', '"')
-          .replaceAll("'", ''');
+          .replace(/&/g, '&')
+          .replace(/</g, '<')
+          .replace(/>/g, '>')
+          .replace(/"/g, '"')
+          .replace(/'/g, ''');
       }
 
       const state = {
@@ -347,9 +314,17 @@
         gasUrl: DEFAULT_GAS_URL,
         history: [],
         activeTab: 'games',
-        hasPromptedThisVisit: false,
-        booted: false,
+        hasPrompted: false,
+        started: false
       };
+
+      function buildGameHref(baseHref) {
+        const sep = baseHref.indexOf('?') >= 0 ? '&' : '?';
+        const sid = encodeURIComponent(state.profile.id || 'GUEST');
+        const sname = encodeURIComponent(state.profile.name || '訪客學員');
+        const gurl = encodeURIComponent(state.gasUrl || DEFAULT_GAS_URL);
+        return baseHref + sep + 'studentId=' + sid + '&studentName=' + sname + '&gasUrl=' + gurl + '&returnUrl=' + encodeURIComponent('./index.html');
+      }
 
       function initBrandLogo() {
         const imgEl = document.getElementById('brandLogoImg');
@@ -357,45 +332,32 @@
         const logoBox = document.getElementById('brandLogoBox');
         if (!imgEl || !svgEl) return;
 
-        const customLogo = (safeStorageGet(window.localStorage, HUB_LOGO_KEY) || '').trim();
-
-        const rawCandidates = [
+        const customLogo = (safeGet(window.localStorage, HUB_LOGO_KEY) || '').trim();
+        const rawList = [
           customLogo,
           './longan-logo.png',
           './LONGAN-LOGO.png',
           './assets/longan-logo.png',
           './logo.png',
-          './LOGO.png',
           './logo.jpg',
-          './LOGO.jpg',
-          './logo.jpeg',
-          './logo.webp',
-          './logo.svg',
-          './assets/logo.png',
-          './assets/logo.jpg',
-          './assets/logo.svg',
+          './logo.svg'
         ].filter(Boolean);
 
         const stamp = Date.now();
-        const candidates = rawCandidates.map((u) =>
-          u.startsWith('http') || u.startsWith('data:')
-            ? u
-            : `${u}${u.includes('?') ? '&' : '?'}t=${stamp}`
-        );
-        let idx = 0;
+        const list = rawList.map(function (u) {
+          if (u.indexOf('http') === 0 || u.indexOf('data:') === 0) return u;
+          return u + (u.indexOf('?') >= 0 ? '&' : '?') + 't=' + stamp;
+        });
 
-        function tryNextLogo() {
-          if (idx >= candidates.length) {
+        let i = 0;
+        function nextLogo() {
+          if (i >= list.length) {
             imgEl.classList.add('hidden');
             svgEl.classList.remove('hidden');
-            if (logoBox) {
-              logoBox.classList.remove('bg-slate-900', 'border', 'border-slate-700');
-              logoBox.classList.add('bg-gradient-to-br', 'from-indigo-500', 'via-purple-500', 'to-teal-400');
-            }
             return;
           }
-          const src = candidates[idx++];
-          imgEl.onload = () => {
+          const src = list[i++];
+          imgEl.onload = function () {
             imgEl.classList.remove('hidden');
             svgEl.classList.add('hidden');
             if (logoBox) {
@@ -403,107 +365,82 @@
               logoBox.classList.add('bg-slate-900', 'border', 'border-slate-700');
             }
           };
-          imgEl.onerror = () => {
-            tryNextLogo();
-          };
+          imgEl.onerror = nextLogo;
           imgEl.src = src;
         }
-
-        tryNextLogo();
+        nextLogo();
       }
 
       function normalizeGameId(record) {
         const rawId = String((record && record.gameId) || '').trim().toLowerCase();
         const rawName = String((record && record.gameName) || '').trim();
         if (rawId) return rawId;
-        if (rawName.includes('國文拼詞')) return 'chinese-forge';
-        if (rawName.includes('算式拼組')) return 'math-forge';
-        if (rawName.includes('星艦國文')) return 'chinese-quest';
-        if (rawName.includes('星艦數學')) return 'math-quest';
-        if (rawName.includes('幻影地牢')) return 'lantern-delve';
-        if (rawName.includes('核心防禦')) return 'core-guard';
-        if (rawName.includes('單字星際')) return 'word-dash';
-        if (rawName.includes('邏輯數陣')) return 'logic-grid';
-        if (rawName.includes('反應力光軌')) return 'reflex-rail';
+        if (rawName.indexOf('國文拼詞') >= 0) return 'chinese-forge';
+        if (rawName.indexOf('算式拼組') >= 0) return 'math-forge';
+        if (rawName.indexOf('星艦國文') >= 0) return 'chinese-quest';
+        if (rawName.indexOf('星艦數學') >= 0) return 'math-quest';
+        if (rawName.indexOf('幻影地牢') >= 0) return 'lantern-delve';
+        if (rawName.indexOf('核心防禦') >= 0) return 'core-guard';
+        if (rawName.indexOf('單字星際') >= 0) return 'word-dash';
+        if (rawName.indexOf('邏輯數陣') >= 0) return 'logic-grid';
+        if (rawName.indexOf('反應力光軌') >= 0) return 'reflex-rail';
         return 'voxel-survivor';
-      }
-
-      function buildGameHref(baseHref) {
-        const sep = baseHref.includes('?') ? '&' : '?';
-        const q = new URLSearchParams({
-          studentId: state.profile.id || 'GUEST',
-          studentName: state.profile.name || '訪客學員',
-          gasUrl: state.gasUrl || DEFAULT_GAS_URL,
-          returnUrl: './index.html',
-        });
-        return `${baseHref}${sep}${q.toString()}`;
       }
 
       function loadProfile() {
         try {
-          const raw = safeStorageGet(window.localStorage, HUB_PROFILE_KEY);
+          const raw = safeGet(window.localStorage, HUB_PROFILE_KEY);
           if (raw) {
-            const parsed = JSON.parse(raw);
+            const p = JSON.parse(raw);
             state.profile = {
-              id: (parsed.id || 'GUEST').trim(),
-              name: (parsed.name || '訪客學員').trim(),
-              seat: (parsed.seat || '01').trim(),
+              id: String(p.id || 'GUEST').trim(),
+              name: String(p.name || '訪客學員').trim(),
+              seat: String(p.seat || '01').trim()
             };
           }
-        } catch (err) {
-          // 忽略解析例外
-        }
+        } catch (e) {}
 
         const seatText = String(state.profile.seat || '01').padStart(2, '0');
         document.getElementById('sidebarSeatBadge').textContent = seatText;
         document.getElementById('sidebarStudentName').textContent = state.profile.name || '訪客學員';
-        document.getElementById('sidebarStudentMeta').textContent =
-          `座號 ${seatText} · 學號 ${state.profile.id || 'GUEST'}`;
+        document.getElementById('sidebarStudentMeta').textContent = '座號 ' + seatText + ' · 學號 ' + (state.profile.id || 'GUEST');
       }
 
       function loadLocalHistory() {
         try {
-          const raw = safeStorageGet(window.localStorage, HUB_HISTORY_KEY);
-          const list = raw ? JSON.parse(raw) : [];
-          return Array.isArray(list) ? list : [];
-        } catch (err) {
+          const raw = safeGet(window.localStorage, HUB_HISTORY_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (e) {
           return [];
         }
       }
 
       function mergeRecords(localList, remoteList) {
         const map = new Map();
-        const combined = [...(Array.isArray(remoteList) ? remoteList : []), ...(Array.isArray(localList) ? localList : [])];
-        combined.forEach((item, idx) => {
+        const all = (Array.isArray(remoteList) ? remoteList : []).concat(Array.isArray(localList) ? localList : []);
+        all.forEach(function (item, idx) {
           if (!item || typeof item !== 'object') return;
           const key = item.clientRecordId
-            ? `id:${item.clientRecordId}`
-            : `row:${item.timestamp || ''}|${item.studentId || ''}|${item.gameId || item.gameName || ''}|${item.score || 0}|${idx}`;
-          if (!map.has(key)) {
-            map.set(key, item);
-          }
+            ? 'id:' + item.clientRecordId
+            : 'row:' + (item.timestamp || '') + '|' + (item.studentId || '') + '|' + (item.gameId || item.gameName || '') + '|' + (item.score || 0) + '|' + idx;
+          if (!map.has(key)) map.set(key, item);
         });
-        return Array.from(map.values()).sort((a, b) => {
-          const ta = Date.parse(a.timestamp || 0) || 0;
-          const tb = Date.parse(b.timestamp || 0) || 0;
-          return tb - ta;
+        return Array.from(map.values()).sort(function (a, b) {
+          return (Date.parse(b.timestamp || 0) || 0) - (Date.parse(a.timestamp || 0) || 0);
         });
       }
 
       async function fetchRemoteLogs() {
-        const url = (safeStorageGet(window.localStorage, HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
+        const url = (safeGet(window.localStorage, HUB_GAS_KEY) || '').trim() || DEFAULT_GAS_URL;
         state.gasUrl = url;
         if (!url) return [];
         try {
-          const sep = url.includes('?') ? '&' : '?';
-          const res = await fetch(`${url}${sep}action=logs&t=${Date.now()}`);
+          const sep = url.indexOf('?') >= 0 ? '&' : '?';
+          const res = await fetch(url + sep + 'action=logs&t=' + Date.now());
           const data = await res.json();
-          if (data && data.ok && Array.isArray(data.records)) {
-            return data.records;
-          }
-        } catch (err) {
-          // 網路或 CORS 失敗時保留本機資料
-        }
+          if (data && data.ok && Array.isArray(data.records)) return data.records;
+        } catch (e) {}
         return [];
       }
 
@@ -522,10 +459,10 @@
         const remoteRows = await fetchRemoteLogs();
         if (barFill) barFill.style.width = '100%';
         state.history = mergeRecords(localRows, remoteRows);
-        safeStorageSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
+        safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
         renderAll();
 
-        setTimeout(() => {
+        setTimeout(function () {
           if (barWrap && barFill) {
             barWrap.classList.add('hidden');
             barFill.style.width = '30%';
@@ -536,102 +473,80 @@
       function renderQuickMenu() {
         const menu = document.getElementById('quickMenuDropdown');
         if (!menu) return;
-        menu.innerHTML = GAME_SLOTS.map((g) => `
-          <a href="${escapeHtml(buildGameHref(g.href))}" class="block px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-indigo-500/20 hover:text-amber-300 transition">
-            ${escapeHtml(g.title)}
-          </a>
-        `).join('');
+        menu.innerHTML = GAME_SLOTS.map(function (g) {
+          return '<a href="' + esc(buildGameHref(g.href)) + '" class="block px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-indigo-500/20 hover:text-amber-300 transition">' + esc(g.title) + '</a>';
+        }).join('');
       }
 
       function renderGamesGrid() {
         const grid = document.getElementById('gamesGrid');
         if (!grid) return;
-        grid.innerHTML = GAME_SLOTS.map((g) => `
-          <div class="arcade-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
-            <div class="space-y-2">
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-300 border border-teal-400/30 text-xs font-bold">
-                ${escapeHtml(g.tag)}
-              </span>
-              <h3 class="text-base font-black text-white">${escapeHtml(g.title)}</h3>
-              <p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(g.desc)}</p>
-            </div>
-            <a href="${escapeHtml(buildGameHref(g.href))}" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-amber-400 text-white hover:text-slate-950 text-center text-xs sm:text-sm font-black transition">
-              進入遊戲關卡 →
-            </a>
-          </div>
-        `).join('');
+        grid.innerHTML = GAME_SLOTS.map(function (g) {
+          return (
+            '<div class="arcade-panel rounded-2xl p-5 flex flex-col justify-between gap-4">' +
+              '<div class="space-y-2">' +
+                '<span class="inline-block px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-300 border border-teal-400/30 text-xs font-bold">' + esc(g.tag) + '</span>' +
+                '<h3 class="text-base font-black text-white">' + esc(g.title) + '</h3>' +
+                '<p class="text-xs text-slate-400 leading-relaxed">' + esc(g.desc) + '</p>' +
+              '</div>' +
+              '<a href="' + esc(buildGameHref(g.href)) + '" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-amber-400 text-white hover:text-slate-950 text-center text-xs sm:text-sm font-black transition">進入遊戲關卡 →</a>' +
+            '</div>'
+          );
+        }).join('');
       }
 
       function renderLeaderboardGrid() {
         const grid = document.getElementById('leaderboardGrid');
         if (!grid) return;
-        const barGradients = [
-          'from-amber-400 to-amber-500',
-          'from-teal-400 to-emerald-400',
-          'from-indigo-400 to-purple-500',
-        ];
+        const barGradients = ['from-amber-400 to-amber-500', 'from-teal-400 to-emerald-400', 'from-indigo-400 to-purple-500'];
         const medals = ['🥇', '🥈', '🥉'];
 
-        grid.innerHTML = GAME_SLOTS.map((game) => {
-          const rows = state.history.filter((r) => normalizeGameId(r) === game.id);
-          const bestByStudent = new Map();
-          for (const row of rows) {
-            const key = `${String(row.studentId || '').trim()}|${String(row.studentName || '').trim()}`;
-            const prev = bestByStudent.get(key);
-            if (!prev || Number(row.score || 0) > Number(prev.score || 0)) {
-              bestByStudent.set(key, row);
-            }
-          }
+        grid.innerHTML = GAME_SLOTS.map(function (game) {
+          const rows = state.history.filter(function (r) { return normalizeGameId(r) === game.id; });
+          const bestMap = new Map();
+          rows.forEach(function (row) {
+            const key = String(row.studentId || '').trim() + '|' + String(row.studentName || '').trim();
+            const prev = bestMap.get(key);
+            if (!prev || Number(row.score || 0) > Number(prev.score || 0)) bestMap.set(key, row);
+          });
 
-          const top3 = Array.from(bestByStudent.values())
-            .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
+          const top3 = Array.from(bestMap.values())
+            .sort(function (a, b) { return Number(b.score || 0) - Number(a.score || 0); })
             .slice(0, 3);
 
           const maxScore = top3.length > 0 ? Math.max(1, Number(top3[0].score || 0)) : 1;
-          const topScore = rows.length > 0 ? Math.max(...rows.map((r) => Number(r.score || 0))) : 0;
+          const topScore = rows.length > 0 ? Math.max.apply(null, rows.map(function (r) { return Number(r.score || 0); })) : 0;
 
           const barsHtml = top3.length === 0
-            ? `<div class="rounded-xl bg-slate-950/70 border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500">
-                 尚無紀錄，等玩家遊玩後呈現長條圖
-               </div>`
-            : top3.map((entry, idx) => {
+            ? '<div class="rounded-xl bg-slate-950/70 border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500">尚無紀錄，等玩家遊玩後呈現長條圖</div>'
+            : top3.map(function (entry, idx) {
                 const scoreVal = Number(entry.score || 0);
                 const pct = Math.max(8, Math.min(100, Math.round((scoreVal / maxScore) * 100)));
-                return `
-                  <div class="space-y-1">
-                    <div class="flex items-center justify-between text-xs gap-2">
-                      <span class="font-bold text-slate-200 truncate">
-                        ${medals[idx] || ''} ${escapeHtml(entry.studentName || '學員')}
-                      </span>
-                      <span class="font-mono font-extrabold text-amber-300 shrink-0">
-                        ${scoreVal.toLocaleString()}
-                      </span>
-                    </div>
-                    <div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800/80">
-                      <div class="h-full rounded-full bg-gradient-to-r ${barGradients[idx] || barGradients[0]}" style="width: ${pct}%"></div>
-                    </div>
-                  </div>
-                `;
+                return (
+                  '<div class="space-y-1">' +
+                    '<div class="flex items-center justify-between text-xs gap-2">' +
+                      '<span class="font-bold text-slate-200 truncate">' + (medals[idx] || '') + ' ' + esc(entry.studentName || '學員') + '</span>' +
+                      '<span class="font-mono font-extrabold text-amber-300 shrink-0">' + scoreVal.toLocaleString() + '</span>' +
+                    '</div>' +
+                    '<div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800/80">' +
+                      '<div class="h-full rounded-full bg-gradient-to-r ' + (barGradients[idx] || barGradients[0]) + '" style="width: ' + pct + '%"></div>' +
+                    '</div>' +
+                  '</div>'
+                );
               }).join('');
 
-          return `
-            <div class="arcade-panel rounded-2xl p-4 flex flex-col justify-between gap-3">
-              <div>
-                <div class="flex items-start justify-between gap-2">
-                  <h3 class="text-sm font-black text-white leading-snug">${escapeHtml(game.title)}</h3>
-                  <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[10px] font-mono font-bold text-teal-300 shrink-0">
-                    ${rows.length} 筆
-                  </span>
-                </div>
-                <div class="text-xs text-slate-400 mt-0.5">
-                  最高 <span class="font-mono font-extrabold text-amber-300">${topScore.toLocaleString()}</span> 分 · ${rows.length} 場
-                </div>
-              </div>
-              <div class="space-y-2.5">
-                ${barsHtml}
-              </div>
-            </div>
-          `;
+          return (
+            '<div class="arcade-panel rounded-2xl p-4 flex flex-col justify-between gap-3">' +
+              '<div>' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<h3 class="text-sm font-black text-white leading-snug">' + esc(game.title) + '</h3>' +
+                  '<span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[10px] font-mono font-bold text-teal-300 shrink-0">' + rows.length + ' 筆</span>' +
+                '</div>' +
+                '<div class="text-xs text-slate-400 mt-0.5">最高 <span class="font-mono font-extrabold text-amber-300">' + topScore.toLocaleString() + '</span> 分 · ' + rows.length + ' 場</div>' +
+              '</div>' +
+              '<div class="space-y-2.5">' + barsHtml + '</div>' +
+            '</div>'
+          );
         }).join('');
       }
 
@@ -642,40 +557,35 @@
         const select = document.getElementById('historyFilterSelect');
         if (!select) return;
         const currentFilter = select.value || 'ALL';
-        select.innerHTML =
-          '<option value="ALL">全部遊戲</option>' +
-          GAME_SLOTS.map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.title)}</option>`).join('');
+        select.innerHTML = '<option value="ALL">全部遊戲</option>' + GAME_SLOTS.map(function (g) {
+          return '<option value="' + esc(g.id) + '">' + esc(g.title) + '</option>';
+        }).join('');
         select.value = currentFilter;
 
-        const filtered = state.history.filter((r) => {
-          if (currentFilter === 'ALL') return true;
-          return normalizeGameId(r) === currentFilter;
+        const filtered = state.history.filter(function (r) {
+          return currentFilter === 'ALL' || normalizeGameId(r) === currentFilter;
         });
 
         const tbody = document.getElementById('historyTableBody');
         if (!tbody) return;
         if (filtered.length === 0) {
-          tbody.innerHTML = `
-            <tr>
-              <td colspan="7" class="py-8 text-center text-xs text-slate-500">目前尚無符合條件的遊玩紀錄</td>
-            </tr>
-          `;
+          tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-500">目前尚無符合條件的遊玩紀錄</td></tr>';
           return;
         }
 
-        tbody.innerHTML = filtered.slice(0, 100).map((r) => {
+        tbody.innerHTML = filtered.slice(0, 100).map(function (r) {
           const timeText = String(r.timestamp || '').replace('T', ' ').slice(0, 19);
-          return `
-            <tr class="hover:bg-slate-800/40">
-              <td class="py-2.5 px-3 font-mono text-xs text-slate-400 whitespace-nowrap">${escapeHtml(timeText)}</td>
-              <td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">${escapeHtml(r.studentName || '學員')}</td>
-              <td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">${escapeHtml(r.gameName || r.gameId)}</td>
-              <td class="py-2.5 px-3 font-mono font-extrabold text-amber-300 text-right">${Number(r.score || 0).toLocaleString()}</td>
-              <td class="py-2.5 px-3 font-mono text-xs text-slate-300 text-right">${Number(r.wave || 1)}</td>
-              <td class="py-2.5 px-3 font-mono text-xs text-slate-400 text-right">${Number(r.durationSec || 0)}s</td>
-              <td class="py-2.5 px-3 text-xs text-teal-300 whitespace-nowrap">${escapeHtml(r.status || '已同步')}</td>
-            </tr>
-          `;
+          return (
+            '<tr class="hover:bg-slate-800/40">' +
+              '<td class="py-2.5 px-3 font-mono text-xs text-slate-400 whitespace-nowrap">' + esc(timeText) + '</td>' +
+              '<td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">' + esc(r.studentName || '學員') + '</td>' +
+              '<td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">' + esc(r.gameName || r.gameId) + '</td>' +
+              '<td class="py-2.5 px-3 font-mono font-extrabold text-amber-300 text-right">' + Number(r.score || 0).toLocaleString() + '</td>' +
+              '<td class="py-2.5 px-3 font-mono text-xs text-slate-300 text-right">' + Number(r.wave || 1) + '</td>' +
+              '<td class="py-2.5 px-3 font-mono text-xs text-slate-400 text-right">' + Number(r.durationSec || 0) + 's</td>' +
+              '<td class="py-2.5 px-3 text-xs text-teal-300 whitespace-nowrap">' + esc(r.status || '已同步') + '</td>' +
+            '</tr>'
+          );
         }).join('');
       }
 
@@ -688,42 +598,31 @@
 
       function switchTab(tabName) {
         const valid = ['games', 'leaderboard', 'history'];
-        const next = valid.includes(tabName) ? tabName : 'games';
+        const next = valid.indexOf(tabName) >= 0 ? tabName : 'games';
         state.activeTab = next;
-
-        safeStorageSet(window.sessionStorage, HUB_TAB_KEY, next);
+        safeSet(window.sessionStorage, HUB_TAB_KEY, next);
 
         document.getElementById('panel-games').classList.toggle('hidden', next !== 'games');
         document.getElementById('panel-leaderboard').classList.toggle('hidden', next !== 'leaderboard');
         document.getElementById('panel-history').classList.toggle('hidden', next !== 'history');
 
         const headings = {
-          games: {
-            title: '遊戲選擇',
-            sub: '挑選想挑戰的關卡或 1～6 年級學科模式，遊玩結算後自動寫入排行榜與試算表',
-          },
-          leaderboard: {
-            title: '各遊戲排行榜',
-            sub: '檢視每款遊戲前 3 名高分與水平長條圖比例對照',
-          },
-          history: {
-            title: '完整遊玩紀錄明細',
-            sub: '檢視所有學員的遊玩歷程與同步狀態',
-          },
+          games: { title: '遊戲選擇', sub: '挑選想挑戰的關卡或 1～6 年級學科模式，遊玩結算後自動寫入排行榜與試算表' },
+          leaderboard: { title: '各遊戲排行榜', sub: '檢視每款遊戲前 3 名高分與水平長條圖比例對照' },
+          history: { title: '完整遊玩紀錄明細', sub: '檢視所有學員的遊玩歷程與同步狀態' }
         };
-
         const info = headings[next] || headings.games;
         document.getElementById('mainHeading').textContent = info.title;
         document.getElementById('subHeading').textContent = info.sub;
 
-        document.querySelectorAll('.side-tab-btn').forEach((btn) => {
+        document.querySelectorAll('.side-tab-btn').forEach(function (btn) {
           const active = btn.dataset.tab === next;
           btn.className = active
             ? 'side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 cursor-pointer'
             : 'side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-900 hover:text-slate-200 border border-transparent cursor-pointer';
         });
 
-        document.querySelectorAll('.top-tab-btn').forEach((btn) => {
+        document.querySelectorAll('.top-tab-btn').forEach(function (btn) {
           const active = btn.dataset.tab === next;
           btn.className = active
             ? 'top-tab-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-sm transition cursor-pointer'
@@ -731,35 +630,30 @@
         });
       }
 
-      document.querySelectorAll('[data-tab]').forEach((btn) => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      document.querySelectorAll('[data-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () { switchTab(btn.dataset.tab); });
       });
 
       const quickBtn = document.getElementById('quickMenuBtn');
       const quickMenu = document.getElementById('quickMenuDropdown');
       const quickArrow = document.getElementById('quickMenuArrow');
 
-      quickBtn.addEventListener('click', (e) => {
+      quickBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         const isOpen = !quickMenu.classList.contains('hidden');
         quickMenu.classList.toggle('hidden', isOpen);
         quickArrow.textContent = isOpen ? '▾' : '▴';
       });
 
-      document.addEventListener('click', (e) => {
+      document.addEventListener('click', function (e) {
         if (!quickMenu.contains(e.target) && !quickBtn.contains(e.target)) {
           quickMenu.classList.add('hidden');
           quickArrow.textContent = '▾';
         }
       });
 
-      document.getElementById('refreshBtn').addEventListener('click', () => {
-        syncAllData();
-      });
-
-      document.getElementById('historyFilterSelect').addEventListener('change', () => {
-        renderHistorySection();
-      });
+      document.getElementById('refreshBtn').addEventListener('click', function () { syncAllData(); });
+      document.getElementById('historyFilterSelect').addEventListener('change', function () { renderHistorySection(); });
 
       const profileModal = document.getElementById('profileModal');
       function openProfileModal() {
@@ -775,31 +669,31 @@
       document.getElementById('editProfileBtn').addEventListener('click', openProfileModal);
       document.getElementById('closeModalBtn').addEventListener('click', closeProfileModal);
       document.getElementById('cancelModalBtn').addEventListener('click', closeProfileModal);
-      document.getElementById('saveModalBtn').addEventListener('click', () => {
+      document.getElementById('saveModalBtn').addEventListener('click', function () {
         const nextName = (document.getElementById('modalNameInput').value || '').trim() || '訪客學員';
         const nextSeat = (document.getElementById('modalSeatInput').value || '').trim() || '01';
         const nextId = (document.getElementById('modalIdInput').value || '').trim() || 'GUEST';
         state.profile = { name: nextName, seat: nextSeat, id: nextId };
-        safeStorageSet(window.localStorage, HUB_PROFILE_KEY, JSON.stringify(state.profile));
+        safeSet(window.localStorage, HUB_PROFILE_KEY, JSON.stringify(state.profile));
         loadProfile();
         renderGamesGrid();
         renderQuickMenu();
         closeProfileModal();
       });
 
-      window.addEventListener('message', (event) => {
+      window.addEventListener('message', function (event) {
         const data = event && event.data;
         if (!data || data.type !== 'ARCADE_SCORE_SUBMIT' || !data.payload) return;
         state.history = mergeRecords([data.payload], state.history);
-        safeStorageSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
+        safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
         renderAll();
       });
 
-      window.addEventListener('focus', () => {
+      window.addEventListener('focus', function () {
         loadProfile();
         syncAllData();
       });
-      document.addEventListener('visibilitychange', () => {
+      document.addEventListener('visibilitychange', function () {
         if (!document.hidden) {
           loadProfile();
           syncAllData();
@@ -807,11 +701,11 @@
       });
 
       function bootHub() {
-        if (state.booted) return;
-        state.booted = true;
+        if (state.started) return;
+        state.started = true;
 
-        const savedTab = safeStorageGet(window.sessionStorage, HUB_TAB_KEY);
-        const initialTab = savedTab && ['games', 'leaderboard', 'history'].includes(savedTab) ? savedTab : 'games';
+        const savedTab = safeGet(window.sessionStorage, HUB_TAB_KEY);
+        const initialTab = savedTab && ['games', 'leaderboard', 'history'].indexOf(savedTab) >= 0 ? savedTab : 'games';
 
         switchTab(initialTab);
         initBrandLogo();
@@ -819,8 +713,8 @@
         renderAll();
         syncAllData();
 
-        if (!state.hasPromptedThisVisit) {
-          state.hasPromptedThisVisit = true;
+        if (!state.hasPrompted) {
+          state.hasPrompted = true;
           openProfileModal();
         }
       }
