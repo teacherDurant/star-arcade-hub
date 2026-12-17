@@ -59,10 +59,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
  <aside id="side">
   <section class="panel"><h3>RESOURCES / 資源</h3><div class="resource">可用能量 <b id="energy2">180</b></div><div class="resource">星核耐久 <b id="hp2">20</b></div><div class="resource">擊退敵軍 <b id="kills">0</b></div></section>
   <section class="panel"><h3>BUILD TOWERS / 建造防禦塔</h3><div id="towerList">
-   <button class="tower selected" data-type="pulse"><span class="ico">🔹</span><strong>脈衝砲</strong><small>60 能量 · 均衡單體</small></button>
-   <button class="tower" data-type="cannon"><span class="ico">💥</span><strong>重砲台</strong><small>90 能量 · 範圍傷害</small></button>
-   <button class="tower" data-type="frost"><span class="ico">❄️</span><strong>寒霜塔</strong><small>75 能量 · 緩速控制</small></button>
-   <button class="tower" data-type="laser"><span class="ico">⚡</span><strong>雷射塔</strong><small>110 能量 · 高速連射</small></button>
+   <button class="tower selected" data-type="pulse"><span class="ico">🔹</span><strong>脈衝砲</strong><small>60 能量 · 穩定單體傷害</small></button>
+   <button class="tower" data-type="cannon"><span class="ico">💥</span><strong>重砲台</strong><small>90 能量 · 爆炸範圍傷害</small></button>
+   <button class="tower" data-type="frost"><span class="ico">❄️</span><strong>寒霜塔</strong><small>75 能量 · 實際凍結緩速</small></button>
+   <button class="tower" data-type="laser"><span class="ico">⚡</span><strong>雷射塔</strong><small>110 能量 · 連續雷射輸出</small></button>
   </div><button id="actionBtn" class="ready">預覽位置後確認部署</button><button id="waveBtn">▶ 開始下一波</button></section>
   <section class="panel"><h3>TOWER CONTROL / 塔台操作</h3><div id="upgradeInfo">點選防禦塔查看資訊、升級或出售；準備階段可直接拖曳塔台移動。</div><button id="upgradeBtn" style="display:none;width:100%;padding:10px;margin-top:8px;border:0;border-radius:10px;background:#f5c56d;color:#35220c;font-weight:900">⬆ 升級</button><button id="sellBtn" style="display:none;width:100%;padding:9px;margin-top:6px;border:1px solid #54718d;border-radius:10px;background:#1b344f;color:white;font-weight:800">出售回收</button></section>
   <section class="panel"><h3>MISSION / 任務</h3><div id="message">部署防禦塔，準備迎擊敵軍。</div><div id="bottomHint">提示：點擊格線預覽、確認部署；準備階段可拖曳塔台。</div></section>
@@ -115,6 +115,42 @@ function playSound(kind='tap'){
   o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+dur+.02);
  }catch(e){}
 }
+
+function playTowerSound(type){
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  const ac=playSound.ac||(playSound.ac=new AC());if(ac.state==='suspended')ac.resume();
+  const now=ac.currentTime;
+  const presets={
+   pulse:{f:720,end:260,wave:'sine',dur:.105,vol:.075},
+   cannon:{f:125,end:48,wave:'sawtooth',dur:.26,vol:.11},
+   frost:{f:1150,end:520,wave:'triangle',dur:.19,vol:.065},
+   laser:{f:430,end:860,wave:'square',dur:.13,vol:.035}
+  };
+  const q=presets[type]||presets.pulse,o=ac.createOscillator(),g=ac.createGain();
+  o.type=q.wave;o.frequency.setValueAtTime(q.f,now);
+  o.frequency.exponentialRampToValueAtTime(q.end,now+q.dur);
+  g.gain.setValueAtTime(.0001,now);g.gain.exponentialRampToValueAtTime(q.vol,now+.008);
+  g.gain.exponentialRampToValueAtTime(.0001,now+q.dur);
+  o.connect(g);g.connect(ac.destination);o.start(now);o.stop(now+q.dur+.015);
+  if(type==='cannon'){
+   const sub=ac.createOscillator(),sg=ac.createGain();sub.type='triangle';sub.frequency.setValueAtTime(75,now);
+   sub.frequency.exponentialRampToValueAtTime(32,now+.18);sg.gain.setValueAtTime(.07,now);
+   sg.gain.exponentialRampToValueAtTime(.0001,now+.2);sub.connect(sg);sg.connect(ac.destination);sub.start(now);sub.stop(now+.21);
+  }
+ }catch(e){}
+}
+function towerStats(t){
+ const d=defs[t.type],lv=t.level||1,scaleDamage=1+(lv-1)*.55;
+ return {
+  damage:d.damage*scaleDamage,
+  range:d.range+(lv-1)*18,
+  cooldown:d.rate*Math.pow(.91,lv-1),
+  slowFactor:Math.max(.25,.48-(lv-1)*.055),
+  slowDuration:1.7+(lv-1)*.4,
+  splash:d.splash?d.splash+(lv-1)*9:0
+ };
+}
 function chooseTower(type){
  selectedType=type;selectedTower=null;placing=true;pendingSpot=null;draggingTower=null;
  document.querySelectorAll('.tower').forEach(b=>b.classList.toggle('selected',b.dataset.type===type));
@@ -135,8 +171,17 @@ $('actionBtn').onclick=()=>{
  $('upgradeInfo').textContent='請在格線上點擊預覽位置，再按確認部署。';
  $('upgradeBtn').style.display=$('sellBtn').style.display='none';$('actionBtn').textContent='點擊格線預覽位置';toast('選擇部署位置');playSound('tap');
 };
-function selectBuilt(t){selectedTower=t;placing=false;const cost=Math.round(defs[t.type].cost*(.72+t.level*.48));$('upgradeInfo').innerHTML=`<b style="color:${defs[t.type].color}">${defs[t.type].name} Lv.${t.level}</b><br>攻擊力：${Math.round(defs[t.type].damage*(1+(t.level-1)*.55))}<br>射程：${Math.round(defs[t.type].range+(t.level-1)*18)}<br>升級費用：${t.level>=5?'已達最高等級':Math.round(defs[t.type].cost*.7*t.level)+' 能量'}`;$('upgradeBtn').style.display='block';$('sellBtn').style.display='block';$('upgradeBtn').textContent=t.level>=5?'★ 已達最高等級':'⬆ 升級（'+Math.round(defs[t.type].cost*.7*t.level)+'）';$('upgradeBtn').disabled=t.level>=5}
-$('upgradeBtn').onclick=()=>{if(!selectedTower)return;const cost=Math.round(defs[selectedTower.type].cost*.7*selectedTower.level);if(energy<cost){toast('能量不足');return}if(selectedTower.level>=5){toast('已達最高等級 Lv.5');return}energy-=cost;selectedTower.level++;ui();selectBuilt(selectedTower);toast('防禦塔升級成功');playSound('upgrade')};
+function selectBuilt(t){
+ selectedTower=t;placing=false;const d=defs[t.type],st=towerStats(t);
+ const ability=t.type==='frost'?`緩速效果：${Math.round((1-st.slowFactor)*100)}%／${st.slowDuration.toFixed(1)} 秒`:
+ t.type==='cannon'?`爆炸範圍：${Math.round(st.splash)}`:
+ t.type==='laser'?`連續光束：每秒約 ${Math.round(1/st.cooldown)} 次傷害`:'精準單體能量彈';
+ const cost=Math.round(d.cost*.7*t.level);
+ $('upgradeInfo').innerHTML=`<b style="color:${d.color}">${d.name} Lv.${t.level}</b><br>攻擊力：${Math.round(st.damage)}<br>射程：${Math.round(st.range)}<br>${ability}<br>升級費用：${t.level>=5?'已達最高等級':cost+' 能量'}`;
+ $('upgradeBtn').style.display='block';$('sellBtn').style.display='block';
+ $('upgradeBtn').textContent=t.level>=5?'★ 已達最高等級':'⬆ 升級（'+cost+'）';$('upgradeBtn').disabled=t.level>=5;
+}
+$('upgradeBtn').onclick=()=>{if(!selectedTower)return;const cost=Math.round(defs[selectedTower.type].cost*.7*selectedTower.level);if(energy<cost){toast('能量不足');return}if(selectedTower.level>=5){toast('已達最高等級 Lv.5');return}energy-=cost;selectedTower.level++;ui();selectBuilt(selectedTower);toast(defs[selectedTower.type].name+'升級至 Lv.'+selectedTower.level);say(defs[selectedTower.type].name+'的攻擊與特殊能力已強化。');playSound('upgrade')};
 $('sellBtn').onclick=()=>{if(!selectedTower)return;energy+=Math.round(defs[selectedTower.type].cost*.55*selectedTower.level);towers=towers.filter(t=>t!==selectedTower);selectedTower=null;$('upgradeInfo').textContent='防禦塔已回收。';$('upgradeBtn').style.display=$('sellBtn').style.display='none';ui();playSound('sell')};
 canvas.addEventListener('pointerdown',e=>{
  if(!started||gameOver)return;const raw=point(e),p=snapPoint(raw);
@@ -175,14 +220,41 @@ canvas.addEventListener('pointercancel',finishDrag);
 $('waveBtn').onclick=()=>{if(!started||gameOver)return;if(waveActive){toast('敵軍正在進攻');return}if(wave>=10){toast('所有波次已完成');return}startWave()};
 function startWave(){pendingSpot=null;placing=false;wave++;waveActive=true;playSound('wave');spawnLeft=7+wave*2;spawnTimer=.2;betweenTimer=0;say('第 '+wave+' 波敵軍來襲！');$('waveBtn').textContent='⚔ 第 '+wave+' 波進行中';$('waveBtn').disabled=true;ui()}
 function spawnEnemy(){const elite=wave>=3&&Math.random()<.16;const boss=wave===10&&spawnLeft===1;const e={x:path[0].x,y:path[0].y,seg:0,progress:0,hp:(elite?115:boss?560:55)*(1+wave*.17),max:(elite?115:boss?560:55)*(1+wave*.17),speed:(elite?54:boss?33:67)*(1+wave*.025),r:boss?25:elite?17:13,reward:elite?24:boss?100:12,color:boss?'#ff637f':elite?'#ffb86b':'#ff6e9b',slow:0,boss};enemies.push(e)}
-function moveEnemy(e,dt){if(e.slow>0)e.slow=Math.max(0,e.slow-dt);let move=e.speed*(e.slow>0?.48:1)*dt;while(move>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],len=dist(a,b),remain=len-e.progress;if(move<remain){e.progress+=move;move=0}else{move-=remain;e.seg++;e.progress=0}}if(e.seg>=path.length-1){hp-=e.boss?5:1;enemies=enemies.filter(x=>x!==e);ui();if(hp<=0)endGame(false);}}
+function moveEnemy(e,dt){if(e.slow>0)e.slow=Math.max(0,e.slow-dt);let move=e.speed*(e.slow>0?(e.slowFactor||.48):1)*dt;while(move>0&&e.seg<path.length-1){const a=path[e.seg],b=path[e.seg+1],len=dist(a,b),remain=len-e.progress;if(move<remain){e.progress+=move;move=0}else{move-=remain;e.seg++;e.progress=0}}if(e.seg>=path.length-1){hp-=e.boss?5:1;enemies=enemies.filter(x=>x!==e);ui();if(hp<=0)endGame(false);}}
 function enemyPos(e){const a=path[Math.min(e.seg,path.length-2)],b=path[Math.min(e.seg+1,path.length-1)],len=dist(a,b)||1,t=e.progress/len;return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}
-function fireTower(t,dt){const d=defs[t.type],mult=1+(t.level-1)*.55,range=d.range+(t.level-1)*18;t.cool-=dt;const candidates=enemies.map(e=>({e,p:enemyPos(e),d:0})).map(o=>(o.d=dist(t,o.p),o)).filter(o=>o.d<range).sort((a,b)=>b.e.seg-a.e.seg||b.e.progress-a.e.progress);if(!candidates.length)return;const target=candidates[0];if(t.type==='laser'){if(t.cool<=0){target.e.hp-=d.damage*mult;target.e.slow=d.slow||0;t.cool=d.rate;particles.push({x:target.p.x,y:target.p.y,life:.12,max:.12,color:d.color,beam:{x:t.x,y:t.y}})}}else if(t.cool<=0){shots.push({x:t.x,y:t.y,target:target.e,type:t.type,speed:d.shot,damage:d.damage*mult,color:d.color,splash:d.splash||0,slow:d.slow||0});t.cool=d.rate}t.angle=Math.atan2(target.p.y-t.y,target.p.x-t.x)}
+function fireTower(t,dt){
+ const d=defs[t.type],st=towerStats(t);t.cool-=dt;
+ const candidates=enemies.map(e=>({e,p:enemyPos(e),d:0}))
+  .map(o=>(o.d=dist(t,o.p),o))
+  .filter(o=>o.d<st.range)
+  .sort((a,b)=>b.e.seg-a.e.seg||b.e.progress-a.e.progress);
+ if(!candidates.length)return;
+ const target=candidates[0];t.angle=Math.atan2(target.p.y-t.y,target.p.x-t.x);
+ if(t.type==='laser'){
+  if(t.cool<=0){
+   target.e.hp-=st.damage;
+   particles.push({x:target.p.x,y:target.p.y,life:.2,max:.2,color:d.color,beam:{x:t.x,y:t.y}});
+   playTowerSound('laser');t.cool=st.cooldown;
+  }
+ }else if(t.cool<=0){
+  shots.push({x:t.x,y:t.y,target:target.e,type:t.type,speed:d.shot,
+   damage:st.damage,color:d.color,splash:st.splash,
+   slow:t.type==='frost'?st.slowFactor:0,
+   slowDuration:st.slowDuration});
+  playTowerSound(t.type);t.cool=st.cooldown;
+ }
+}
 function burst(x,y,color,n=10){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=35+Math.random()*130;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,max:.8,color})}}
 function update(dt){if(!running)return;elapsed+=dt;if(waveActive){if(spawnLeft>0){spawnTimer-=dt;if(spawnTimer<=0){spawnEnemy();spawnLeft--;spawnTimer=Math.max(.38,1.05-wave*.055)}}if(spawnLeft===0&&enemies.length===0){waveActive=false;energy+=35+wave*7;score+=wave*100;ui();if(wave===10){endGame(true);return}$('waveBtn').disabled=false;$('waveBtn').textContent='▶ 開始第 '+(wave+1)+' 波';say('第 '+wave+' 波成功守住！獲得補給能量。');toast('波次完成：補給已送達')}}
  for(const e of [...enemies])moveEnemy(e,dt);
  for(const t of towers)fireTower(t,dt);
- for(const s of [...shots]){if(!enemies.includes(s.target)){shots.splice(shots.indexOf(s),1);continue}const p=enemyPos(s.target),dx=p.x-s.x,dy=p.y-s.y,len=Math.hypot(dx,dy)||1,step=s.speed*dt;if(len<=step+10){if(s.splash){for(const e of enemies){const ep=enemyPos(e);if(dist(ep,p)<s.splash)e.hp-=s.damage}}else s.target.hp-=s.damage;if(s.slow)s.target.slow=.9;burst(p.x,p.y,s.color,5);shots.splice(shots.indexOf(s),1)}else{s.x+=dx/len*step;s.y+=dy/len*step}}
+ for(const s of [...shots]){if(!enemies.includes(s.target)){shots.splice(shots.indexOf(s),1);continue}const p=enemyPos(s.target),dx=p.x-s.x,dy=p.y-s.y,len=Math.hypot(dx,dy)||1,step=s.speed*dt;if(len<=step+10){if(s.splash){
+  for(const e of enemies){const ep=enemyPos(e);if(dist(ep,p)<s.splash){e.hp-=s.damage;if(s.slow){e.slow=Math.max(e.slow||0,s.slowDuration);e.slowFactor=s.slow;}}}
+ }else{
+  s.target.hp-=s.damage;
+  if(s.slow){s.target.slow=Math.max(s.target.slow||0,s.slowDuration);s.target.slowFactor=s.slow;}
+ }
+ burst(p.x,p.y,s.color,s.type==='cannon'?18:7);shots.splice(shots.indexOf(s),1)}else{s.x+=dx/len*step;s.y+=dy/len*step}}
  for(const e of [...enemies])if(e.hp<=0){const p=enemyPos(e);burst(p.x,p.y,e.color,13);energy+=e.reward;score+=e.boss?500:e.max>100?100:35;kills++;enemies.splice(enemies.indexOf(e),1);ui()}
  for(const p of [...particles]){p.life-=dt;if(p.life<=0){particles.splice(particles.indexOf(p),1);continue}if(p.vx!==undefined){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96}}
 }
@@ -207,8 +279,11 @@ function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,can
   ctx.globalAlpha=.75;ctx.fillStyle=ok?'#79efbd':'#ff718b';ctx.beginPath();ctx.arc(p.x,p.y,8,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
  }
  for(const t of towers){const d=defs[t.type],drawX=t.preview?t.preview.x:t.x,drawY=t.preview?t.preview.y:t.y;ctx.save();ctx.translate(drawX,drawY);
- if(t.preview){ctx.globalAlpha=.65;ctx.strokeStyle=t.preview.valid?'#79efbd':'#ff718b';ctx.lineWidth=3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(0,0,31,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}ctx.strokeStyle=d.color+'55';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#12283e';ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle=d.color;ctx.lineWidth=3;ctx.stroke();ctx.rotate(t.angle);ctx.fillStyle=d.color;ctx.fillRect(-4,-7,29,14);ctx.fillStyle='#dffaff';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.restore();for(let n=0;n<t.level;n++){ctx.fillStyle='#ffd67d';ctx.beginPath();ctx.arc(drawX-10+(n*7),drawY+34,2.5,0,Math.PI*2);ctx.fill()}if(t===selectedTower){ctx.strokeStyle='#ffe29a';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(drawX,drawY,d.range+(t.level-1)*18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}}
- for(const e of enemies){const p=enemyPos(e);ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor=e.color;ctx.shadowBlur=17;ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-4,-3,3,0,Math.PI*2);ctx.arc(5,-3,3,0,Math.PI*2);ctx.fill();ctx.restore();ctx.fillStyle='#26384b';ctx.fillRect(p.x-e.r,p.y-e.r-10,e.r*2,4);ctx.fillStyle=e.boss?'#ff647f':'#7af0b9';ctx.fillRect(p.x-e.r,p.y-e.r-10,e.r*2*Math.max(0,e.hp/e.max),4)}
+ if(t.preview){ctx.globalAlpha=.65;ctx.strokeStyle=t.preview.valid?'#79efbd':'#ff718b';ctx.lineWidth=3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(0,0,31,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}ctx.strokeStyle=d.color+'55';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,30,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#12283e';ctx.beginPath();ctx.arc(0,0,23,0,Math.PI*2);ctx.fill();ctx.strokeStyle=d.color;ctx.lineWidth=3;ctx.stroke();ctx.rotate(t.angle);ctx.fillStyle=d.color;ctx.fillRect(-4,-7,29,14);ctx.fillStyle='#dffaff';ctx.beginPath();ctx.arc(0,0,8,0,Math.PI*2);ctx.fill();ctx.restore();if(t.type==='frost'){ctx.strokeStyle='#9acbff55';ctx.lineWidth=3;ctx.beginPath();ctx.arc(drawX,drawY,27,0,Math.PI*2);ctx.stroke()}
+ for(let n=0;n<t.level;n++){ctx.fillStyle='#ffd67d';ctx.beginPath();ctx.arc(drawX-10+(n*7),drawY+34,2.5,0,Math.PI*2);ctx.fill()}if(t===selectedTower){ctx.strokeStyle='#ffe29a';ctx.lineWidth=2;ctx.setLineDash([6,6]);ctx.beginPath();ctx.arc(drawX,drawY,d.range+(t.level-1)*18,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}}
+ for(const e of enemies){const p=enemyPos(e);ctx.save();ctx.translate(p.x,p.y);ctx.shadowColor=e.color;ctx.shadowBlur=17;ctx.fillStyle=e.color;ctx.beginPath();ctx.arc(0,0,e.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-4,-3,3,0,Math.PI*2);ctx.arc(5,-3,3,0,Math.PI*2);ctx.fill();ctx.restore();
+ if(e.slow>0){ctx.strokeStyle='#9acbff';ctx.lineWidth=3;ctx.globalAlpha=.75;ctx.beginPath();ctx.arc(p.x,p.y,e.r+5,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle='#bfe7ff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('❄',p.x,p.y-e.r-15)}
+ ctx.fillStyle='#26384b';ctx.fillRect(p.x-e.r,p.y-e.r-10,e.r*2,4);ctx.fillStyle=e.boss?'#ff647f':'#7af0b9';ctx.fillRect(p.x-e.r,p.y-e.r-10,e.r*2*Math.max(0,e.hp/e.max),4)}
  for(const s of shots){ctx.shadowColor=s.color;ctx.shadowBlur=15;ctx.fillStyle=s.color;ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0}
  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/(p.max||.8));if(p.beam){ctx.strokeStyle=p.color;ctx.lineWidth=4;ctx.shadowColor=p.color;ctx.shadowBlur=15;ctx.beginPath();ctx.moveTo(p.beam.x,p.beam.y);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.shadowBlur=0}else{ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1}
  if(placing&&started&&!gameOver){ctx.fillStyle='#d9eaff';ctx.font='14px sans-serif';ctx.textAlign='left';ctx.fillText('選擇塔台 → 點格線預覽 → 按確認部署；拖曳塔台可移動',25,35)}
