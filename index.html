@@ -215,7 +215,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-black text-white">完整遊玩紀錄明細</h2>
-            <p class="text-xs text-slate-400">彙整本機與 GAS 試算表同步紀錄（最新 100 筆），可依遊戲篩選</p>
+            <p class="text-xs text-slate-400">彙整本機與 GAS 試算表同步紀錄，保留原始欄位；可依遊戲篩選，並依分數由高至低排列</p>
           </div>
           <select id="historyFilterSelect" class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-slate-200">
             <option value="ALL">全部遊戲</option>
@@ -224,7 +224,7 @@
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
-            <thead>
+            <thead id="historyTableHead">
               <tr class="border-b border-slate-800 text-xs text-slate-400 font-bold">
                 <th class="py-2.5 px-3">時間</th>
                 <th class="py-2.5 px-3">學員</th>
@@ -354,8 +354,7 @@
         var rawScore = pickField(src, ['score', 'Score']);
         var rawWave = pickField(src, ['wave', 'Wave']);
         var rawDuration = pickField(src, ['durationSec', 'DurationSec', 'Duration Sec']);
-
-        return {
+        return Object.assign({}, src, {
           clientRecordId: String(pickField(src, ['clientRecordId', 'ClientRecordId']) || '').trim(),
           timestamp: String(rawTs || '').trim(),
           studentId: String(pickField(src, ['studentId', 'StudentId']) || '').trim(),
@@ -367,7 +366,7 @@
           wave: Math.max(1, toSafeNumber(rawWave, 1)),
           durationSec: Math.max(0, toSafeNumber(rawDuration, 0)),
           status: String(pickField(src, ['status', 'Status']) || '已同步').trim() || '已同步'
-        };
+        });
       }
 
       var state = {
@@ -531,20 +530,26 @@
           }
 
           var candidate = -1;
-          for (var j = 0; j < records.length; j++) {
-            var x = records[j];
-            if (gameKey(x) === gameKey(item) && scoreKey(x) === scoreKey(item) && timeKey(x) === timeKey(item)) {
-              var a = studentKey(x);
-              var b = studentKey(item);
-              if (!a || !b || a === b) {
+          var itemStudent = studentKey(item);
+          if (itemStudent) {
+            for (var j = 0; j < records.length; j++) {
+              var x = records[j];
+              if (studentKey(x) === itemStudent &&
+                  gameKey(x) === gameKey(item) &&
+                  scoreKey(x) === scoreKey(item) &&
+                  parseTimestampMs(x.timestamp) > 0 &&
+                  parseTimestampMs(x.timestamp) === parseTimestampMs(item.timestamp) &&
+                  toSafeNumber(x.wave, 1) === toSafeNumber(item.wave, 1) &&
+                  toSafeNumber(x.durationSec, 0) === toSafeNumber(item.durationSec, 0)) {
                 candidate = j;
                 break;
               }
             }
           }
-
           if (candidate < 0) records.push(item);
-          else if (completeness(item) > completeness(records[candidate])) records[candidate] = item;
+          else if (completeness(item) > completeness(records[candidate])) {
+            records[candidate] = Object.assign({}, records[candidate], item);
+          }
         }
 
         return records.sort(function (a, b) {
@@ -604,7 +609,7 @@
           if (Array.isArray(remoteRows)) {
             state.history = mergeRecords(localRows, remoteRows);
             window.__LAPS_RECORDS__ = state.history;
-            safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
+            safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history));
             setSyncBadge('● 本機＋雲端 (' + state.history.length + ')', true);
           } else {
             window.__LAPS_RECORDS__ = state.history;
@@ -772,43 +777,65 @@
       function renderHistorySection() {
         var countEl = document.getElementById('sidebarRecordCount');
         if (countEl) countEl.textContent = String(state.history.length);
-
         ensureHistoryFilterOptions();
         var select = document.getElementById('historyFilterSelect');
         var currentFilter = select ? (select.value || 'ALL') : 'ALL';
+        var filtered = state.history.filter(function (r) {
+          return currentFilter === 'ALL' || normalizeGameId(r) === currentFilter;
+        });
+        filtered.sort(function (a, b) {
+          var diff = toSafeNumber(b.score, 0) - toSafeNumber(a.score, 0);
+          return diff || (parseTimestampMs(b.timestamp) - parseTimestampMs(a.timestamp));
+        });
 
-        var filtered = [];
-        for (var i = 0; i < state.history.length; i++) {
-          var r = state.history[i];
-          if (currentFilter === 'ALL' || normalizeGameId(r) === currentFilter) {
-            filtered.push(r);
-          }
-        }
-
+        var standardColumns = [
+          { key:'timestamp', label:'時間' }, { key:'studentName', label:'學員' },
+          { key:'studentId', label:'學號' }, { key:'seat', label:'座號' },
+          { key:'gameName', label:'遊戲' }, { key:'score', label:'得分' },
+          { key:'wave', label:'波次／年級' }, { key:'durationSec', label:'秒數' },
+          { key:'status', label:'狀態' }, { key:'clientRecordId', label:'紀錄 ID' }
+        ];
+        var aliases = { Timestamp:1, time:1, 'Taiwan Time':1, TaiwanTime:1, taiwanTime:1,
+          Score:1, StudentId:1, StudentName:1, StudentNam:1, Seat:1, GameId:1,
+          GameName:1, Wave:1, DurationSec:1, 'Duration Sec':1, ClientRecordId:1, Status:1 };
+        var extraKeys = [];
+        filtered.forEach(function (r) {
+          Object.keys(r || {}).forEach(function (key) {
+            if (!aliases[key] && standardColumns.every(function (c) { return c.key !== key; }) &&
+                extraKeys.indexOf(key) < 0) extraKeys.push(key);
+          });
+        });
+        var columns = standardColumns.concat(extraKeys.map(function (key) { return {key:key,label:key}; }));
+        var thead = document.getElementById('historyTableHead');
         var tbody = document.getElementById('historyTableBody');
         if (!tbody) return;
-        if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-xs text-slate-500">目前尚無符合條件的遊玩紀錄</td></tr>';
+        if (thead) thead.innerHTML = '<tr class="border-b border-slate-800 text-xs text-slate-400 font-bold">' +
+          columns.map(function (c) {
+            var right = ['score','wave','durationSec'].indexOf(c.key) >= 0 ? ' text-right' : '';
+            return '<th class="py-2.5 px-3 whitespace-nowrap' + right + '">' + esc(c.label) + '</th>';
+          }).join('') + '</tr>';
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="' + columns.length + '" class="py-8 text-center text-xs text-slate-500">目前尚無符合條件的遊玩紀錄</td></tr>';
           return;
         }
-
-        var limit = Math.min(100, filtered.length);
-        var html = '';
-        for (var j = 0; j < limit; j++) {
-          var rec = filtered[j];
-          var timeText = String(rec.timestamp || '').replace('T', ' ').slice(0, 19);
-          html +=
-            '<tr class="hover:bg-slate-800/40">' +
-              '<td class="py-2.5 px-3 font-mono text-xs text-slate-400 whitespace-nowrap">' + esc(timeText) + '</td>' +
-              '<td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">' + esc(rec.studentName || rec.studentId || '學員') + '</td>' +
-              '<td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">' + esc(rec.gameName || rec.gameId) + '</td>' +
-              '<td class="py-2.5 px-3 font-mono font-extrabold text-amber-300 text-right">' + toSafeNumber(rec.score, 0).toLocaleString() + '</td>' +
-              '<td class="py-2.5 px-3 font-mono text-xs text-slate-300 text-right">' + toSafeNumber(rec.wave, 1) + '</td>' +
-              '<td class="py-2.5 px-3 font-mono text-xs text-slate-400 text-right">' + toSafeNumber(rec.durationSec, 0) + 's</td>' +
-              '<td class="py-2.5 px-3 text-xs text-teal-300 whitespace-nowrap">' + esc(rec.status || '已同步') + '</td>' +
-            '</tr>';
-        }
-        tbody.innerHTML = html;
+        tbody.innerHTML = filtered.map(function (rec) {
+          return '<tr class="hover:bg-slate-800/40">' + columns.map(function (c) {
+            var value = rec[c.key];
+            if (value === undefined || value === null || value === '') value = '—';
+            if (c.key === 'timestamp') value = String(value).replace('T',' ').slice(0,19);
+            if (c.key === 'score') value = toSafeNumber(value,0).toLocaleString();
+            if (c.key === 'wave') value = toSafeNumber(value,1);
+            if (c.key === 'durationSec') value = toSafeNumber(value,0) + 's';
+            var cls = 'py-2.5 px-3 text-slate-300 whitespace-nowrap';
+            if (c.key === 'timestamp' || c.key === 'durationSec') cls += ' font-mono text-xs text-slate-400';
+            if (c.key === 'studentName') cls += ' font-bold text-white';
+            if (c.key === 'score') cls += ' font-mono font-extrabold text-amber-300 text-right';
+            if (c.key === 'wave') cls += ' font-mono text-xs text-right';
+            if (c.key === 'status') cls += ' text-xs text-teal-300';
+            if (typeof value === 'object') value = JSON.stringify(value);
+            return '<td class="' + cls + '">' + esc(value) + '</td>';
+          }).join('') + '</tr>';
+        }).join('');
       }
 
       function renderAll() {
@@ -944,7 +971,7 @@
         if (!record.gameId && !record.gameName && !record.GameId && !record.GameName) return;
         state.history = mergeRecords([record], state.history);
         window.__LAPS_RECORDS__ = state.history;
-        safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
+        safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history));
         renderAll();
       });
 
