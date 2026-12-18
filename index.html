@@ -15,10 +15,10 @@
         extend: {
           fontFamily: {
             sans: ['"Noto Sans TC"', '"Inter"', 'system-ui', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-        },
-      },
+            mono: ['"JetBrains Mono"', 'monospace']
+          }
+        }
+      }
     };
   </script>
   <style>
@@ -308,13 +308,15 @@
         try { if (storage) storage.setItem(key, val); } catch (e) {}
       }
 
+      // 使用十六進位字元跳脫，徹底防止任何剪貼簿或 HTML 編輯器將實體解碼成雙引號造成 SyntaxError
       function esc(str) {
-        return String(str == null ? '' : str)
-          .replace(/&/g, '&')
-          .replace(/</g, '<')
-          .replace(/>/g, '>')
-          .replace(/"/g, '"')
-          .replace(/'/g, ''');
+        var s = String(str == null ? '' : str);
+        return s
+          .replace(/\x26/g, '\x26amp;')
+          .replace(/\x3c/g, '\x26lt;')
+          .replace(/\x3e/g, '\x26gt;')
+          .replace(/\x22/g, '\x26quot;')
+          .replace(/\x27/g, '\x26#39;');
       }
 
       function pickField(src, keys) {
@@ -392,7 +394,10 @@
         var rec = normalizeRecord(record);
         var rawId = rec.gameId.toLowerCase();
         var rawName = rec.gameName;
-        if (rawId) return rawId;
+        if (rawId) {
+          if (rawId.indexOf('voxel') >= 0) return 'voxel-survivor';
+          return rawId;
+        }
         if (rawName.indexOf('教師題庫') >= 0 || rawName.indexOf('Custom Quest') >= 0) return 'custom-quest';
         if (rawName.indexOf('國文拼詞') >= 0) return 'chinese-forge';
         if (rawName.indexOf('算式拼組') >= 0) return 'math-forge';
@@ -507,8 +512,10 @@
           return (r.studentId ? 4 : 0) + (r.studentName ? 3 : 0) + (r.seat ? 1 : 0) + (r.clientRecordId ? 1 : 0);
         }
 
-        all.forEach(function (item) {
-          if (!item || typeof item !== 'object') return;
+        for (var idx = 0; idx < all.length; idx++) {
+          var item = all[idx];
+          if (!item || typeof item !== 'object') continue;
+
           if (item.clientRecordId) {
             var exact = -1;
             for (var i = 0; i < records.length; i++) {
@@ -519,7 +526,7 @@
             }
             if (exact >= 0) {
               if (completeness(item) > completeness(records[exact])) records[exact] = item;
-              return;
+              continue;
             }
           }
 
@@ -538,7 +545,7 @@
 
           if (candidate < 0) records.push(item);
           else if (completeness(item) > completeness(records[candidate])) records[candidate] = item;
-        });
+        }
 
         return records.sort(function (a, b) {
           return parseTimestampMs(b.timestamp) - parseTimestampMs(a.timestamp);
@@ -598,7 +605,7 @@
             state.history = mergeRecords(localRows, remoteRows);
             window.__LAPS_RECORDS__ = state.history;
             safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
-            setSyncBadge('● 本機＋雲端', true);
+            setSyncBadge('● 本機＋雲端 (' + state.history.length + ')', true);
           } else {
             window.__LAPS_RECORDS__ = state.history;
             setSyncBadge('● 僅本機快取', false);
@@ -617,9 +624,12 @@
       function renderQuickMenu() {
         var menu = document.getElementById('quickMenuDropdown');
         if (!menu) return;
-        menu.innerHTML = GAME_SLOTS.map(function (g) {
-          return '<a href="' + esc(buildGameHref(g.href)) + '" class="block px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-indigo-500/20 hover:text-amber-300 transition">' + esc(g.title) + '</a>';
-        }).join('');
+        var html = '';
+        for (var i = 0; i < GAME_SLOTS.length; i++) {
+          var g = GAME_SLOTS[i];
+          html += '<a href="' + esc(buildGameHref(g.href)) + '" class="block px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-indigo-500/20 hover:text-amber-300 transition">' + esc(g.title) + '</a>';
+        }
+        menu.innerHTML = html;
       }
 
       function renderGamesGrid() {
@@ -631,8 +641,10 @@
         if (sideCount) sideCount.textContent = countText;
         if (availBadge) availBadge.textContent = countText + ' MODES AVAILABLE';
 
-        grid.innerHTML = GAME_SLOTS.map(function (g) {
-          return (
+        var html = '';
+        for (var i = 0; i < GAME_SLOTS.length; i++) {
+          var g = GAME_SLOTS[i];
+          html +=
             '<div class="arcade-panel rounded-2xl p-5 flex flex-col justify-between gap-4">' +
               '<div class="space-y-2">' +
                 '<span class="inline-block px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-300 border border-teal-400/30 text-xs font-bold">' + esc(g.tag) + '</span>' +
@@ -640,9 +652,9 @@
                 '<p class="text-xs text-slate-400 leading-relaxed">' + esc(g.desc) + '</p>' +
               '</div>' +
               '<a href="' + esc(buildGameHref(g.href)) + '" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-amber-400 text-white hover:text-slate-950 text-center text-xs sm:text-sm font-black transition">進入遊戲關卡 →</a>' +
-            '</div>'
-          );
-        }).join('');
+            '</div>';
+        }
+        grid.innerHTML = html;
       }
 
       function renderLeaderboardGrid() {
@@ -651,16 +663,26 @@
         var barGradients = ['from-amber-400 to-amber-500', 'from-teal-400 to-emerald-400', 'from-indigo-400 to-purple-500'];
         var medals = ['🥇', '🥈', '🥉'];
 
-        grid.innerHTML = GAME_SLOTS.map(function (game) {
-          var rows = state.history.filter(function (r) { return normalizeGameId(r) === game.id; });
+        var html = '';
+        for (var gIdx = 0; gIdx < GAME_SLOTS.length; gIdx++) {
+          var game = GAME_SLOTS[gIdx];
+          var rows = [];
+          for (var rIdx = 0; rIdx < state.history.length; rIdx++) {
+            if (normalizeGameId(state.history[rIdx]) === game.id) {
+              rows.push(state.history[rIdx]);
+            }
+          }
+
           var bestObj = {};
           var bestKeys = [];
 
-          rows.forEach(function (row) {
+          for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
             var sid = String(row.studentId || '').trim().toLowerCase();
             var sname = String(row.studentName || '').trim().toLowerCase();
             var key = (sid && sid !== 'guest') ? ('id:' + sid) : ('name:' + (sname || 'guest'));
             var scoreVal = toSafeNumber(row.score, 0);
+
             if (!bestObj[key]) {
               bestKeys.push(key);
               bestObj[key] = {
@@ -677,9 +699,13 @@
                 timestamp: row.timestamp
               };
             }
-          });
+          }
 
-          var uniqueList = bestKeys.map(function (k) { return bestObj[k]; });
+          var uniqueList = [];
+          for (var kIdx = 0; kIdx < bestKeys.length; kIdx++) {
+            uniqueList.push(bestObj[bestKeys[kIdx]]);
+          }
+
           uniqueList.sort(function (a, b) {
             var diff = toSafeNumber(b.score, 0) - toSafeNumber(a.score, 0);
             if (diff !== 0) return diff;
@@ -689,31 +715,34 @@
           var top3 = uniqueList.slice(0, 3);
           var maxScore = top3.length > 0 ? Math.max(1, toSafeNumber(top3[0].score, 0)) : 1;
           var topScore = 0;
-          for (var i = 0; i < rows.length; i++) {
-            var s = toSafeNumber(rows[i].score, 0);
+          for (var tIdx = 0; tIdx < rows.length; tIdx++) {
+            var s = toSafeNumber(rows[tIdx].score, 0);
             if (s > topScore) topScore = s;
           }
 
-          var barsHtml = top3.length === 0
-            ? '<div class="rounded-xl bg-slate-950/70 border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500">尚無紀錄，等玩家遊玩後呈現長條圖</div>'
-            : top3.map(function (entry, idx) {
-                var scoreVal = toSafeNumber(entry.score, 0);
-                var pct = Math.max(8, Math.min(100, Math.round((scoreVal / maxScore) * 100)));
-                var label = entry.studentName || entry.studentId || '學員';
-                return (
-                  '<div class="space-y-1">' +
-                    '<div class="flex items-center justify-between text-xs gap-2">' +
-                      '<span class="font-bold text-slate-200 truncate">' + (medals[idx] || '') + ' ' + esc(label) + '</span>' +
-                      '<span class="font-mono font-extrabold text-amber-300 shrink-0">' + scoreVal.toLocaleString() + '</span>' +
-                    '</div>' +
-                    '<div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800/80">' +
-                      '<div class="h-full rounded-full bg-gradient-to-r ' + (barGradients[idx] || barGradients[0]) + '" style="width: ' + pct + '%"></div>' +
-                    '</div>' +
-                  '</div>'
-                );
-              }).join('');
+          var barsHtml = '';
+          if (top3.length === 0) {
+            barsHtml = '<div class="rounded-xl bg-slate-950/70 border border-dashed border-slate-800 py-6 text-center text-xs text-slate-500">尚無紀錄，等玩家遊玩後呈現長條圖</div>';
+          } else {
+            for (var bIdx = 0; bIdx < top3.length; bIdx++) {
+              var entry = top3[bIdx];
+              var eScore = toSafeNumber(entry.score, 0);
+              var pct = Math.max(8, Math.min(100, Math.round((eScore / maxScore) * 100)));
+              var label = entry.studentName || entry.studentId || '學員';
+              barsHtml +=
+                '<div class="space-y-1">' +
+                  '<div class="flex items-center justify-between text-xs gap-2">' +
+                    '<span class="font-bold text-slate-200 truncate">' + (medals[bIdx] || '') + ' ' + esc(label) + '</span>' +
+                    '<span class="font-mono font-extrabold text-amber-300 shrink-0">' + eScore.toLocaleString() + '</span>' +
+                  '</div>' +
+                  '<div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800/80">' +
+                    '<div class="h-full rounded-full bg-gradient-to-r ' + (barGradients[bIdx] || barGradients[0]) + '" style="width: ' + pct + '%"></div>' +
+                  '</div>' +
+                '</div>';
+            }
+          }
 
-          return (
+          html +=
             '<div class="arcade-panel rounded-2xl p-4 flex flex-col justify-between gap-3">' +
               '<div>' +
                 '<div class="flex items-start justify-between gap-2">' +
@@ -723,17 +752,20 @@
                 '<div class="text-xs text-slate-400 mt-0.5">最高 <span class="font-mono font-extrabold text-amber-300">' + topScore.toLocaleString() + '</span> 分 · ' + rows.length + ' 場</div>' +
               '</div>' +
               '<div class="space-y-2.5">' + barsHtml + '</div>' +
-            '</div>'
-          );
-        }).join('');
+            '</div>';
+        }
+
+        grid.innerHTML = html;
       }
 
       function ensureHistoryFilterOptions() {
         var select = document.getElementById('historyFilterSelect');
         if (!select || state.historyFilterBound) return;
-        select.innerHTML = '<option value="ALL">全部遊戲</option>' + GAME_SLOTS.map(function (g) {
-          return '<option value="' + esc(g.id) + '">' + esc(g.title) + '</option>';
-        }).join('');
+        var html = '<option value="ALL">全部遊戲</option>';
+        for (var i = 0; i < GAME_SLOTS.length; i++) {
+          html += '<option value="' + esc(GAME_SLOTS[i].id) + '">' + esc(GAME_SLOTS[i].title) + '</option>';
+        }
+        select.innerHTML = html;
         state.historyFilterBound = true;
       }
 
@@ -745,9 +777,13 @@
         var select = document.getElementById('historyFilterSelect');
         var currentFilter = select ? (select.value || 'ALL') : 'ALL';
 
-        var filtered = state.history.filter(function (r) {
-          return currentFilter === 'ALL' || normalizeGameId(r) === currentFilter;
-        });
+        var filtered = [];
+        for (var i = 0; i < state.history.length; i++) {
+          var r = state.history[i];
+          if (currentFilter === 'ALL' || normalizeGameId(r) === currentFilter) {
+            filtered.push(r);
+          }
+        }
 
         var tbody = document.getElementById('historyTableBody');
         if (!tbody) return;
@@ -756,20 +792,23 @@
           return;
         }
 
-        tbody.innerHTML = filtered.slice(0, 100).map(function (r) {
-          var timeText = String(r.timestamp || '').replace('T', ' ').slice(0, 19);
-          return (
+        var limit = Math.min(100, filtered.length);
+        var html = '';
+        for (var j = 0; j < limit; j++) {
+          var rec = filtered[j];
+          var timeText = String(rec.timestamp || '').replace('T', ' ').slice(0, 19);
+          html +=
             '<tr class="hover:bg-slate-800/40">' +
               '<td class="py-2.5 px-3 font-mono text-xs text-slate-400 whitespace-nowrap">' + esc(timeText) + '</td>' +
-              '<td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">' + esc(r.studentName || r.studentId || '學員') + '</td>' +
-              '<td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">' + esc(r.gameName || r.gameId) + '</td>' +
-              '<td class="py-2.5 px-3 font-mono font-extrabold text-amber-300 text-right">' + toSafeNumber(r.score, 0).toLocaleString() + '</td>' +
-              '<td class="py-2.5 px-3 font-mono text-xs text-slate-300 text-right">' + toSafeNumber(r.wave, 1) + '</td>' +
-              '<td class="py-2.5 px-3 font-mono text-xs text-slate-400 text-right">' + toSafeNumber(r.durationSec, 0) + 's</td>' +
-              '<td class="py-2.5 px-3 text-xs text-teal-300 whitespace-nowrap">' + esc(r.status || '已同步') + '</td>' +
-            '</tr>'
-          );
-        }).join('');
+              '<td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">' + esc(rec.studentName || rec.studentId || '學員') + '</td>' +
+              '<td class="py-2.5 px-3 text-slate-300 whitespace-nowrap">' + esc(rec.gameName || rec.gameId) + '</td>' +
+              '<td class="py-2.5 px-3 font-mono font-extrabold text-amber-300 text-right">' + toSafeNumber(rec.score, 0).toLocaleString() + '</td>' +
+              '<td class="py-2.5 px-3 font-mono text-xs text-slate-300 text-right">' + toSafeNumber(rec.wave, 1) + '</td>' +
+              '<td class="py-2.5 px-3 font-mono text-xs text-slate-400 text-right">' + toSafeNumber(rec.durationSec, 0) + 's</td>' +
+              '<td class="py-2.5 px-3 text-xs text-teal-300 whitespace-nowrap">' + esc(rec.status || '已同步') + '</td>' +
+            '</tr>';
+        }
+        tbody.innerHTML = html;
       }
 
       function renderAll() {
@@ -785,9 +824,12 @@
         state.activeTab = next;
         safeSet(window.sessionStorage, HUB_TAB_KEY, next);
 
-        document.getElementById('panel-games').classList.toggle('hidden', next !== 'games');
-        document.getElementById('panel-leaderboard').classList.toggle('hidden', next !== 'leaderboard');
-        document.getElementById('panel-history').classList.toggle('hidden', next !== 'history');
+        var pGames = document.getElementById('panel-games');
+        var pLead = document.getElementById('panel-leaderboard');
+        var pHist = document.getElementById('panel-history');
+        if (pGames) pGames.classList.toggle('hidden', next !== 'games');
+        if (pLead) pLead.classList.toggle('hidden', next !== 'leaderboard');
+        if (pHist) pHist.classList.toggle('hidden', next !== 'history');
 
         var headings = {
           games: { title: '遊戲選擇', sub: '挑選想挑戰的關卡或 1～6 年級學科模式，遊玩結算後自動寫入排行榜與試算表' },
@@ -795,8 +837,10 @@
           history: { title: '完整遊玩紀錄明細', sub: '檢視所有學員的遊玩歷程與同步狀態' }
         };
         var info = headings[next] || headings.games;
-        document.getElementById('mainHeading').textContent = info.title;
-        document.getElementById('subHeading').textContent = info.sub;
+        var mainH = document.getElementById('mainHeading');
+        var subH = document.getElementById('subHeading');
+        if (mainH) mainH.textContent = info.title;
+        if (subH) subH.textContent = info.sub;
 
         var sideBtns = document.querySelectorAll('.side-tab-btn');
         for (var i = 0; i < sideBtns.length; i++) {
@@ -817,61 +861,81 @@
         }
       }
 
-      var tabNodes = document.querySelectorAll('[data-tab]');
-      for (var k = 0; k < tabNodes.length; k++) {
-        (function (btn) {
-          btn.addEventListener('click', function () {
-            switchTab(btn.getAttribute('data-tab'));
-          });
-        })(tabNodes[k]);
-      }
-
-      var quickBtn = document.getElementById('quickMenuBtn');
-      var quickMenu = document.getElementById('quickMenuDropdown');
-      var quickArrow = document.getElementById('quickMenuArrow');
-
-      quickBtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var isOpen = !quickMenu.classList.contains('hidden');
-        quickMenu.classList.toggle('hidden', isOpen);
-        quickArrow.textContent = isOpen ? '▾' : '▴';
-      });
-
-      document.addEventListener('click', function (e) {
-        if (!quickMenu.contains(e.target) && !quickBtn.contains(e.target)) {
-          quickMenu.classList.add('hidden');
-          quickArrow.textContent = '▾';
+      function bindEvents() {
+        var tabNodes = document.querySelectorAll('[data-tab]');
+        for (var k = 0; k < tabNodes.length; k++) {
+          (function (btn) {
+            btn.addEventListener('click', function () {
+              switchTab(btn.getAttribute('data-tab'));
+            });
+          })(tabNodes[k]);
         }
-      });
 
-      document.getElementById('refreshBtn').addEventListener('click', function () { syncAllData(); });
-      document.getElementById('historyFilterSelect').addEventListener('change', function () { renderHistorySection(); });
+        var quickBtn = document.getElementById('quickMenuBtn');
+        var quickMenu = document.getElementById('quickMenuDropdown');
+        var quickArrow = document.getElementById('quickMenuArrow');
 
-      var profileModal = document.getElementById('profileModal');
-      function openProfileModal() {
-        document.getElementById('modalNameInput').value = state.profile.name || '';
-        document.getElementById('modalSeatInput').value = state.profile.seat || '';
-        document.getElementById('modalIdInput').value = state.profile.id || '';
-        profileModal.classList.remove('hidden');
+        if (quickBtn && quickMenu && quickArrow) {
+          quickBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var isOpen = !quickMenu.classList.contains('hidden');
+            quickMenu.classList.toggle('hidden', isOpen);
+            quickArrow.textContent = isOpen ? '▾' : '▴';
+          });
+
+          document.addEventListener('click', function (e) {
+            if (!quickMenu.contains(e.target) && !quickBtn.contains(e.target)) {
+              quickMenu.classList.add('hidden');
+              quickArrow.textContent = '▾';
+            }
+          });
+        }
+
+        var refreshBtn = document.getElementById('refreshBtn');
+        if (refreshBtn) refreshBtn.addEventListener('click', function () { syncAllData(); });
+
+        var filterSelect = document.getElementById('historyFilterSelect');
+        if (filterSelect) filterSelect.addEventListener('change', function () { renderHistorySection(); });
+
+        var profileModal = document.getElementById('profileModal');
+        function openProfileModal() {
+          if (!profileModal) return;
+          document.getElementById('modalNameInput').value = state.profile.name || '';
+          document.getElementById('modalSeatInput').value = state.profile.seat || '';
+          document.getElementById('modalIdInput').value = state.profile.id || '';
+          profileModal.classList.remove('hidden');
+        }
+        function closeProfileModal() {
+          if (profileModal) profileModal.classList.add('hidden');
+        }
+
+        var editBtn = document.getElementById('editProfileBtn');
+        var closeBtn = document.getElementById('closeModalBtn');
+        var cancelBtn = document.getElementById('cancelModalBtn');
+        var saveBtn = document.getElementById('saveModalBtn');
+
+        if (editBtn) editBtn.addEventListener('click', openProfileModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeProfileModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', closeProfileModal);
+        if (saveBtn) {
+          saveBtn.addEventListener('click', function () {
+            var nextName = (document.getElementById('modalNameInput').value || '').trim() || '訪客學員';
+            var nextSeat = (document.getElementById('modalSeatInput').value || '').trim() || '01';
+            var nextId = (document.getElementById('modalIdInput').value || '').trim() || 'GUEST';
+            state.profile = { name: nextName, seat: nextSeat, id: nextId };
+            saveStudentProfile(state.profile);
+            loadProfile();
+            renderGamesGrid();
+            renderQuickMenu();
+            closeProfileModal();
+          });
+        }
+
+        if (!state.hasPrompted && !hasSavedStudentProfile()) {
+          state.hasPrompted = true;
+          openProfileModal();
+        }
       }
-      function closeProfileModal() {
-        profileModal.classList.add('hidden');
-      }
-
-      document.getElementById('editProfileBtn').addEventListener('click', openProfileModal);
-      document.getElementById('closeModalBtn').addEventListener('click', closeProfileModal);
-      document.getElementById('cancelModalBtn').addEventListener('click', closeProfileModal);
-      document.getElementById('saveModalBtn').addEventListener('click', function () {
-        var nextName = (document.getElementById('modalNameInput').value || '').trim() || '訪客學員';
-        var nextSeat = (document.getElementById('modalSeatInput').value || '').trim() || '01';
-        var nextId = (document.getElementById('modalIdInput').value || '').trim() || 'GUEST';
-        state.profile = { name: nextName, seat: nextSeat, id: nextId };
-        saveStudentProfile(state.profile);
-        loadProfile();
-        renderGamesGrid();
-        renderQuickMenu();
-        closeProfileModal();
-      });
 
       window.addEventListener('message', function (event) {
         var data = event && event.data;
@@ -902,16 +966,12 @@
         var savedTab = safeGet(window.sessionStorage, HUB_TAB_KEY);
         var initialTab = savedTab && ['games', 'leaderboard', 'history'].indexOf(savedTab) >= 0 ? savedTab : 'games';
 
-        switchTab(initialTab);
         initBrandLogo();
         loadProfile();
+        switchTab(initialTab);
         renderAll();
+        bindEvents();
         syncAllData();
-
-        if (!state.hasPrompted && !hasSavedStudentProfile()) {
-          state.hasPrompted = true;
-          openProfileModal();
-        }
       }
 
       if (document.readyState === 'loading') {
