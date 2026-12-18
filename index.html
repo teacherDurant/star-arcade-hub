@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LAPS遊戲平台 — 龍安遊戲與學科挑戰中樞</title>
-  <link rel="icon" type="image/png" href="longan-logo.png">
+  <link rel="icon" type="image/png" href="./longan-logo.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -54,10 +54,9 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
-  <!-- 左側側邊欄：品牌 LOGO、登入學員資訊、子分頁切換、教師工具 -->
-  <aside class="w-full lg:w-72 shrink-0 bg-slate-950/90 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col justify-between p-4 lg:p-5">
+  <!-- 左側側邊欄 -->
+  <aside class="w-full lg:w-72 shrink-0 bg-slate-950/90 backdrop-blur-md border-b lg:border-b-0 lg:border-r border-slate-800/90 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto flex flex-col justify-between p-4 lg:p-5">
     <div class="space-y-5">
-      <!-- 品牌 LOGO -->
       <div class="flex items-center gap-3">
         <div id="brandLogoBox" class="w-11 h-11 rounded-2xl bg-slate-900 border border-slate-700 text-slate-950 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0 overflow-hidden">
           <img id="brandLogoImg" src="./longan-logo.png" alt="LAPS遊戲平台 LOGO" class="w-full h-full object-contain p-1" />
@@ -71,7 +70,6 @@
         </div>
       </div>
 
-      <!-- 學員登入資訊卡 -->
       <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-slate-400">目前登入學員</span>
@@ -90,7 +88,6 @@
         </div>
       </div>
 
-      <!-- 獨立子分頁導覽 -->
       <nav class="space-y-1.5" aria-label="主要子分頁">
         <button type="button" data-tab="games" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 cursor-pointer">
           <span class="flex items-center gap-2.5">
@@ -117,7 +114,6 @@
         </button>
       </nav>
 
-      <!-- 教師專用工具入口 -->
       <div class="pt-3 border-t border-slate-800/90 space-y-1.5">
         <div class="px-1 text-[11px] font-bold text-slate-500">教師工具</div>
         <a href="./quest-importer.html" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition">
@@ -130,7 +126,6 @@
       </div>
     </div>
 
-    <!-- 側邊欄底部狀態 -->
     <div class="pt-5 mt-5 border-t border-slate-800/90 space-y-2 text-xs">
       <div class="flex items-center justify-between">
         <span class="text-slate-400">紀錄狀態</span>
@@ -147,8 +142,8 @@
 
   <!-- 右側主舞台 -->
   <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
-    <header class="flex flex-wrap items-start justify-between gap-4">
-      <div class="space-y-2.5">
+    <header class="flex flex-col xl:flex-row xl:items-start justify-between gap-4">
+      <div class="space-y-2.5 min-w-0">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-200 text-xs font-mono font-bold">
           <span>⚡ LAPS ARCADE ARENA</span>
         </div>
@@ -170,13 +165,13 @@
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button id="refreshBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-sm font-bold transition cursor-pointer">
+      <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+        <button id="refreshBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-sm font-bold transition cursor-pointer whitespace-nowrap">
           重新整理榜單 ↻
         </button>
 
         <div class="relative">
-          <button id="quickMenuBtn" type="button" class="neon-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-black flex items-center gap-2 transition cursor-pointer">
+          <button id="quickMenuBtn" type="button" class="neon-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-sm font-black flex items-center gap-2 transition cursor-pointer whitespace-nowrap">
             <span>快速選遊戲</span>
             <span id="quickMenuArrow">▾</span>
           </button>
@@ -185,12 +180,10 @@
       </div>
     </header>
 
-    <!-- 同步進度條 -->
     <div id="progressBarWrap" class="hidden w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
       <div id="progressBarFill" class="h-full w-1/3 bg-gradient-to-r from-indigo-500 via-teal-400 to-amber-300 transition-all duration-300"></div>
     </div>
 
-    <!-- 子分頁一：遊戲選擇 -->
     <section id="panel-games" class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -204,7 +197,6 @@
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- 子分頁二：排行榜 -->
     <section id="panel-leaderboard" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -218,7 +210,6 @@
       <div id="leaderboardGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- 子分頁三：完整紀錄明細 -->
     <section id="panel-history" class="hidden space-y-4">
       <div class="rounded-3xl bg-slate-900/90 border border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -379,7 +370,6 @@
         const imgEl = document.getElementById('brandLogoImg');
         const svgEl = document.getElementById('brandLogoFallbackSvg');
         if (!imgEl || !svgEl) return;
-
         imgEl.onerror = function () {
           imgEl.classList.add('hidden');
           svgEl.classList.remove('hidden');
@@ -453,7 +443,6 @@
       function loadProfile() {
         const saved = readSavedProfile();
         if (saved) state.profile = saved;
-
         const seatText = String(state.profile.seat || '01').padStart(2, '0');
         document.getElementById('sidebarSeatBadge').textContent = seatText;
         document.getElementById('sidebarStudentName').textContent = state.profile.name || '訪客學員';
@@ -521,24 +510,35 @@
         });
       }
 
+      function setSyncBadge(text, ok) {
+        const el = document.getElementById('syncStatusBadge');
+        if (!el) return;
+        el.textContent = text;
+        el.className = ok
+          ? 'px-2.5 py-0.5 rounded-full font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
+          : 'px-2.5 py-0.5 rounded-full font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30';
+      }
+
       async function fetchRemoteLogs() {
         const url = DEFAULT_GAS_URL;
         state.gasUrl = url;
-        if (!url) return [];
+        if (!url) return null;
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
         const timer = controller ? setTimeout(function () { controller.abort(); }, 10000) : null;
         try {
           const sep = url.indexOf('?') >= 0 ? '&' : '?';
           const res = await fetch(url + sep + 'action=logs&t=' + Date.now(), controller ? { signal: controller.signal } : undefined);
           const data = await res.json();
-          if (data && data.ok && Array.isArray(data.records)) {
-            return data.records.map(normalizeRecord);
-          }
-        } catch (e) {}
-        finally {
+          if (Array.isArray(data)) return data.map(normalizeRecord);
+          if (data && Array.isArray(data.records)) return data.records.map(normalizeRecord);
+          if (data && Array.isArray(data.rows)) return data.rows.map(normalizeRecord);
+          if (data && data.data && Array.isArray(data.data.records)) return data.data.records.map(normalizeRecord);
+          return null;
+        } catch (e) {
+          return null;
+        } finally {
           if (timer) clearTimeout(timer);
         }
-        return [];
       }
 
       async function syncAllData() {
@@ -555,9 +555,16 @@
 
         const remoteRows = await fetchRemoteLogs();
         if (barFill) barFill.style.width = '100%';
-        state.history = mergeRecords(localRows, remoteRows);
-        window.__LAPS_RECORDS__ = state.history;
-        safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
+
+        if (Array.isArray(remoteRows)) {
+          state.history = mergeRecords(localRows, remoteRows);
+          window.__LAPS_RECORDS__ = state.history;
+          safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history.slice(0, 300)));
+          setSyncBadge('● 本機＋雲端', true);
+        } else {
+          window.__LAPS_RECORDS__ = state.history;
+          setSyncBadge('● 僅本機快取', false);
+        }
         renderAll();
 
         setTimeout(function () {
@@ -612,9 +619,7 @@
           rows.forEach(function (row) {
             const sid = String(row.studentId || '').trim().toLowerCase();
             const sname = String(row.studentName || '').trim().toLowerCase();
-            const key = (sid && sid !== 'guest')
-              ? ('id:' + sid)
-              : ('name:' + (sname || 'guest'));
+            const key = (sid && sid !== 'guest') ? ('id:' + sid) : ('name:' + (sname || 'guest'));
             const scoreVal = toSafeNumber(row.score, 0);
             const prev = bestMap.get(key);
             if (!prev || scoreVal > toSafeNumber(prev.score, 0)) {
