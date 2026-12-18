@@ -305,7 +305,13 @@
       }
 
       function safeSet(storage, key, val) {
-        try { if (storage) storage.setItem(key, val); } catch (e) {}
+        try {
+          if (!storage) return false;
+          storage.setItem(key, val);
+          return true;
+        } catch (e) {
+          return false;
+        }
       }
 
       // 使用十六進位字元跳脫，徹底防止任何剪貼簿或 HTML 編輯器將實體解碼成雙引號造成 SyntaxError
@@ -350,23 +356,79 @@
 
       function normalizeRecord(r) {
         var src = (r && typeof r === 'object') ? r : {};
-        var rawTs = pickField(src, ['timestamp', 'Timestamp', 'time', 'Taiwan Time', 'TaiwanTime', 'taiwanTime']);
-        var rawScore = pickField(src, ['score', 'Score']);
-        var rawWave = pickField(src, ['wave', 'Wave']);
-        var rawDuration = pickField(src, ['durationSec', 'DurationSec', 'Duration Sec']);
-        return Object.assign({}, src, {
-          clientRecordId: String(pickField(src, ['clientRecordId', 'ClientRecordId']) || '').trim(),
-          timestamp: String(rawTs || '').trim(),
-          studentId: String(pickField(src, ['studentId', 'StudentId']) || '').trim(),
-          studentName: String(pickField(src, ['studentName', 'StudentName', 'StudentNam']) || '').trim(),
-          seat: String(pickField(src, ['seat', 'Seat']) || '').trim(),
-          gameId: String(pickField(src, ['gameId', 'GameId']) || '').trim(),
-          gameName: String(pickField(src, ['gameName', 'GameName']) || '').trim(),
-          score: Math.max(0, toSafeNumber(rawScore, 0)),
-          wave: Math.max(1, toSafeNumber(rawWave, 1)),
-          durationSec: Math.max(0, toSafeNumber(rawDuration, 0)),
-          status: String(pickField(src, ['status', 'Status']) || '已同步').trim() || '已同步'
+        var rawTs = pickField(src, ['timestamp', 'Timestamp', 'time']);
+        var rawTaiwanTime = pickField(src, ['taiwanTime', 'TaiwanTime', '台灣時間', 'Taiwan Time']);
+        var rawScore = pickField(src, ['score', 'Score', '得分', '分數']);
+        var rawWave = pickField(src, ['wave', 'Wave', 'level', '年級']);
+        var rawDuration = pickField(src, ['durationSec', 'DurationSec', 'Duration Sec', '秒數']);
+        var rawRecordId = pickField(src, ['recordId', 'RecordId', 'clientRecordId', 'ClientRecordId', '紀錄ID', '紀錄編號']);
+        var rawClientRecordId = pickField(src, ['clientRecordId', 'ClientRecordId', 'recordId', 'RecordId']);
+        var extras = src.extraFields && typeof src.extraFields === 'object' && !Array.isArray(src.extraFields)
+          ? Object.assign({}, src.extraFields) : {};
+        // GAS 會將 ExtraJSON 欄位以 JSON 字串存入 extraFields；
+        // 若內容是物件，解析並展開，避免明細只顯示一整串 JSON。
+        ['ExtraJSON', 'ExtraJson', 'extraJson', '額外資料'].forEach(function (key) {
+          if (extras[key] === undefined || extras[key] === null || extras[key] === '') return;
+          if (typeof extras[key] === 'object') {
+            if (!Array.isArray(extras[key])) Object.assign(extras, extras[key]);
+            delete extras[key];
+            return;
+          }
+          try {
+            var parsedExtra = JSON.parse(String(extras[key]));
+            if (parsedExtra && typeof parsedExtra === 'object' && !Array.isArray(parsedExtra)) {
+              Object.assign(extras, parsedExtra);
+              delete extras[key];
+            }
+          } catch (ignore) {}
         });
+        return Object.assign({}, src, {
+          recordId: String(rawRecordId || '').trim(),
+          clientRecordId: String(rawClientRecordId || '').trim(),
+          sourceRow: pickField(src, ['sourceRow', 'SourceRow', '資料列'], ''),
+          timestamp: String(rawTs || rawTaiwanTime || '').trim(),
+          taiwanTime: String(rawTaiwanTime || '').trim(),
+          studentId: String(pickField(src, ['studentId', 'StudentId', '學號', '學生編號']) || '').trim(),
+          studentName: String(pickField(src, ['studentName', 'StudentName', 'StudentNam', '姓名', '學生姓名']) || '').trim(),
+          seat: String(pickField(src, ['seat', 'Seat', '座號', '學生座號']) || '').trim(),
+          gameId: String(pickField(src, ['gameId', 'GameId', '遊戲ID', '遊戲代碼']) || '').trim(),
+          gameName: String(pickField(src, ['gameName', 'GameName', '遊戲名稱']) || '').trim(),
+          score: toSafeNumber(rawScore, 0),
+          wave: toSafeNumber(rawWave, 0),
+          durationSec: toSafeNumber(rawDuration, 0),
+          status: String(pickField(src, ['status', 'Status', '狀態']) || '已同步').trim() || '已同步',
+          extraFields: extras
+        });
+      }
+
+      function compareRecordsByScore(a, b) {
+        var scoreDiff = toSafeNumber(b.score, 0) - toSafeNumber(a.score, 0);
+        if (scoreDiff) return scoreDiff;
+        return parseTimestampMs(b.timestamp || b.taiwanTime) - parseTimestampMs(a.timestamp || a.taiwanTime);
+      }
+
+      function recordIdentity(r) {
+        var ids = [r && r.recordId, r && r.clientRecordId];
+        for (var i = 0; i < ids.length; i++) {
+          var id = String(ids[i] || '').trim();
+          if (id) return 'id:' + id;
+        }
+        return '';
+      }
+
+      function recordFingerprint(r) {
+        var ms = parseTimestampMs(r.timestamp || r.taiwanTime);
+        if (!ms) return '';
+        return [
+          String(r.studentId || '').trim().toLowerCase(),
+          String(r.studentName || '').trim().toLowerCase(),
+          String(r.seat || '').trim(),
+          normalizeGameId(r),
+          String(toSafeNumber(r.score, 0)),
+          String(toSafeNumber(r.wave, 0)),
+          String(toSafeNumber(r.durationSec, 0)),
+          String(ms)
+        ].join('|');
       }
 
       var state = {
@@ -376,7 +438,9 @@
         activeTab: 'games',
         hasPrompted: false,
         started: false,
-        historyFilterBound: false
+        historyFilterBound: false,
+        syncToken: 0,
+        lastSyncError: ''
       };
 
       function initBrandLogo() {
@@ -495,66 +559,53 @@
       }
 
       function mergeRecords(localList, remoteList) {
+        var remote = Array.isArray(remoteList) ? remoteList.map(normalizeRecord) : [];
+        var local = Array.isArray(localList) ? localList.map(normalizeRecord) : [];
         var records = [];
-        var all = []
-          .concat(Array.isArray(remoteList) ? remoteList.map(normalizeRecord) : [])
-          .concat(Array.isArray(localList) ? localList.map(normalizeRecord) : []);
+        var identityMap = Object.create(null);
+        var fingerprintMap = Object.create(null);
 
-        function gameKey(r) { return normalizeGameId(r); }
-        function timeKey(r) {
-          var ms = parseTimestampMs(r.timestamp);
-          return ms > 0 ? String(Math.floor(ms / 1000)) : String(r.timestamp || '').trim();
-        }
-        function scoreKey(r) { return String(toSafeNumber(r.score, 0)); }
-        function studentKey(r) { return String(r.studentId || '').trim().toLowerCase(); }
-        function completeness(r) {
-          return (r.studentId ? 4 : 0) + (r.studentName ? 3 : 0) + (r.seat ? 1 : 0) + (r.clientRecordId ? 1 : 0);
-        }
+        function addRecord(item) {
+          if (!item || typeof item !== 'object') return;
+          var identity = recordIdentity(item);
+          var fingerprint = recordFingerprint(item);
+          var existingIndex = -1;
 
-        for (var idx = 0; idx < all.length; idx++) {
-          var item = all[idx];
-          if (!item || typeof item !== 'object') continue;
-
-          if (item.clientRecordId) {
-            var exact = -1;
-            for (var i = 0; i < records.length; i++) {
-              if (records[i].clientRecordId && String(records[i].clientRecordId) === String(item.clientRecordId)) {
-                exact = i;
-                break;
-              }
-            }
-            if (exact >= 0) {
-              if (completeness(item) > completeness(records[exact])) records[exact] = item;
-              continue;
+          if (identity && identityMap[identity] !== undefined) {
+            existingIndex = identityMap[identity];
+          } else if (fingerprint && fingerprintMap[fingerprint] !== undefined) {
+            var possibleMatch = records[fingerprintMap[fingerprint]];
+            // 指紋只用來合併「本機待同步」與「雲端已存在」的副本；
+            // 不合併兩筆都有試算表列號的資料，避免刪掉內容恰巧相同的真實遊玩紀錄。
+            if (!!item.sourceRow !== !!possibleMatch.sourceRow) {
+              existingIndex = fingerprintMap[fingerprint];
             }
           }
 
-          var candidate = -1;
-          var itemStudent = studentKey(item);
-          if (itemStudent) {
-            for (var j = 0; j < records.length; j++) {
-              var x = records[j];
-              if (studentKey(x) === itemStudent &&
-                  gameKey(x) === gameKey(item) &&
-                  scoreKey(x) === scoreKey(item) &&
-                  parseTimestampMs(x.timestamp) > 0 &&
-                  parseTimestampMs(x.timestamp) === parseTimestampMs(item.timestamp) &&
-                  toSafeNumber(x.wave, 1) === toSafeNumber(item.wave, 1) &&
-                  toSafeNumber(x.durationSec, 0) === toSafeNumber(item.durationSec, 0)) {
-                candidate = j;
-                break;
-              }
-            }
+          if (existingIndex < 0) {
+            var newIndex = records.length;
+            records.push(item);
+            if (identity) identityMap[identity] = newIndex;
+            if (fingerprint && item.sourceRow) fingerprintMap[fingerprint] = newIndex;
+            return;
           }
-          if (candidate < 0) records.push(item);
-          else if (completeness(item) > completeness(records[candidate])) {
-            records[candidate] = Object.assign({}, records[candidate], item);
-          }
+
+          var existing = records[existingIndex];
+          var merged = Object.assign({}, item, existing);
+          merged.extraFields = Object.assign({}, item.extraFields || {}, existing.extraFields || {});
+          if (!merged.recordId) merged.recordId = item.recordId || '';
+          if (!merged.clientRecordId) merged.clientRecordId = item.clientRecordId || '';
+          records[existingIndex] = merged;
+          var mergedIdentity = recordIdentity(merged);
+          var mergedFingerprint = recordFingerprint(merged);
+          if (mergedIdentity) identityMap[mergedIdentity] = existingIndex;
+          if (mergedFingerprint) fingerprintMap[mergedFingerprint] = existingIndex;
         }
 
-        return records.sort(function (a, b) {
-          return parseTimestampMs(b.timestamp) - parseTimestampMs(a.timestamp);
-        });
+        // 雲端資料優先作為正式紀錄；本機資料只補上尚未同步的項目。
+        remote.forEach(addRecord);
+        local.forEach(addRecord);
+        return records.sort(compareRecordsByScore);
       }
 
       function setSyncBadge(text, ok) {
@@ -569,54 +620,97 @@
       function fetchRemoteLogs() {
         var url = DEFAULT_GAS_URL;
         state.gasUrl = url;
-        if (!url || typeof window.fetch !== 'function') return Promise.resolve(null);
+        if (!url || typeof window.fetch !== 'function') {
+          return Promise.reject(new Error('瀏覽器不支援 fetch，無法讀取雲端資料。'));
+        }
 
         var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        var timer = controller ? setTimeout(function () { controller.abort(); }, 12000) : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 20000) : null;
         var sep = url.indexOf('?') >= 0 ? '&' : '?';
+        var requestUrl = url + sep + 'action=logs&t=' + Date.now();
 
-        return window.fetch(url + sep + 'action=logs&t=' + Date.now(), controller ? { signal: controller.signal } : undefined)
-          .then(function (res) { return res.json(); })
+        return window.fetch(requestUrl, controller ? { signal: controller.signal, cache: 'no-store' } : { cache: 'no-store' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('GAS HTTP ' + res.status);
+            return res.json();
+          })
           .then(function (data) {
             if (timer) clearTimeout(timer);
-            if (Array.isArray(data)) return data.map(normalizeRecord);
-            if (data && Array.isArray(data.records)) return data.records.map(normalizeRecord);
-            if (data && Array.isArray(data.rows)) return data.rows.map(normalizeRecord);
-            if (data && data.data && Array.isArray(data.data.records)) return data.data.records.map(normalizeRecord);
-            return null;
+            if (!data || data.ok === false) {
+              throw new Error(data && data.error ? data.error : 'GAS 回傳格式錯誤或讀取失敗。');
+            }
+
+            var rows = Array.isArray(data) ? data
+              : (Array.isArray(data.records) ? data.records
+              : (Array.isArray(data.rows) ? data.rows
+              : (data.data && Array.isArray(data.data.records) ? data.data.records : null)));
+
+            if (!rows) throw new Error('GAS 回傳內容沒有 records／rows 陣列。');
+            if (data.complete === false) throw new Error('雲端資料尚未完整載入，請檢查分頁設定。');
+
+            var total = Number(data.totalRecords);
+            var returned = Number(data.returnedRecords);
+            if (isFinite(total) && isFinite(returned) && total !== returned) {
+              throw new Error('雲端資料筆數不完整：應有 ' + total + ' 筆，實際回傳 ' + returned + ' 筆。');
+            }
+            if (isFinite(total) && total !== rows.length) {
+              throw new Error('雲端筆數驗證失敗：totalRecords=' + total + '，records=' + rows.length + '。');
+            }
+
+            return {
+              records: rows.map(normalizeRecord),
+              meta: {
+                build: data.build || '',
+                totalRecords: isFinite(total) ? total : rows.length,
+                returnedRecords: rows.length,
+                complete: data.complete !== false,
+                sort: data.sort || ''
+              }
+            };
           })
-          .catch(function () {
+          .catch(function (err) {
             if (timer) clearTimeout(timer);
-            return null;
+            if (err && err.name === 'AbortError') throw new Error('讀取雲端資料逾時（20 秒）。');
+            throw err instanceof Error ? err : new Error(String(err));
           });
       }
 
       function syncAllData() {
+        var token = ++state.syncToken;
         var barWrap = document.getElementById('progressBarWrap');
         var barFill = document.getElementById('progressBarFill');
         if (barWrap && barFill) {
           barWrap.classList.remove('hidden');
-          barFill.style.width = '45%';
+          barFill.style.width = '35%';
         }
 
         var localRows = loadLocalHistory();
         state.history = mergeRecords(localRows, []);
+        window.__LAPS_RECORDS__ = state.history;
         renderAll();
 
-        fetchRemoteLogs().then(function (remoteRows) {
-          if (barFill) barFill.style.width = '100%';
+        return fetchRemoteLogs().then(function (result) {
+          if (token !== state.syncToken) return;
+          if (barFill) barFill.style.width = '85%';
 
-          if (Array.isArray(remoteRows)) {
-            state.history = mergeRecords(localRows, remoteRows);
-            window.__LAPS_RECORDS__ = state.history;
-            safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history));
-            setSyncBadge('● 本機＋雲端 (' + state.history.length + ')', true);
-          } else {
-            window.__LAPS_RECORDS__ = state.history;
-            setSyncBadge('● 僅本機快取', false);
-          }
+          state.history = mergeRecords(localRows, result.records);
+          window.__LAPS_RECORDS__ = state.history;
+          var cacheSaved = safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history));
+
+          state.lastSyncError = '';
+          setSyncBadge(cacheSaved
+            ? '● 雲端 ' + result.meta.totalRecords + ' 筆／顯示 ' + state.history.length + ' 筆'
+            : '● 雲端同步成功（本機快取不可用）', true);
           renderAll();
-
+          if (barFill) barFill.style.width = '100%';
+        }).catch(function (err) {
+          if (token !== state.syncToken) return;
+          state.lastSyncError = err && err.message ? err.message : String(err);
+          window.__LAPS_RECORDS__ = state.history;
+          setSyncBadge('● 雲端讀取失敗：' + state.lastSyncError, false);
+          renderAll();
+        }).finally(function () {
+          if (token !== state.syncToken) return;
           setTimeout(function () {
             if (barWrap && barFill) {
               barWrap.classList.add('hidden');
@@ -783,10 +877,7 @@
         var filtered = state.history.filter(function (r) {
           return currentFilter === 'ALL' || normalizeGameId(r) === currentFilter;
         });
-        filtered.sort(function (a, b) {
-          var diff = toSafeNumber(b.score, 0) - toSafeNumber(a.score, 0);
-          return diff || (parseTimestampMs(b.timestamp) - parseTimestampMs(a.timestamp));
-        });
+        filtered.sort(compareRecordsByScore);
 
         var standardColumns = [
           { key:'timestamp', label:'時間' }, { key:'studentName', label:'學員' },
@@ -795,17 +886,31 @@
           { key:'wave', label:'波次／年級' }, { key:'durationSec', label:'秒數' },
           { key:'status', label:'狀態' }, { key:'clientRecordId', label:'紀錄 ID' }
         ];
-        var aliases = { Timestamp:1, time:1, 'Taiwan Time':1, TaiwanTime:1, taiwanTime:1,
+        var aliases = {
+          Timestamp:1, timestamp:1, time:1, 'Taiwan Time':1, TaiwanTime:1, taiwanTime:1,
           Score:1, StudentId:1, StudentName:1, StudentNam:1, Seat:1, GameId:1,
-          GameName:1, Wave:1, DurationSec:1, 'Duration Sec':1, ClientRecordId:1, Status:1 };
+          GameName:1, Wave:1, DurationSec:1, 'Duration Sec':1, ClientRecordId:1,
+          RecordId:1, recordid:1, Status:1, status:1, SourceRow:1, sourcerow:1,
+          extraFields:1, extrafields:1, recordId:1, sourceRow:1,
+          clientRecordId:1, clientrecordid:1, seat:1, Seat:1,
+          studentId:1, studentName:1, gameId:1,
+          gameName:1, seat:1, score:1, wave:1, durationSec:1, status:1
+        };
         var extraKeys = [];
         filtered.forEach(function (r) {
           Object.keys(r || {}).forEach(function (key) {
             if (!aliases[key] && standardColumns.every(function (c) { return c.key !== key; }) &&
                 extraKeys.indexOf(key) < 0) extraKeys.push(key);
           });
+          Object.keys(r.extraFields || {}).forEach(function (key) {
+            if (extraKeys.indexOf(key) < 0 && standardColumns.every(function (c) { return c.key !== key; })) {
+              extraKeys.push(key);
+            }
+          });
         });
-        var columns = standardColumns.concat(extraKeys.map(function (key) { return {key:key,label:key}; }));
+        var columns = standardColumns.concat(extraKeys.map(function (key) {
+          return { key:key, label:key, isExtra:true };
+        }));
         var thead = document.getElementById('historyTableHead');
         var tbody = document.getElementById('historyTableBody');
         if (!tbody) return;
@@ -820,7 +925,10 @@
         }
         tbody.innerHTML = filtered.map(function (rec) {
           return '<tr class="hover:bg-slate-800/40">' + columns.map(function (c) {
-            var value = rec[c.key];
+            var value = c.isExtra
+              ? ((rec.extraFields && rec.extraFields[c.key] !== undefined) ? rec.extraFields[c.key] : rec[c.key])
+              : rec[c.key];
+            if (c.key === 'timestamp' && rec.taiwanTime) value = rec.taiwanTime;
             if (value === undefined || value === null || value === '') value = '—';
             if (c.key === 'timestamp') value = String(value).replace('T',' ').slice(0,19);
             if (c.key === 'score') value = toSafeNumber(value,0).toLocaleString();
