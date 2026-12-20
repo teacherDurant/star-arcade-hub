@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06141f"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>斷訊行動　/　DEAD SIGNAL</title>
 <style>
 *{box-sizing:border-box;-webkit-user-select:none;user-select:none} [hidden]{display:none!important}
@@ -100,6 +101,177 @@ kbd,select{font:600 14rem "Consolas","Noto Sans TC",sans-serif;letter-spacing:1r
 @media(max-width:690px){.catalog{grid-template-columns:1fr}.actionFoot{flex-wrap:wrap}.panel.wide{height:90vh}.intro h1{font-size:64rem}.base .divider,#operatorName,.base i,.brand span,.wallet svg{display:none}.base{gap:7rem}.tools{gap:5rem}.cardCopy small{font-size:15rem}.mapArt{height:175rem}.wide h2{font-size:24rem}.wide h2 .wallet{margin-left:6rem}}
 @media(max-height:480px){.intro{transform:translateY(-46%) scale(.78);transform-origin:left}.brand span{display:none}}
 
+/* Touch controls use CSS pixels so that the camera can render at a different resolution. */
+:root{--edgeL:max(12px,env(safe-area-inset-left));--edgeR:max(12px,env(safe-area-inset-right));--edgeT:max(10px,env(safe-area-inset-top));--edgeB:max(12px,env(safe-area-inset-bottom));--padUnit:clamp(1px,.163vmin,1.58px)}
+html,body{overscroll-behavior:none;height:100%;-webkit-text-size-adjust:100%}
+body,button{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button{touch-action:manipulation}
+#scene,#touchHUD,#touchHUD *,#fingerPause{touch-action:none}
+#touchHUD,#fingerPause{font-size:var(--padUnit);position:absolute;z-index:2;overflow:hidden}
+#touchHUD{inset:0;padding-left:var(--edgeL);cursor:default;color:#f1fcff;--glass:linear-gradient(145deg,#183342c4,#05131ccd);--hairline:1px solid #c3e9f391;--discShadow:0 4em 14em #0005,inset 0 0 0 3em #0612193d}
+#touchHUD button,#fingerPause{font-size:inherit;justify-content:center;letter-spacing:0;-webkit-touch-callout:none}
+#touchHUD svg,#fingerPause svg{width:23em;height:23em}
+#touchHUD button>* ,#moveStick>*,#fingerPause>*{pointer-events:none}
+#touchHUD button:hover,#touchHUD button:focus-visible,#fingerPause:hover{color:inherit}
+#touchHUD button:active,#fingerPause:active{transform:none}
+#fingerPause{font-size:var(--padUnit);top:var(--edgeT);right:var(--edgeR);width:44em;height:44em;border-radius:11em;background:#081a25ce;border:1px solid #b7dce063;box-shadow:0 2em 10em #0004;color:white}
+#fingerPause:active{background:#ff6f32;color:#051721}
+#mobileTop{pointer-events:none;position:absolute;inset:var(--edgeT) calc(var(--edgeR) + 52em) auto calc(var(--edgeL) + 92em);display:flex;justify-content:space-between;gap:5em}
+.vitals,.tally,#switchGun{background:linear-gradient(115deg,#071a25e8,#091722bd);border:1px solid #a6c9d043;box-shadow:0 3em 12em #02091255;border-radius:10em}
+.vitals,.tally{height:44em;padding:0 11em;display:flex;align-items:center;gap:10em}
+.vitals strong,.tally strong{display:flex;align-items:center;gap:5em}
+#touchHUD .vitals svg{width:18em;height:18em;color:var(--ice);stroke-width:2.6}
+.vitals span,.tally strong{font:bold 20em/1 Bahnschrift,Arial,sans-serif;font-variant-numeric:tabular-nums}
+#hpTrack{width:81em;height:7em;position:relative;background:#9db8bf55;mask-image:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%);-webkit-mask-image:repeating-linear-gradient(90deg,#000 0 8%,transparent 8% 10%)}
+#hpTrack i{position:absolute;inset:0;background:var(--ice);transform-origin:left;transition:transform .13s}
+.vitals.critical #hpTrack i{background:#ff6541}.vitals.critical #hpText,#touchHUD .vitals.critical svg{color:#ff8b63}
+.tally b,.tally span{display:block;letter-spacing:.02em;white-space:nowrap;font-size:12em;line-height:1.35;font-weight:700}
+.tally span{color:#ffc298;font-size:11em}.tally strong{color:var(--ice);padding-left:.53em;border-left:1px solid #d2fcff40;min-height:1.3em;letter-spacing:.035em}
+#moveStick{position:absolute;left:calc(var(--edgeL) + clamp(76em,12vw,127em));bottom:calc(var(--edgeB) + clamp(82em,22vh,129em));width:126em;height:126em;border-radius:50%;transform:translate(-50%,50%);background:radial-gradient(circle,#0719274d 31%,#07172285 33%,#0718266e 64%,#b6faff39 65%,#0b1a2666 67%);border:1px solid #edffff88;box-shadow:0 4em 12em #01142155,inset 0 0 16em #00101c6b;will-change:transform}
+.stickMarks{position:absolute;inset:7em;border-radius:50%;border:1px dashed #ddffff3b}
+.stickMarks:before,.stickMarks:after{content:'';position:absolute;inset:49% -4%;background:linear-gradient(90deg,#dcffffaa 0 6%,transparent 6% 94%,#dcffffaa 94%)}
+.stickMarks:after{transform:rotate(90deg)}
+#moveKnob{position:absolute;inset:27%;display:grid;place-items:center;border:1px solid #e3fcffee;border-radius:50%;background:linear-gradient(135deg,#46717cd9,#152e3fda 80%);box-shadow:var(--discShadow);will-change:transform}
+#moveKnob span,#lookTip{font-weight:700;color:#ebfdff;letter-spacing:.1em;text-shadow:0 1px 4px #041523}
+#moveKnob span{font-size:12em}.runMark{position:absolute;inset:-24em auto auto 50%;transform:translateX(-50%) rotate(-90deg);filter:drop-shadow(0 2px 3px #000b);color:#c9ecf3}
+#moveStick.active,#moveStick.active #moveKnob{border-color:var(--ice)}
+#moveStick.running .runMark,#moveStick.running #moveKnob{color:#ff9b54;border-color:#ff9b54}
+#moveStick.running #moveKnob{background:#c6471ccc}
+#lookTip{position:absolute;right:24%;bottom:43%;padding:.45em .75em;font-size:13em;pointer-events:none;background:#051725bb;border:1px solid #bfdce659;border-radius:.45em}
+#padRight{position:absolute;right:calc(var(--edgeR) + clamp(0px,3vw - 20px,22em));bottom:calc(var(--edgeB) + clamp(0px,9vh - 35px,42em))}
+.padButton{position:absolute;flex-direction:column;gap:2em;border-radius:50%;width:56em;height:56em;background:var(--glass);border:var(--hairline);box-shadow:var(--discShadow)}
+.padButton span{font-size:11em;font-weight:700;line-height:1.15;letter-spacing:.08em}
+#padFire{width:82em;height:82em;right:63em;bottom:48em;border:2px solid #ffd895;background:radial-gradient(circle at 35% 25%,#ffb34cf5,#fc5c20ed 64%,#ab3814e6);box-shadow:inset 0 0 0 4em #a4391299,0 0 0 4em #ff73252e,0 4em 24em #411a0c88;color:#210f09}
+#touchHUD #padFire svg{width:34em;height:34em;stroke-width:2.2}
+#padFire span{font-size:13em;font-weight:900}
+#touchHUD #padFire:hover{color:#210f09}
+#padAim{right:82em;bottom:141em}
+#padJump{right:0;bottom:99em}#padReload{right:0;bottom:18em}#padDuck{right:150em;bottom:5em}
+#touchHUD .padButton[aria-pressed=true],#touchHUD .padButton.pressed,#touchHUD #switchGun.pressed{border-color:var(--ice);color:var(--ice);background:#103d44e3;box-shadow:inset 0 0 0 2em #75ffe451,0 0 18em #4ce8d650}
+#touchHUD #padFire.pressed{background:#ffd190;color:#1c110a;border-color:#fff;box-shadow:0 0 0 6em #ff792888,0 0 24em #ff5924ba}
+#switchGun{position:absolute;left:50%;bottom:var(--edgeB);transform:translateX(-50%);min-width:156em;gap:6em;padding:5em 13em 9em;height:53em;font-size:inherit}
+#touchHUD #switchGun:active{transform:translateX(-50%)}
+#switchGun>div:first-child{display:grid;gap:1em;min-width:44em;text-align:left;border-right:1px solid #d4f9ff47;padding-right:10em;margin-right:3em}
+#weaponText{font:800 15em/1.15 Bahnschrift,Arial,sans-serif;white-space:nowrap}
+#switchGun span{display:flex;align-items:center;font-size:11em;color:#c5dce7;gap:.28em}
+#touchHUD #switchGun svg{width:1.18em;height:1.18em;color:var(--ice)}
+#countText{font:bold 28em/1 Bahnschrift,Arial,sans-serif}#reserveText{color:#ccdde4;font:700 14em/1 Arial;padding-top:.5em}
+.weaponDots{position:absolute;display:flex;gap:4em;bottom:3em;left:12em;right:12em}.weaponDots i{height:2em;flex:1;background:#ceeefa44}.weaponDots i.on{background:var(--hot)}
+#switchGun.low #countText,#touchHUD #padReload.low{color:#ffa675}
+#touchHUD #padReload.busy{color:var(--ice)}
+#touchHUD #padReload.busy svg{animation:loadspin 1s linear infinite}
+@keyframes loadspin{to{transform:rotate(360deg)}}
+@media(max-aspect-ratio:1/1){
+ #moveStick{left:calc(var(--edgeL) + clamp(65em,17vw,120em));bottom:calc(var(--edgeB) + clamp(133em,21vh,200em));width:116em;height:116em}
+ #padRight{bottom:calc(var(--edgeB) + clamp(72em,21vh - 98em,114em))}
+ #padFire{right:55em;bottom:56em;width:76em;height:76em}#padAim{right:68em;bottom:141em}
+ #padJump{bottom:110em}#padReload{bottom:27em}#padDuck{right:91em;bottom:-9em}
+ #lookTip{bottom:auto;top:36%;right:12%}
+}
+@media(max-width:725px){
+ #hpTrack{width:58em}.vitals,.tally{padding:0 8em;gap:7em}.tally strong{font-size:16em}
+}
+@media(max-width:600px){
+ #mobileTop{left:calc(var(--edgeL) + 79em)}.vitals{display:block;height:44em;padding:5em 7em}.vitals span{font-size:17em}#hpTrack{margin-top:5em;height:5em}
+ .tally{padding:0 6em}.tally strong{font-size:14em;padding-left:.36em;letter-spacing:0}
+}
+@media(max-width:365px){.tally{display:grid;height:auto;gap:1em;padding:4em 7em}.tally strong{font-size:13em;padding:0;border:none}.tally b,.tally span{font-size:10em}#hpTrack{width:46em}#touchHUD .vitals svg{width:15em}}
+@media(max-width:670px) and (orientation:landscape){
+ #padDuck{right:132em;bottom:0}#switchGun{min-width:136em;padding-left:8em;padding-right:8em;left:46%}
+ #lookTip{bottom:auto;top:29%;right:10%}
+}
+@media(max-height:370px) and (orientation:landscape){
+ #moveStick{width:112em;height:112em;bottom:calc(var(--edgeB) + 66em)}
+ #padAim{bottom:126em}#padFire{bottom:38em;width:76em;height:76em}#padJump{bottom:90em}#padReload{bottom:12em}
+}
+#inputBadge{display:inline-flex;align-items:center;gap:5rem;letter-spacing:1rem;color:var(--ice);font-size:14rem;margin-left:auto;margin-right:15rem}
+#inputBadge svg{color:var(--ice);width:18rem;height:18rem}
+#guideTabs{display:flex;margin-bottom:15rem;border-bottom:1px solid #a8cbd83b;gap:25rem}
+#guideTabs button{padding-bottom:9rem;font-size:16rem;color:#ccdee5;min-height:38px;border-bottom:3rem solid transparent}
+#guideTabs button[aria-pressed=true]{color:var(--ice);border-color:var(--ice)}
+#touchHelp{margin:0 0 15rem}#touchHelp>div{display:flex;align-items:center;gap:16rem;padding:9rem 0;border-bottom:1px solid #a6c6d422}
+#touchHelp svg{color:var(--hot);width:26rem;height:26rem}#touchHelp p{margin:0;font-size:15rem;font-weight:500;color:#c3d6df;line-height:1.5}
+#touchHelp b{display:block;margin-bottom:2rem;font-size:16rem;color:white}
+.panel{overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#62808a transparent;-webkit-overflow-scrolling:touch}
+.fingerUI .panel{max-width:calc(100vw - var(--edgeL) - var(--edgeR));min-width:min(405rem,100%)}
+.fingerUI .screen{padding:var(--edgeT) var(--edgeR) var(--edgeB) var(--edgeL)}
+.fingerUI .screen .panel{max-height:100%}
+.fingerUI .tools button,.fingerUI .close,.fingerUI .opt,.fingerUI .gear button,.fingerUI .mainbtn,.fingerUI select,.fingerUI .setting input{min-height:42px}
+.fingerUI .tools button,.fingerUI .close{min-width:42px}
+.fingerUI header,.fingerUI .base{left:max(4vw,var(--edgeL));right:max(4vw,var(--edgeR))}
+.fingerUI header{top:max(3.4vh,var(--edgeT))}.fingerUI .base{bottom:max(3vh,var(--edgeB))}
+.fingerUI .intro{left:max(6vw,var(--edgeL))}
+.fingerUI .setting{min-height:53px}
+.fingerUI .setting select{font-size:max(16px,15rem)}
+.fingerUI .close{top:16rem;right:18rem}
+.fingerUI .mainbtn:hover,.fingerUI .opt:hover{transform:none}
+.fingerUI .menu .opt{background:linear-gradient(90deg,#05121a96,#06141c59);border-left:2px solid #6daabd63}
+.fingerUI .panel .opt{border-left:none}
+.fingerUI .menu .opt:hover{color:#fff}
+.fingerUI .intro .mainbtn{margin:0 0 3rem}
+.fingerUI .menu .opt svg{color:#d5e7ed}
+.fingerUI .opt .wallet svg{color:#ffbd62}
+.fingerUI .actionFoot .mainbtn{flex-shrink:0}
+.fingerUI #tip{max-width:86vw;width:max-content;text-align:center;font-size:max(13px,15rem)}
+@media(max-aspect-ratio:1/1){
+ .fingerUI:root{--s:clamp(.82px,min(.222vw,.106vh),1.35px)}
+ .fingerUI #skybg{background-position:72% top;background-size:auto 78%;background-repeat:no-repeat}
+ .fingerUI #shade{background:linear-gradient(0deg,#04111b 22%,#04111baf 45%,transparent 80%,#0311207a)}
+ .fingerUI .intro{top:auto;bottom:max(11.5vh,calc(48px + var(--edgeB)));left:50%;transform:translateX(-50%);width:min(380rem,86vw)}
+ .fingerUI .intro h1{font-size:min(84rem,18vw);white-space:nowrap;margin-left:0;letter-spacing:4rem}
+ .fingerUI .intro .menu button{width:100%}.fingerUI .intro .menu{gap:7rem}
+ .fingerUI .intro .opt{height:47rem}.fingerUI .sub{margin-bottom:22rem;letter-spacing:7rem}
+ .fingerUI .tools{gap:6px}.fingerUI .base{letter-spacing:1rem}.fingerUI .base b{letter-spacing:1rem}
+}
+@media(max-width:690px){
+ .fingerUI .panel,.fingerUI .panel.wide,.fingerUI #outcome .panel{padding:24rem 18rem}.fingerUI .panel.wide{height:auto}
+ .fingerUI .panel .menu button,.fingerUI .actionFoot .mainbtn{width:100%}
+ .fingerUI .keys{grid-template-columns:1fr}.fingerUI .setting input{width:120rem}
+ .fingerUI .panel h2{font-size:27rem}.fingerUI .actionFoot span,.fingerUI .desc,.fingerUI .catalog small,.fingerUI .syncRow{font-size:15rem}
+ .fingerUI .setting,.fingerUI .stat,.fingerUI .gear button{font-size:16rem}
+ .fingerUI .panel .close{top:12rem;right:12rem}
+ .fingerUI .base{font-size:11px}.fingerUI .base .inline:last-child svg{display:none}
+ .fingerUI .inline{gap:6rem}.fingerUI #missionNow{white-space:normal}
+ .fingerUI #hubLink,.fingerUI #pendingBtn{font-size:12px;padding:0 8px}.fingerUI .brand svg{width:34px}
+ .fingerUI .wide h2 .wallet{font-size:15rem}
+}
+@media(max-height:585px) and (orientation:landscape){
+ .fingerUI:root{--s:clamp(.78px,.205vh,.96px)}
+ .fingerUI .intro{top:49%;left:max(5.5vw,var(--edgeL));transform:translateY(-50%);width:clamp(268px,38vw,350px)}
+ .fingerUI .intro h1{font-size:min(14vh,67rem);margin:0 0 4rem -2rem}.fingerUI .sub{font-size:16rem;letter-spacing:6rem;margin:0 0 14rem}
+ .fingerUI .intro .menu{gap:5px}
+ .fingerUI .intro .menu button{width:100%;font-size:16px;padding:0 16px;letter-spacing:1.5px}
+ .fingerUI .intro .menu .mainbtn{height:46px}.fingerUI .intro .opt{min-height:39px;height:39px}
+ .fingerUI header{justify-content:flex-end}.fingerUI .brand{display:none}
+ .fingerUI .base{font-size:11px;bottom:var(--edgeB)}.fingerUI .base .inline{gap:6px}.fingerUI .base .inline:last-child{margin-left:auto}
+ .fingerUI #operatorName,.fingerUI .base .divider{display:none}
+ .fingerUI .panel,.fingerUI .panel.wide{padding:20rem 25rem}
+ .fingerUI .panel.wide{width:100%}.fingerUI .catalog{grid-template-columns:repeat(3,minmax(0,1fr));gap:9rem}
+ .fingerUI .catalog small{font-size:14rem}.fingerUI .mapArt{height:95rem}
+ .fingerUI .cardCopy,.fingerUI .gear{padding:11rem}
+ .fingerUI .panel h2{font-size:23rem;margin:4rem 0 15rem}
+ .fingerUI .panel .close{top:9rem}
+ .fingerUI .actionFoot .mainbtn{width:206rem}
+ .fingerUI .actionFoot{flex-wrap:nowrap}.fingerUI .actionFoot span{font-size:13rem}
+ .fingerUI .intro .wallet,.fingerUI #inputBadge{margin:0 0 0 auto}
+ .fingerUI .panel .menu{gap:3px}.fingerUI .panel .menu button{min-height:40px}
+}
+@media(max-height:364px) and (orientation:landscape){
+ .fingerUI .intro{top:48%}.fingerUI .intro .sub{margin-bottom:8px}.fingerUI .intro .opt{min-height:36px;height:36px}.fingerUI .intro .menu{gap:3px}
+ .fingerUI .base .inline:first-child{display:none}.fingerUI .base{bottom:6px}
+}
+@media(max-width:365px){
+ .fingerUI .brand{display:none}.fingerUI header{justify-content:flex-end}
+ .fingerUI .intro .menu{gap:4px}.fingerUI .sub{margin-bottom:12rem}
+ .fingerUI .base .inline:last-child{display:none}
+}
+@media(max-height:306px) and (orientation:landscape){
+ .fingerUI .intro .sub{display:none}.fingerUI .intro h1{margin-bottom:7px;font-size:34px}
+ .fingerUI .intro{top:50%}.fingerUI .intro .menu .mainbtn{height:40px;min-height:40px}
+ .fingerUI #padRight{transform:scale(.91)}
+ .fingerUI #lookTip{display:none}
+}
+
 </style></head>
 <body>
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -124,6 +296,40 @@ kbd,select{font:600 14rem "Consolas","Noto Sans TC",sans-serif;letter-spacing:1r
 <symbol viewBox="0 0 24 24" id="medal"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2v2q0 5 5 5m11-7h4v2q0 5-5 5m-5 3v5m-5 1h10"/></symbol>
 </defs></svg>
 <canvas id="scene" tabindex="-1"></canvas><canvas id="hud"></canvas>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol viewBox="0 0 24 24" id="finger"><path d="M7 13V5a2 2 0 0 1 4 0v6-2a2 2 0 0 1 4 0v2a2 2 0 0 1 4 0v1c2-1 3 .4 3 2v2l-3 6H9l-7-8c-1-2 1-4 3-2l2 2"/><path d="M3 8a6.3 6.3 0 0 1 12-4"/></symbol>
+<symbol viewBox="0 0 24 24" id="joystick"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="5"/></symbol>
+<symbol viewBox="0 0 24 24" id="touchFire"><path d="m3 15 12-12 6-1-1 6L8 20zm9-9 5 5M5 13l5 5m-8-1 5 5M3 9l5-5m6 16 5-5"/></symbol>
+<symbol viewBox="0 0 24 24" id="touchJump"><path d="M4 10l8-7 8 7M4 17l8-7 8 7M5 22h14" stroke-width="2.5"/></symbol>
+<symbol viewBox="0 0 24 24" id="touchDuck"><circle cx="16" cy="4" r="2.4" fill="currentColor"/><path d="m3 12 3-4 6 0-5 7 7-1 3 6m-5-12 4 4h5M7 15l-3 5h7" stroke-width="2.6"/></symbol>
+<symbol viewBox="0 0 24 24" id="touchPause"><path d="M8 5v14m8-14v14" stroke-width="4" stroke-linecap="butt"/></symbol>
+<symbol viewBox="0 0 24 24" id="touchSwitch"><path d="M3 8h17l-5-5M21 16H4l5 5" stroke-width="2.5"/></symbol>
+</defs></svg>
+<div id="touchHUD" hidden aria-label="觸控操作">
+ <div id="mobileTop">
+  <div class="vitals"><strong><svg><use href="#aid"/></svg><span id="hpText"></span></strong><div id="hpTrack"><i></i></div></div>
+  <div class="tally"><div><b id="waveText"></b><span id="enemyText"></span></div><strong id="pointText"></strong></div>
+ </div>
+ <div id="moveStick" data-pad="move">
+  <div class="stickMarks"></div><div class="runMark"><svg><use href="#sprint"/></svg></div>
+  <div id="moveKnob"><span>移動</span></div>
+ </div>
+ <div id="lookTip" hidden>↔　滑動轉向</div>
+ <div id="padRight">
+  <button class="padButton" id="padFire" data-pad="fire"><svg><use href="#touchFire"/></svg><span>開火</span></button>
+  <button class="padButton" id="padAim" data-pad="aim" aria-pressed="false"><svg><use href="#target"/></svg><span>瞄準</span></button>
+  <button class="padButton" id="padJump" data-pad="jump"><svg><use href="#touchJump"/></svg><span>跳躍</span></button>
+  <button class="padButton" id="padReload" data-pad="reload"><svg><use href="#reload"/></svg><span>裝填</span></button>
+  <button class="padButton" id="padDuck" data-pad="duck" aria-pressed="false"><svg><use href="#touchDuck"/></svg><span>蹲下</span></button>
+ </div>
+ <button id="switchGun" data-pad="swap" aria-label="切換武器">
+  <div><b id="weaponText"></b><span><svg><use href="#touchSwitch"/></svg>換槍</span></div>
+  <strong id="countText"></strong><small id="reserveText"></small>
+  <div class="weaponDots"><i></i><i></i><i></i></div>
+ </button>
+</div>
+<button id="fingerPause" aria-label="暫停" hidden><svg><use href="#touchPause"/></svg></button>
+
 <section id="front">
 <div id="skybg"></div><div id="shade"></div><canvas id="embers"></canvas>
 <header><div class="brand mono"><svg><use href="#logo"/></svg><span>DS &nbsp; / &nbsp; <b id="sectorNum">RADAR 07</b></span></div>
@@ -135,7 +341,7 @@ kbd,select{font:600 14rem "Consolas","Noto Sans TC",sans-serif;letter-spacing:1r
 <button id="pickMission" class="opt"><svg><use href="#location"/></svg>地圖與關卡</button>
 <button id="shopLink" class="opt"><svg><use href="#bag"/></svg>裝備商店 <span class="wallet"><svg><use href="#coin"/></svg><b id="credits">200</b></span></button>
 <button data-to="guide" class="opt"><svg><use href="#book"/></svg>作戰指南</button>
-<button data-to="options" class="opt"><svg><use href="#adjust"/></svg>遊戲設定</button>
+<button data-to="options" class="opt"><svg><use href="#adjust"/></svg>遊戲設定<span id="inputBadge" hidden><svg><use href="#finger"/></svg>觸控</span></button>
 </div></div>
 <div class="base"><div class="inline"><i class="dot"></i><span id="operatorName"></span><i class="divider"></i><span id="missionNow"></span></div><div class="inline"><svg><use href="#medal"/></svg>最高分 <b id="record" class="mono">000000</b></div></div>
 </section>
@@ -169,21 +375,31 @@ kbd,select{font:600 14rem "Consolas","Noto Sans TC",sans-serif;letter-spacing:1r
 <section id="guide" class="screen" hidden><div class="panel">
 <button class="close" aria-label="關閉"><svg><use href="#cross"/></svg></button>
 <div class="mono kicker">FIELD MANUAL</div><h2>作戰指南</h2>
+<div id="guideTabs"><button id="helpTouch">觸控操作</button><button id="helpKeys">鍵盤滑鼠</button></div>
+<div id="touchHelp" hidden>
+<div><svg><use href="#joystick"/></svg><p><b>移動與衝刺</b>在左下方按住並推動搖桿。輕推慢走，向前推到底衝刺。</p></div>
+<div><svg><use href="#finger"/></svg><p><b>滑動轉向</b>在右側空白處滑動轉動視角。點「瞄準」開鏡，再點一次退出。</p></div>
+<div><svg><use href="#touchFire"/></svg><p><b>按住開火</b>按住橘色開火鍵連射，同時拖曳就能跟著目標轉向。</p></div>
+<div><svg><use href="#mag"/></svg><p><b>換槍與裝填</b>點底部武器欄依序切換三種槍，點「裝填」補充彈匣。</p></div>
+<div><svg><use href="#touchJump"/></svg><p><b>跳躍與蹲下</b>點「跳躍」越過障礙，點「蹲下」降低身形，再點一次站起。</p></div>
+</div>
 <p class="desc">在地圖與關卡選單決定戰區與波數。雷達紅點代表敵軍，橘色光束會預告開火。利用掩體閃避，瞄準頭部能造成額外傷害。完成或戰敗都有結算，主動退出不計分。</p>
-<div class="keys">
+<div class="keys" id="keyHelp">
 <div>移動<kbd>W A S D</kbd></div><div>射擊<kbd>滑鼠左鍵</kbd></div>
 <div>衝刺<kbd>Shift</kbd></div><div>瞄準<kbd>按住右鍵</kbd></div>
 <div>跳躍<kbd>Space</kbd></div><div>裝填彈藥<kbd>R</kbd></div>
 <div>蹲下<kbd>C</kbd></div><div>切換武器<kbd>1 2 3 / 滾輪</kbd></div>
 <div>暫停<kbd>Esc / P</kbd></div><div>全螢幕 / 靜音<kbd>F / M</kbd></div></div>
-<p class="desc" style="margin:18rem 0 0">按 1 使用自動步槍、2 使用霰彈槍、3 使用精準步槍。脫離火線後會自動回血，每波結束補滿彈藥與生命值。透過 LAPS 登入學號及姓名後，結算成績會送至平台。</p>
+<p class="desc" style="margin:18rem 0 0">武器依序為自動步槍、霰彈槍、精準步槍。脫離火線後會自動回血，每波結束補滿彈藥與生命值。透過 LAPS 登入學號及姓名後，結算成績會送至平台。</p>
 </div></section>
 <section id="options" class="screen" hidden><div class="panel">
 <button class="close" aria-label="關閉"><svg><use href="#cross"/></svg></button>
 <div class="mono kicker">CONFIGURATION</div><h2>遊戲設定</h2>
+<label class="setting">操控模式<select id="controls"><option value="0">自動偵測</option><option value="1">螢幕觸控</option><option value="2">鍵盤與滑鼠</option></select></label>
+<label class="setting" id="touchRange">觸控靈敏度<span class="inline"><input type="range" id="touchSpeed" min="25" max="180" step="5"><output></output></span></label>
 <label class="setting">作戰難度<select id="difficulty"><option value="0">新兵</option><option value="1">標準</option><option value="2">精英</option></select></label>
 <label class="setting">畫面品質<select id="quality"><option value="0">流暢</option><option value="1">高畫質</option><option value="2">極致</option></select></label>
-<label class="setting">滑鼠靈敏度<span class="inline"><input type="range" id="sensitivity" min="10" max="150"><output></output></span></label>
+<label class="setting" id="mouseRange">滑鼠靈敏度<span class="inline"><input type="range" id="sensitivity" min="10" max="150"><output></output></span></label>
 <label class="setting">視野角度<span class="inline"><input type="range" id="fov" min="60" max="95"><output></output></span></label>
 <label class="setting">音量<span class="inline"><input type="range" id="volume" min="0" max="100"><output></output></span></label>
 <p id="settingNote" class="desc" style="margin:18rem 0 0">設定會自動儲存在此瀏覽器。</p></div></section>
@@ -442,6 +658,7 @@ function initGL(){
 function resizeGL(){
  if(!gl||!world)return;
  let q=settings.quality,d=min(devicePixelRatio,[.8,1.3,2][q],[1280,2270,3840][q]/innerWidth);
+ if(touchMode)d=min(d,[1024,1520,2112][q]/max(innerWidth,innerHeight),sqrt([600000,1350000,2450000][q]/(innerWidth*innerHeight)));
  canvas.width=round(innerWidth*d);canvas.height=round(innerHeight*d);
  reflection?.free();let k=[.23,.44,.6][q];reflection=target(max(1,round(canvas.width*k)),max(1,round(canvas.height*k)),false);
  if(q!==quality){
@@ -454,7 +671,8 @@ function resizeGL(){
  if(state==='pause'&&player){render();hudDraw()}
 }
 function render(){
- const fov=(settings.fov+player.run*5-player.ads*weap().zoom)*PI/180;
+ const portrait=touchMode?clamp(1-innerWidth/innerHeight)*33:0;
+ const fov=(settings.fov+portrait+player.run*5-player.ads*weap().zoom)*PI/180;
  projection=perspective(fov,innerWidth/innerHeight);
  cam=view(eye,player.yaw,player.pitch+player.kick,player.tilt);vp=mul(projection,cam);
  gl.uniform3fv(U.flash,add(eye,scale(look(player.yaw,player.pitch),.85)));gl.uniform1f(U.fire,player.flash);
@@ -1034,7 +1252,7 @@ function opticReadout(m,n){
 function drawWeapon(){
  let p=player,k=p.weapon,t=clockTime,aim=p.ads,r=p.recoil;
  if(k===2&&aim>.91)return;
- let f=perspective((61-aim*9)*PI/180,innerWidth/innerHeight,.01,3);
+ let f=perspective((61+(touchMode?clamp(1-innerWidth/innerHeight)*43:0)-aim*9)*PI/180,innerWidth/innerHeight,.01,3);
  gl.uniformMatrix4fv(U.vp,false,f);
  let h=p.reload>0?1-p.reload/weap().reload:0,swap=p.swap/.31;
  let a=sin(h*PI),b=sin(swap*PI),walk=p.motion*(1-aim*.92),run=p.run*(1-aim);
@@ -1101,7 +1319,7 @@ function sound(s,k=0,pan=0){
  else if(s==='end'){(k?[293,440,587,740,880]:[293,246,174,146]).forEach((v,i)=>{b(v,v,.98,.25,i*.165);b(v/2,v/2,1.2,.2,i*.165)})}
 }
 
-const settings={difficulty:1,quality:1,fov:73,sensitivity:55,volume:62,mute:false,record:0};
+const settings={difficulty:1,quality:1,fov:73,sensitivity:55,volume:62,mute:false,record:0,controls:0,touchSpeed:100};
 try{let saved=JSON.parse(localStorage.getItem('dead-signal-07-v1'));if(saved)for(let key in settings)if(typeof saved[key]===typeof settings[key])settings[key]=saved[key]}catch{}
 function save(){try{localStorage.setItem('dead-signal-07-v1',JSON.stringify(settings))}catch{}}
 const arsenal=[
@@ -1309,9 +1527,10 @@ function update(dt){
  const down=c=>buttons[c]?1:0;
  p.yaw+=(down('ArrowRight')-down('ArrowLeft'))*dt*(2.05-p.ads);
  p.pitch=clamp(p.pitch+(down('ArrowUp')-down('ArrowDown'))*dt*1.55,-1.38,1.38);
- let x=down('KeyD')-down('KeyA'),z=down('KeyW')-down('KeyS'),m=hypot(x,z)||1;
- p.crouch=decay(p.crouch,down('KeyC'),16,dt);
- let sprint=(down('ShiftLeft')||down('ShiftRight'))&&z>0&&!firing&&!aiming&&!p.reload&&!down('KeyC');
+ let x=clamp(down('KeyD')-down('KeyA')+padInput.x,-1,1),z=clamp(down('KeyW')-down('KeyS')+padInput.z,-1,1),m=max(1,hypot(x,z));
+ const duck=down('KeyC')||+padInput.duck;
+ p.crouch=decay(p.crouch,duck,16,dt);
+ let sprint=(down('ShiftLeft')||down('ShiftRight')||padInput.sprint)&&z>0&&!firing&&!aiming&&!p.reload&&!duck;
  p.run=decay(p.run,+sprint,10,dt);
  p.ads=decay(p.ads,+(aiming&&!p.reload&&!p.swap),17,dt);
  let speed=(4.96+(3.15+loadout[4]*.65)*p.run)*(1-.5*p.crouch)*(1-.43*p.ads)/m;
@@ -1503,6 +1722,148 @@ function returnHub(){
  else location.assign('./index.html')
 }
 
+// One pointer owns each continuous action. Movement never shares a delta with looking.
+const surfaceInput=$('touchHUD'),padInput={x:0,z:0,sprint:false,duck:false},touchOwners=new Map();
+const coarseMode=matchMedia('(pointer: coarse)');
+let fingerFirst=coarseMode.matches||(!matchMedia('(hover:hover)').matches&&navigator.maxTouchPoints>0);
+let touchMode=settings.controls===1||(!settings.controls&&fingerFirst),padAnchor=null,lookShown=false;
+const padKnob=$('moveKnob'),padBase=$('moveStick');
+function setHelp(isTouch){
+ $('touchHelp').hidden=!isTouch;$('keyHelp').hidden=isTouch;
+ $('helpTouch').setAttribute('aria-pressed',String(isTouch));
+ $('helpKeys').setAttribute('aria-pressed',String(!isTouch))
+}
+$('helpTouch').onclick=()=>setHelp(true);$('helpKeys').onclick=()=>setHelp(false);
+function inputMode(){
+ touchMode=settings.controls===1||(!settings.controls&&fingerFirst);
+ document.documentElement.classList.toggle('fingerUI',touchMode);
+ $('touchRange').hidden=!touchMode;$('mouseRange').hidden=touchMode;
+ $('inputBadge').hidden=!touchMode;
+ setHelp(touchMode);
+}
+function padShow(){
+ surfaceInput.hidden=state!=='play'||!touchMode;
+ $('fingerPause').hidden=state!=='play'||(!touchMode&&!navigator.maxTouchPoints);
+ if(!surfaceInput.hidden){
+ const box=padBase.getBoundingClientRect();
+ padAnchor={x:box.x+box.width*.5,y:box.y+box.height*.5,r:box.width*.5};
+ const top=$('mobileTop').getBoundingClientRect();
+ const safeL=parseFloat(getComputedStyle(surfaceInput).paddingLeft)||12;
+ const radius=min((top.left-safeL)*.44,(H<360?34:52));
+ padAnchor.radar=[safeL+radius+2,top.top+radius+1,radius/70];
+ paintPad()
+ }
+}
+function valueIfChanged(id,val){
+ const el=$(id);if(el.textContent!==val)el.textContent=val
+}
+const weaponDots=[...document.querySelectorAll('.weaponDots i')];
+function paintPad(){
+ const p=player,a=p.ammo[p.weapon],live=remaining+bots.filter(e=>!e.dead).length;
+ const low=a.n<=weap().cap*.2;
+ valueIfChanged('hpText',String(Math.ceil(p.hp)));
+ const hp=String(Math.ceil(p.hp)/maxHealth),track=$('hpTrack');
+ if(track.dataset.value!==hp){
+ track.firstElementChild.style.transform='scaleX('+hp+')';track.dataset.value=hp;
+ track.parentElement.classList.toggle('critical',p.hp<35)
+ }
+ valueIfChanged('waveText','第 '+wave+' / '+waves.length+' 波');valueIfChanged('enemyText','敵軍 '+pad(live));
+ valueIfChanged('pointText',pad(score,6));valueIfChanged('weaponText',weap().name);
+ valueIfChanged('countText',pad(a.n));valueIfChanged('reserveText','/ '+pad(a.r,3));
+ weaponDots.forEach((el,i)=>el.classList.toggle('on',p.weapon===i));
+ $('switchGun').classList.toggle('low',low);
+ $('padReload').classList.toggle('low',low);$('padReload').classList.toggle('busy',!!p.reload);
+ const showTip=clockTime<5&&!lookShown;
+ if(showTip===$('lookTip').hidden)$('lookTip').hidden=!showTip;
+ const running=!!padInput.sprint&&!firing&&!aiming&&!p.reload&&!padInput.duck;
+ padBase.classList.toggle('running',running);
+ const label=running?'衝刺':'移動';if(padKnob.firstElementChild.textContent!==label)padKnob.firstElementChild.textContent=label
+}
+function releaseStick(){
+ padInput.x=padInput.z=0;padInput.sprint=false;
+ padKnob.style.transform='';padBase.style.transform='';padBase.classList.remove('active','running')
+}
+function clearPad(){
+ const ids=Array.from(touchOwners.keys());touchOwners.clear();
+ for(const id of ids)if(surfaceInput.hasPointerCapture?.(id))surfaceInput.releasePointerCapture(id);
+ releaseStick();padInput.duck=false;
+ for(let key of ['padAim','padDuck'])$(key).setAttribute('aria-pressed','false');
+ for(let el of surfaceInput.querySelectorAll('.pressed'))el.classList.remove('pressed');
+ surfaceInput.hidden=$('fingerPause').hidden=true;
+}
+function updateStick(contact,x,y){
+ let dx=x-contact.x,dz=contact.y-y,len=hypot(dx,dz);
+ const radius=padAnchor.r*.65,extent=clamp((len-3)/(radius-3)),scale=extent/(len||1);
+ padInput.x=dx*scale;padInput.z=dz*scale;
+ padInput.sprint=padInput.z>.79&&len>radius*1.02;
+ padKnob.style.transform='translate('+padInput.x*radius+'px,'+(-padInput.z*radius)+'px)'
+}
+function turnWithFinger(dx,dy){
+ const p=player;
+ // A short swipe makes fine adjustments. A longer one can turn the player around.
+ const f=settings.touchSpeed*.000069*clamp(420/min(W,H),.57,1.17)*(1-p.ads*(p.weapon===2?.68:.44));
+ p.yaw+=dx*f;p.pitch=clamp(p.pitch-dy*f*.77,-1.38,1.38);
+ p.swayX=clamp(p.swayX-dx*f*.028,-.019,.019);p.swayY=clamp(p.swayY+dy*f*.035,-.015,.015);
+ if(abs(dx)+abs(dy)>1)lookShown=true
+}
+function padDown(e){
+ if(!touchMode||state!=='play'||e.button!==0||touchOwners.has(e.pointerId))return;
+ e.preventDefault();
+ const x=e.clientX,y=e.clientY,el=e.target.closest('[data-pad]');
+ let kind=el?.dataset.pad||(x<W*.425&&y>H*.39?'move':'look');
+ if([...touchOwners.values()].some(c=>c.kind===kind))return;
+ let contact={kind,x,y,el};
+ touchOwners.set(e.pointerId,contact);
+ if(surfaceInput.setPointerCapture)surfaceInput.setPointerCapture(e.pointerId);
+ if(el&&kind!=='move')el.classList.add('pressed');
+ switch(kind){
+ case 'move':{
+ let a=padAnchor,r=a.r,near=hypot(x-a.x,y-a.y)<r*1.2;
+ contact.x=near?a.x:clamp(x,r+4,W*.45);contact.y=near?a.y:clamp(y,max(r+4,H*.37),H-r-4);
+ padBase.style.transform='translate(-50%,50%) translate('+(contact.x-a.x)+'px,'+(contact.y-a.y)+'px)';
+ padBase.classList.add('active');updateStick(contact,x,y);break}
+ case 'fire':firing=true;shoot();break;
+ case 'aim':aiming=!aiming;el.setAttribute('aria-pressed',String(aiming));break;
+ case 'jump':if(player.vy===0)player.vy=5.64;break;
+ case 'reload':reload();break;
+ case 'duck':padInput.duck=!padInput.duck;el.setAttribute('aria-pressed',String(padInput.duck));break;
+ case 'swap':changeGun((player.weapon+1)%arsenal.length);break
+ }
+}
+function padMove(e){
+ const c=touchOwners.get(e.pointerId);if(!c||state!=='play')return;
+ e.preventDefault();
+ if(c.kind==='move'){updateStick(c,e.clientX,e.clientY);return}
+ if(c.kind==='look'||c.kind==='fire'){
+ turnWithFinger(e.clientX-c.x,e.clientY-c.y);c.x=e.clientX;c.y=e.clientY
+ }
+}
+function padRelease(e){
+ const c=touchOwners.get(e.pointerId);if(!c)return;
+ touchOwners.delete(e.pointerId);c.el?.classList.remove('pressed');
+ if(c.kind==='move')releaseStick();
+ if(c.kind==='fire')firing=false
+}
+surfaceInput.addEventListener('pointerdown',padDown);
+surfaceInput.addEventListener('pointermove',padMove);
+for(const ev of ['pointercancel','pointerup','lostpointercapture'])surfaceInput.addEventListener(ev,padRelease);
+$('fingerPause').onclick=pause;
+$('fingerPause').addEventListener('pointerup',e=>{
+ if(e.pointerType==='touch'&&state==='play'){
+ let b=$('fingerPause').getBoundingClientRect();
+ if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom){e.preventDefault();pause()}
+ }
+});
+// Wait until activation to avoid shifting the menu under a hybrid device's first tap.
+let lastActivation=fingerFirst;
+document.addEventListener('pointerdown',e=>{lastActivation=e.pointerType==='touch'||e.pointerType==='pen'},true);
+document.addEventListener('click',e=>{
+ if(state!=='home'&&state!=='end')return;
+ if(settings.controls!==0||modal||!e.detail)return;
+ if(lastActivation!==fingerFirst){fingerFirst=lastActivation;inputMode()}
+},true);
+inputMode()
+
 let W,H,F,CX,CY,hudRatio,grain,vignette,smallMap;
 const orangeUI='#ff713e',mint='#93f7e6',faint='#b4c8d0',offwhite='#f2fbff';
 function resize(){
@@ -1511,7 +1872,8 @@ function resize(){
  $('embers').width=W;$('embers').height=H;
  vignette=ctx.createRadialGradient(CX,CY,H*.21,CX,CY,hypot(CX,CY)*1.09);
  vignette.addColorStop(0,'#00091500');vignette.addColorStop(.68,'#0412221c');vignette.addColorStop(1,'#01050ef5');
- resizeGL()
+ resizeGL();
+ if(state==='play'&&touchMode){clearKeys();padShow();render();hudDraw()}
 }
 function project(p,m=vp){
  let w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
@@ -1621,7 +1983,7 @@ function crosshair(){
  ctx.save();ctx.translate(CX,CY);ctx.scale(F,F);
  let ads=p.ads>.9,scope=p.weapon===2&&p.ads>.91;
  if(scope){
- let r=H*.423/F;ctx.beginPath();ctx.rect(-W/F,-H/F,2*W/F,2*H/F);ctx.arc(0,0,r,0,TAU,true);ctx.fillStyle='#01060afb';ctx.fill('evenodd');
+ let r=min(W,H)*.423/F;ctx.beginPath();ctx.rect(-W/F,-H/F,2*W/F,2*H/F);ctx.arc(0,0,r,0,TAU,true);ctx.fillStyle='#01060afb';ctx.fill('evenodd');
  circle(0,0,r,'#39454b',9);circle(0,0,r-7,'#000000c0',5);
  for(let i=0;i<4;i++){ctx.rotate(PI/2);stroke(0,r,0,4,'#11171a',1.25);stroke(0,r,0,r*.64,'#0c1216',4);
  for(let j=1;j<=6;j++)stroke(-3,j*19,3,j*19,'#0c1216',1)}
@@ -1641,18 +2003,28 @@ function crosshair(){
  circle(0,0,20,'#c9d7dd55',2);circle(0,0,20,orangeUI,2.5,-PI/2,TAU*(1-p.reload/weap().reload)-PI/2);
  txt('裝填中',0,43,14,offwhite,'center')
  }else if(!p.ammo[p.weapon].n||p.ammo[p.weapon].n<=weap().cap*.2){
- txt('R   裝填彈藥',0,56,14,'#ffb17a','center')
+ txt(touchMode?'點按裝填':'R   裝填彈藥',0,56,14,'#ffb17a','center')
  }
  ctx.restore()
 }
 function hudDraw(){
  ctx.clearRect(0,0,W,H);overlayEffects();crosshair();
  const p=player,a=p.ammo[p.weapon],live=remaining+bots.filter(e=>!e.dead).length;
- ctx.save();ctx.scale(F,F);
+ ctx.save();
+ if(touchMode){
+ paintPad();
+ if(padAnchor){
+ const [x,y,k]=padAnchor.radar;
+ ctx.save();ctx.translate(x,y);ctx.scale(k,k);ctx.translate(-104,-104);radar();ctx.restore()
+ }
+ ctx.scale(F,F);ctx.shadowBlur=5;ctx.shadowColor='#01070c';
+ if(W>910&&W/H>1.15){ctx.save();ctx.translate(CX/F,0);compass();ctx.restore()}
+ }else{
+ ctx.scale(F,F);
  radar();
  ctx.shadowBlur=5;ctx.shadowColor='#01070c';
  ctx.save();ctx.translate(CX/F,0);compass();ctx.restore();
- ctx.save();ctx.translate(W/F-34,38);
+ ctx.save();ctx.translate(W/F-34-($('fingerPause').hidden?0:72/F),38);
  txt('第 '+pad(wave)+' 波  /  '+pad(waves.length),0,0,18,offwhite,'right');
  for(let j=0;j<waves.length;j++)rect(-141+j*144/waves.length,20,144/waves.length-5,3,j<wave?orangeUI:'#ffffff55');
  txt('剩餘敵軍  '+pad(live),0,44,15,offwhite,'right');txt(pad(score,6),0,70,23,mint,'right');
@@ -1669,6 +2041,7 @@ function hudDraw(){
  txt('/  '+pad(a.r,3),0,-19,21,faint,'right');
  for(let i=0;i<3;i++){let x=-185+i*64;rect(x,8,57,3,i===p.weapon?orangeUI:'#d4ebff6a');txt((i+1)+'  '+arsenal[i].name,x+28,24,11,i===p.weapon?'#ffe4d4':faint,'center')}
  ctx.restore();
+ }
  ctx.save();ctx.translate(CX/F,CY/F);
  for(let i=0;i<hints.length;i++){
  let h=hints[hints.length-1-i];ctx.globalAlpha=clamp(h.life*2);txt(h.msg,0,94+22*i,16,i?offwhite:'#ffb877','center')
@@ -1679,11 +2052,12 @@ function hudDraw(){
  if(announce>0||intermission>0){
  let wait=intermission>0;
  ctx.globalAlpha=wait?1:clamp(announce*1.8);
+ if(touchMode&&W<=H)ctx.translate(0,max(0,(.135*H)/F-108));
  let x=CX/F;txt(wait?'區域安全   /   補給完成':'第 '+pad(wave)+' 波',x,108,27,offwhite,'center',900);
  txt(wait?'下一波將在 '+Math.ceil(intermission)+' 秒後抵達':wave===1?field().name+'   ·   '+mission().name:wave===waves.length&&levelId!==0?'最後防線   ·   重裝兵來襲':'注意側翼   ·   敵軍增援',x,140,15,'#ffbb8b','center')
  }
  ctx.globalAlpha=1;
- if(clockTime<8||unlocked)txt(unlocked?'點擊鎖定滑鼠   /   方向鍵轉向   E 射擊':'WASD  移動     右鍵  瞄準     1 2 3  換槍     Esc  暫停',CX/F,H/F-34,13,offwhite,'center');
+ if(!touchMode&&(clockTime<8||unlocked))txt(unlocked?'點擊鎖定滑鼠   /   方向鍵轉向   E 射擊':'WASD  移動     右鍵  瞄準     1 2 3  換槍     Esc  暫停',CX/F,H/F-34,13,offwhite,'center');
  ctx.restore()
 }
 function embers(t){
@@ -1693,10 +2067,10 @@ function embers(t){
  g.globalAlpha=.38+.34*sin(i+t*.002);g.strokeStyle='#ff7537';g.shadowBlur=8;g.shadowColor='#ff5609';g.lineWidth=i%4?1:2;g.beginPath();g.moveTo(x,y);g.lineTo(x+i%7,y-i%4);g.stroke()
  }}
 function toast(message){$('tip').textContent=message;$('tip').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('tip').hidden=true,3100)}
-function clearKeys(){buttons={};aiming=firing=false;lastMouse=null}
+function clearKeys(){buttons={};aiming=firing=false;lastMouse=null;clearPad()}
 function unlock(){clearKeys();if(document.pointerLockElement)document.exitPointerLock()}
 function lock(){
- if(document.pointerLockElement===canvas)return;
+ if(touchMode||document.pointerLockElement===canvas)return;
  try{
  let req=canvas.requestPointerLock();
  if(req?.catch)req.catch(()=>{if(state==='play')unlocked=true})
@@ -1707,7 +2081,7 @@ function pause(){
  state='pause';$('pause').hidden=false;unlock();audioVolume()
 }
 function resume(){
- $('pause').hidden=true;clearKeys();state='play';unlocked=false;frameNow=performance.now();canvas.focus();lock();audioVolume()
+ $('pause').hidden=true;clearKeys();state='play';unlocked=false;frameNow=performance.now();canvas.focus({preventScroll:true});lock();padShow();audioVolume()
 }
 function home(){
  state='home';unlock();audioVolume();$('front').hidden=false;$('outcome').hidden=$('pause').hidden=true;
@@ -1725,41 +2099,42 @@ function finish(win){
 }
 async function start(){
  if(state==='load')return;
- state='load';audioStart();$('outcome').hidden=true;$('loading').hidden=false;clearKeys();unlocked=false;
+ state='load';audioStart();$('tip').hidden=true;$('outcome').hidden=true;$('loading').hidden=false;clearKeys();unlocked=false;lookShown=false;
  $('status').textContent='正在建立戰區…';
  try{
  canvas.focus();lock();await $('sky').decode();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
  if(!initialized){initGL();initialized=true}else if(builtMap!==mapId){buildTerrain();resizeGL()}
- reset();render();hudDraw();$('front').hidden=true;$('loading').hidden=true;state='play';frameNow=performance.now();audioVolume();
- unlocked=document.pointerLockElement!==canvas
+ reset();render();$('front').hidden=true;$('loading').hidden=true;state='play';padShow();hudDraw();frameNow=performance.now();audioVolume();
+ unlocked=!touchMode&&document.pointerLockElement!==canvas
  }catch(e){
  console.error(e);$('loading').hidden=true;home();toast('無法啟動遊戲。'+e.message)
  }}
 function toggleSound(){settings.mute=!settings.mute;$('soundbtn').querySelector('use').setAttribute('href',settings.mute?'#muted':'#sound');save();audioVolume();if(state==='play')toast(settings.mute?'音效已關閉':'音效已開啟')}
 async function full(){
- try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast('可按 F11 切換全螢幕')}
+ try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast(touchMode?'此瀏覽器可嘗試「加入主畫面」後開啟。':'可按 F11 切換全螢幕')}
 }
 function closePanel(){if(modal){$(modal).hidden=true;modal=null}}
 $('start').onclick=$('again').onclick=start;$('resume').onclick=resume;
 $('soundbtn').onclick=toggleSound;$('fullbtn').onclick=full;
 for(let b of document.querySelectorAll('button')){
- if(b.dataset.to)b.onclick=()=>{modal=b.dataset.to;$(modal).hidden=false;$('difficulty').disabled=state!=='home';$('settingNote').textContent=state==='home'?'設定會自動儲存在此瀏覽器。':'本局難度已固定，返回主選單即可變更。'};
+ if(b.dataset.to)b.onclick=()=>{modal=b.dataset.to;$(modal).hidden=false;$(modal).querySelector('.panel').scrollTop=0;if(modal==='guide')setHelp(touchMode);$('difficulty').disabled=state!=='home';$('settingNote').textContent=state==='home'?'設定會自動儲存在此瀏覽器。':'本局難度已固定，返回主選單即可變更。'};
  if(b.hasAttribute('data-exit'))b.onclick=home;
  if(b.classList.contains('close'))b.onclick=closePanel;
  b.addEventListener('click',()=>{audioStart();sound('click')})
 }
-for(let id of ['sensitivity','volume','difficulty','fov','quality']){
+for(let id of ['sensitivity','volume','difficulty','fov','quality','controls','touchSpeed']){
  let el=$(id);el.value=settings[id];
  if(el.nextElementSibling)el.nextElementSibling.value=el.value;
  el.oninput=()=>{
  settings[id]=+el.value;if(el.nextElementSibling)el.nextElementSibling.value=el.value;
  if(id==='volume'){settings.mute=false;$('soundbtn').querySelector('use').setAttribute('href','#sound');audioStart();audioVolume()}
+ if(id==='controls'){inputMode();resize()}
  if(id==='quality')resizeGL();save()
  }}
 $('soundbtn').querySelector('use').setAttribute('href',settings.mute?'#muted':'#sound');
 document.addEventListener('pointerlockchange',()=>{
  if(document.pointerLockElement===canvas){unlocked=false;lastMouse=null;if(!['play','load'].includes(state))unlock()}
- else if(state==='play'&&!unlocked)pause()
+ else if(state==='play'&&!unlocked&&!touchMode)pause()
 });
 document.addEventListener('pointerlockerror',()=>unlocked=true);
 window.addEventListener('keydown',e=>{
@@ -1780,14 +2155,14 @@ window.addEventListener('blur',()=>{if(state==='play')pause();clearKeys()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
- if(state!=='play')return;
+ if(state!=='play'||touchMode)return;
  if(!document.pointerLockElement)lock();
  if(e.button===0){firing=true;shoot()}if(e.button===2)aiming=true
 });
-window.addEventListener('mouseup',e=>{if(!e.button)firing=false;if(e.button===2)aiming=false});
+window.addEventListener('mouseup',e=>{if(touchMode)return;if(!e.button)firing=false;if(e.button===2)aiming=false});
 canvas.addEventListener('wheel',e=>{if(state==='play'){e.preventDefault();changeGun((player.weapon+(e.deltaY>0?1:2))%3)}},{passive:false});
 document.addEventListener('mousemove',e=>{
- if(state!=='play')return;
+ if(state!=='play'||touchMode)return;
  if(document.pointerLockElement!==canvas&&!unlocked)return;
  let p=player,dx=e.movementX,dy=e.movementY;
  if(!Number.isFinite(dx)||!Number.isFinite(dy)||abs(dx)>1000||abs(dy)>1000)return;
