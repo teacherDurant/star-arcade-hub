@@ -94,7 +94,7 @@
             <span>🕹️</span>
             <span>遊戲選擇</span>
           </span>
-          <span id="sidebarGameCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">16</span>
+          <span id="sidebarGameCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">17</span>
         </button>
 
         <button type="button" data-tab="leaderboard" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-900 hover:text-slate-200 border border-transparent cursor-pointer">
@@ -191,7 +191,7 @@
           <p class="text-xs text-slate-400">所有遊戲皆以獨立專頁開啟，支援動作反應、策略解謎與 1～6 年級學科互動。</p>
         </div>
         <span id="gamesAvailableBadge" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-mono font-bold text-teal-300">
-          16 MODES AVAILABLE
+          17 MODES AVAILABLE
         </span>
       </div>
       <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
@@ -283,6 +283,7 @@
       var PROFILE_COOKIE_KEY = 'laps_student_profile_v1';
 
       var GAME_SLOTS = [
+        { id: 'basket-rush', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 平板觸控', desc: '單指上滑投籃，挑戰 5 座球場與 30 個生涯關卡。也能輪流對決，或答對數學題再出手。', href: './BasketRush.html' },
         { id: 'dead-signal', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊', desc: '守住雷達站、冷卻廠與貨運港。選擇三種關卡，賺取行動幣升級裝備。建議使用電腦鍵盤與滑鼠。', href: './DeadSignal.html' },
         { id: 'voxel-survivor', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
         { id: 'reflex-rail', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
@@ -383,6 +384,10 @@
             }
           } catch (ignore) {}
         });
+        if (String(src.gameId || src.GameId || '') === 'basket-rush') {
+          rawClientRecordId = extras.brRunId || extras.clientRecordId || rawClientRecordId;
+          delete extras.brRunId;
+        }
         if (String(src.gameId || src.GameId || '') === 'dead-signal') {
           rawClientRecordId = extras.dsRunId || extras.clientRecordId || rawClientRecordId;
           delete extras.dsRunId;
@@ -413,7 +418,7 @@
       }
 
       function recordIdentity(r) {
-        var ids = r && r.gameId === 'dead-signal'
+        var ids = r && (r.gameId === 'dead-signal' || r.gameId === 'basket-rush')
           ? [r.clientRecordId, r.recordId] : [r && r.recordId, r && r.clientRecordId];
         for (var i = 0; i < ids.length; i++) {
           var id = String(ids[i] || '').trim();
@@ -467,6 +472,7 @@
           if (rawId.indexOf('voxel') >= 0) return 'voxel-survivor';
           return rawId;
         }
+        if (rawName.indexOf('決勝一投') >= 0 || /Basket Rush/i.test(rawName)) return 'basket-rush';
         if (rawName.indexOf('斷訊行動') >= 0 || /Dead Signal/i.test(rawName)) return 'dead-signal';
         if (rawName.indexOf('教師題庫') >= 0 || rawName.indexOf('Custom Quest') >= 0) return 'custom-quest';
         if (rawName.indexOf('國文拼詞') >= 0) return 'chinese-forge';
@@ -486,7 +492,7 @@
       }
 
       function buildGameHref(baseHref) {
-        if (baseHref === './DeadSignal.html') {
+        if (baseHref === './DeadSignal.html' || baseHref === './BasketRush.html') {
           // The game shares the existing same-origin LAPS profile. A local file uses a fragment.
           var launch = baseHref + '?from=laps';
           if (location.protocol === 'file:' || !readSavedProfile()) launch += '#laps=' + encodeURIComponent(JSON.stringify(state.profile));
@@ -1089,9 +1095,10 @@
         var data = event && event.data;
         if (!data || data.type !== 'ARCADE_SCORE_SUBMIT') return;
         var record = (data.payload && typeof data.payload === 'object') ? data.payload : data;
-        if (record.gameId === 'dead-signal' && event.origin !== location.origin) return;
+        var sharedGame = record.gameId === 'dead-signal' || record.gameId === 'basket-rush';
+        if (sharedGame && event.origin !== location.origin) return;
         if (!record.gameId && !record.gameName && !record.GameId && !record.GameName) return;
-        state.history = record.gameId === 'dead-signal'
+        state.history = sharedGame
           ? mergeRecords(state.history, [record]) : mergeRecords([record], state.history);
         window.__LAPS_RECORDS__ = state.history;
         safeSet(window.localStorage, HUB_HISTORY_KEY, JSON.stringify(state.history));
