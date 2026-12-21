@@ -51,6 +51,63 @@
     .neon-btn {
       box-shadow: 0 0 22px rgba(251, 191, 36, 0.28);
     }
+    .catalog-tools,#categories,.catalog-search,.cat-button,.collection-heading,.quick-heading,.game-meta,.game-launch {display:flex;align-items:center}
+    .catalog-tools{justify-content:space-between;gap:12px;flex-wrap:wrap}
+    #categories{padding:5px;gap:4px;background:#0b1326;border:1px solid #263450;border-radius:17px}
+    .cat-button{gap:8px;padding:10px 15px;border-radius:12px;color:#c5cee4;font-size:14px;font-weight:800;white-space:nowrap;min-height:44px;justify-content:center;transition:background .15s}
+    .cat-button:hover,.quick-game:hover{background:#233052;color:white}
+    .cat-button[aria-pressed=true]{background:var(--accent);color:#091328}
+    .cat-button b{font:700 12px 'JetBrains Mono',monospace;background:#ffffff12;padding:3px 6px;border-radius:7px}
+    .cat-button[aria-pressed=true] b{background:#09152c22}
+    #categories svg,.catalog-search svg,.collection-heading svg,.quick-heading svg,.game-launch svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+    .catalog-search{gap:10px;color:#99abc9;background:#0b1326;border:1px solid #334261;min-height:48px;padding:0 15px;border-radius:14px;flex:1;max-width:330px;min-width:190px}
+    .catalog-search input{color:white;min-width:0;width:100%;outline:none;font-size:16px;background:transparent}
+    .catalog-search:focus-within,.cat-button:focus-visible,.game-launch:focus-visible{outline:2px solid #99bdff;outline-offset:2px}
+    .collection-heading{margin:24px 0 14px;gap:10px;color:var(--accent);font-size:18px;font-weight:900}
+    .collection-heading:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--accent),transparent);opacity:.28}
+    .collection-heading small{font:700 13px 'Noto Sans TC',sans-serif;color:#b5c2d9}
+    .catalog-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:15px}
+    #gamesGrid .arcade-panel{padding:18px;display:flex;flex-direction:column;gap:11px;min-width:0;border-radius:18px}
+    #gamesGrid .arcade-panel:hover{border-color:var(--accent)}
+    .game-meta{gap:8px;color:var(--accent);font-size:12px;font-weight:700}
+    .game-meta:before{content:'';width:8px;height:8px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
+    .game-launch{justify-content:space-between;padding:11px 15px;margin-top:auto;border-radius:11px;background:#222e49;color:#eff4ff;font-size:14px;font-weight:800}
+    .game-launch svg{color:var(--accent);width:18px}
+    .game-launch:hover{background:var(--accent);color:#091328}
+    .game-launch:hover svg{color:inherit}
+    .quick-heading{gap:7px;position:sticky;top:0;background:#14213a;color:var(--accent);font-size:13px;font-weight:800;padding:10px 14px;z-index:1}
+    .quick-heading svg{width:17px;height:17px}
+    .quick-game{display:block;font-size:14px;font-weight:600;color:#e3eafa;padding:10px 16px}
+    #quickMenuDropdown{width:min(285px,90vw);max-height:min(56vh,460px);padding:0}
+    @media(min-width:1190px){[data-collection="3d"] .catalog-cards{grid-template-columns:repeat(4,minmax(0,1fr))}} @media(min-width:651px) and (max-width:1199px){.catalog-search{max-width:none}} @media(max-width:1023px){
+      aside nav,main>header>div:first-child>div:first-child{display:none}
+      aside>div:last-child{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px!important;padding-top:8px!important;font-size:11px!important}aside>div:last-child>div{margin:0!important;gap:5px}aside>div:first-child{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px}
+      aside>div:first-child>div{margin:0!important}
+      aside>div:first-child>div:nth-child(2){grid-row:span 2;padding:10px}
+      aside>div:first-child>div:last-child{border:0;padding:0}
+      aside>div:first-child>div:last-child>div{display:none}
+      aside>div:first-child>div:last-child a{margin:0;padding:6px 9px;font-size:12px}
+      #brandLogoBox{display:none}
+      .catalog-search{max-width:none}
+      #quickMenuDropdown{right:0}
+    }
+    @media(max-width:650px){
+      #categories{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr 1.55fr;gap:3px}
+      .cat-button{font-size:13px;gap:4px;padding:6px 2px}
+      #categories svg{display:none}
+      .cat-button b{font-size:11px;padding:2px 3px}
+      .catalog-search{flex-basis:100%;min-height:43px}
+      .catalog-tools{gap:9px}
+      .collection-heading{margin:16px 0 10px}
+      #subHeading{display:none}
+      main>header>div:last-child{justify-content:space-between}
+      #quickMenuDropdown{max-height:45vh}
+      .top-tab-btn{padding:8px!important}
+      #sidebarSeatBadge{display:none}
+      aside>div:first-child>div{min-width:0}
+      #sidebarStudentMeta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .catalog-cards{gap:11px}
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
@@ -94,7 +151,7 @@
             <span>🕹️</span>
             <span>遊戲選擇</span>
           </span>
-          <span id="sidebarGameCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">17</span>
+          <span id="sidebarGameCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">18</span>
         </button>
 
         <button type="button" data-tab="leaderboard" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-900 hover:text-slate-200 border border-transparent cursor-pointer">
@@ -149,7 +206,7 @@
         </div>
         <div>
           <h1 id="mainHeading" class="text-2xl sm:text-3xl font-black text-white tracking-tight">遊戲選擇</h1>
-          <p id="subHeading" class="text-sm text-slate-400 mt-0.5">挑選想挑戰的關卡或 1～6 年級學科模式，遊玩結算後自動寫入排行榜與試算表</p>
+          <p id="subHeading" class="text-sm text-slate-400 mt-0.5">依類型找遊戲，或搜尋遊戲名稱與學習主題。</p>
         </div>
 
         <div class="inline-flex flex-wrap items-center p-1 rounded-2xl bg-slate-900/95 border border-slate-800 gap-1">
@@ -184,17 +241,16 @@
       <div id="progressBarFill" class="h-full w-1/3 bg-gradient-to-r from-indigo-500 via-teal-400 to-amber-300 transition-all duration-300"></div>
     </div>
 
-    <section id="panel-games" class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 class="text-lg font-black text-white">選擇遊戲專頁開始挑戰</h2>
-          <p class="text-xs text-slate-400">所有遊戲皆以獨立專頁開啟，支援動作反應、策略解謎與 1～6 年級學科互動。</p>
-        </div>
-        <span id="gamesAvailableBadge" class="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-mono font-bold text-teal-300">
-          17 MODES AVAILABLE
-        </span>
+    <section id="panel-games" aria-labelledby="mainHeading">
+      <div class="catalog-tools">
+        <div id="categories" role="group" aria-label="遊戲分類"></div>
+        <label class="catalog-search">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>
+          <input id="gameSearch" type="search" aria-label="搜尋目前分類的遊戲" placeholder="搜尋遊戲或主題" autocomplete="off" maxlength="60">
+        </label>
       </div>
-      <div id="gamesGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      <div id="gamesAvailableBadge" class="sr-only" role="status" aria-live="polite"></div>
+      <div id="gamesGrid"></div>
     </section>
 
     <section id="panel-leaderboard" class="hidden space-y-4">
@@ -283,24 +339,24 @@
       var PROFILE_COOKIE_KEY = 'laps_student_profile_v1';
 
       var GAME_SLOTS = [
-        { id: 'star-kart', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '和五位機器人車手跑三圈，搶加速帶，挑戰五條賽道！', href: './star-kart.html' },
-        { id: 'basket-rush', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 3V3 鬥牛', desc: '帶兩名電腦隊友打半場鬥牛，運球突破、傳球助攻，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
-        { id: 'dead-signal', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '支援手機、平板與電腦。左手搖桿移動，右手滑動瞄準，按住開火鍵連射。挑戰三座戰區，賺取行動幣升級裝備。', href: './DeadSignal.html' },
-        { id: 'voxel-survivor', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
-        { id: 'reflex-rail', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
-        { id: 'logic-grid', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
-        { id: 'word-dash', title: '單字星際衝刺 Word Dash', tag: '知識攔截問答', desc: '涵蓋資訊、英文、數學、資安與邏輯題庫，隨答對加快節奏。', href: './word-dash.html' },
-        { id: 'core-guard', title: '核心防禦 Core Guard', tag: '環形防禦強化', desc: '守衛中央龍安核心，點擊攔截能量球與星標目標並選波次強化。', href: './core-guard.html' },
-        { id: 'lantern-delve', title: '幻影地牢 Lantern Delve', tag: '燈籠光影探險', desc: '暖光燈籠聚光燈探險，尋找鑰匙開啟傳送門並避開守衛陷阱。', href: './lantern-delve.html' },
-        { id: 'math-quest', title: '星艦數學挑戰 Math Quest', tag: '1～6年級數學', desc: '支援 1～6 年級程度切換，平板大按鈕點擊作答與連擊加分。', href: './math-quest.html' },
-        { id: 'chinese-quest', title: '星艦國文挑戰 Chinese Quest', tag: '1～6年級國文', desc: '涵蓋注音、量詞、多音字、成語與修辭，1～6 年級自選程度。', href: './chinese-quest.html' },
-        { id: 'math-forge', title: '星艦算式拼組 Math Forge', tag: '1～6年級算式拼組', desc: '點選數字牌與運算子牌拼出目標算式，動手算不靠猜選項。', href: './math-forge.html' },
-        { id: 'chinese-forge', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' },
-        { id: 'custom-quest', title: '教師題庫闖關挑戰 Custom Quest', tag: '教師自主命題', desc: '輸入教師提供的題庫代碼，讀取指定雲端題庫進行闖關，成績自動回傳。', href: './custom-quest.html' },
-        { id: 'draw-to-rescue', title: '星光救援 Draw to Rescue', tag: '物理畫線解謎', desc: '用手指畫出橋梁、斜坡與防護線，運用重力和碰撞機制，幫助星星安全抵達光之基地。', href: './LAPS_星光救援_Draw_to_Rescue.html' },
-        { id: 'stellar-defense', title: '星域防線 Stellar Defense', tag: '策略塔防', desc: '建造脈衝砲、重砲台、寒霜塔與雷射塔，升級防線抵禦八波敵軍進攻。', href: './LAPS_星域防線_Stellar_Defense.html' },
-        { id: 'meow-bistro-tycoon', title: '喵喵餐廳大亨 Meow Bistro Tycoon', tag: '餐廳經營模擬', desc: '接待可愛動物客人、製作漢堡披薩與拉麵奶茶，升級廚房並經營人氣餐廳。', href: './LAPS_喵喵餐廳大亨_Meow_Bistro_Tycoon.html' },
-        { id: 'cloud-island-code-adventure', title: '雲朵島程式冒險', tag: '平台跳躍 × 程式邏輯', desc: '穿越卡通草原、收集星星並躲避怪獸，回答循序、重複與條件判斷題目取得知識徽章。', href: './LAPS_Phaser_雲朵島程式冒險.html' }
+        { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '選擇車手與賽車，挑戰五條賽道。可與五位 AI 競速，或開房邀同學一起比賽。', href: './star-kart.html' },
+        { id: 'basket-rush', category: '3d', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 3V3 鬥牛', desc: '帶兩名電腦隊友打半場鬥牛，運球突破、傳球助攻，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
+        { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '在三座戰區單人闖關，或與同學進行雙人對戰、合作迎擊 AI。支援鍵盤滑鼠與觸控。', href: './DeadSignal.html' },
+        { id: 'voxel-survivor', category: '3d', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
+        { id: 'reflex-rail', category: '2d', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
+        { id: 'logic-grid', category: '2d', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
+        { id: 'word-dash', category: 'learn', title: '單字星際衝刺 Word Dash', tag: '知識攔截問答', desc: '涵蓋資訊、英文、數學、資安與邏輯題庫，隨答對加快節奏。', href: './word-dash.html' },
+        { id: 'core-guard', category: '2d', title: '核心防禦 Core Guard', tag: '環形防禦強化', desc: '守衛中央龍安核心，點擊攔截能量球與星標目標並選波次強化。', href: './core-guard.html' },
+        { id: 'lantern-delve', category: '2d', title: '幻影地牢 Lantern Delve', tag: '燈籠光影探險', desc: '暖光燈籠聚光燈探險，尋找鑰匙開啟傳送門並避開守衛陷阱。', href: './lantern-delve.html' },
+        { id: 'math-quest', category: 'learn', title: '星艦數學挑戰 Math Quest', tag: '1～6年級數學', desc: '支援 1～6 年級程度切換，平板大按鈕點擊作答與連擊加分。', href: './math-quest.html' },
+        { id: 'chinese-quest', category: 'learn', title: '星艦國文挑戰 Chinese Quest', tag: '1～6年級國文', desc: '涵蓋注音、量詞、多音字、成語與修辭，1～6 年級自選程度。', href: './chinese-quest.html' },
+        { id: 'math-forge', category: 'learn', title: '星艦算式拼組 Math Forge', tag: '1～6年級算式拼組', desc: '點選數字牌與運算子牌拼出目標算式，動手算不靠猜選項。', href: './math-forge.html' },
+        { id: 'chinese-forge', category: 'learn', title: '星艦國文拼詞 Chinese Forge', tag: '1～6年級拼詞鍛造', desc: '依語意線索依序點選字卡拼出詞語與成語，支援 1～6 年級。', href: './chinese-forge.html' },
+        { id: 'custom-quest', category: 'learn', title: '教師題庫闖關挑戰 Custom Quest', tag: '教師自主命題', desc: '輸入教師提供的題庫代碼，讀取指定雲端題庫進行闖關，成績自動回傳。', href: './custom-quest.html' },
+        { id: 'draw-to-rescue', category: '2d', title: '星光救援 Draw to Rescue', tag: '物理畫線解謎', desc: '用手指畫出橋梁、斜坡與防護線，運用重力和碰撞機制，幫助星星安全抵達光之基地。', href: './LAPS_星光救援_Draw_to_Rescue.html' },
+        { id: 'stellar-defense', category: '2d', title: '星域防線 Stellar Defense', tag: '策略塔防', desc: '建造脈衝砲、重砲台、寒霜塔與雷射塔，升級防線抵禦八波敵軍進攻。', href: './LAPS_星域防線_Stellar_Defense.html' },
+        { id: 'meow-bistro-tycoon', category: '2d', title: '喵喵餐廳大亨 Meow Bistro Tycoon', tag: '餐廳經營模擬', desc: '接待可愛動物客人、製作漢堡披薩與拉麵奶茶，升級廚房並經營人氣餐廳。', href: './LAPS_喵喵餐廳大亨_Meow_Bistro_Tycoon.html' },
+        { id: 'cloud-island-code-adventure', category: 'learn', title: '雲朵島程式冒險', tag: '平台跳躍 × 程式邏輯', desc: '穿越卡通草原、收集星星並躲避怪獸，回答循序、重複與條件判斷題目取得知識徽章。', href: './LAPS_Phaser_雲朵島程式冒險.html' }
       ];
 
       function safeGet(storage, key) {
@@ -740,40 +796,58 @@
         });
       }
 
+      // 新增遊戲時在 GAME_SLOTS 填寫 category，支援 3d、2d、learn。
+      var groups = [
+        {id:'all', title:'全部', color:'#fbc34c', path:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'},
+        {id:'3d', title:'3D', color:'#7cd7ff', path:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10'},
+        {id:'2d', title:'2D', color:'#b6a4ff', path:'M5 5h14l3 13-3 1-4-4H9l-4 4-3-1z M6 10h4 M8 8v4 M15 11h.2 M18 9h.2'},
+        {id:'learn', title:'教學遊戲', color:'#52e2c3', path:'M2 5q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1z M12 6v15'}
+      ];
+      var categoryKey='laps_game_category_v1';
+      var category=safeGet(window.sessionStorage,categoryKey);
+      if (!groups.some(function(c){return c.id===category})) category='all';
+      function categoryIcon(c) {
+        return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+c.path+'"/></svg>';
+      }
+      function groupGames(c) {
+        return GAME_SLOTS.filter(function(g){
+          var id=g.category || (/^3D/i.test(g.tag)?'3d':'2d');
+          return c.id==='all'||id===c.id;
+        });
+      }
+      function groupTitle(c,n) {
+        return categoryIcon(c)+(c.id==='learn'?c.title:c.title+' 遊戲')+' <small>'+n+' 款</small>';
+      }
       function renderQuickMenu() {
-        var menu = document.getElementById('quickMenuDropdown');
-        if (!menu) return;
-        var html = '';
-        for (var i = 0; i < GAME_SLOTS.length; i++) {
-          var g = GAME_SLOTS[i];
-          html += '<a href="' + esc(buildGameHref(g.href)) + '" class="block px-4 py-2.5 text-sm font-bold text-slate-200 hover:bg-indigo-500/20 hover:text-amber-300 transition">' + esc(g.title) + '</a>';
-        }
-        menu.innerHTML = html;
+        document.getElementById('quickMenuDropdown').innerHTML=groups.slice(1).map(function(c){
+          var list=groupGames(c);
+          return '<div class="quick-heading" style="--accent:'+c.color+'">'+groupTitle(c,list.length)+'</div>'+
+            list.map(function(g){return '<a class="quick-game" href="'+esc(buildGameHref(g.href))+'">'+esc(g.title)+'</a>'}).join('');
+        }).join('');
       }
 
       function renderGamesGrid() {
-        var grid = document.getElementById('gamesGrid');
-        if (!grid) return;
-        var countText = String(GAME_SLOTS.length);
-        var sideCount = document.getElementById('sidebarGameCount');
-        var availBadge = document.getElementById('gamesAvailableBadge');
-        if (sideCount) sideCount.textContent = countText;
-        if (availBadge) availBadge.textContent = countText + ' MODES AVAILABLE';
-
-        var html = '';
-        for (var i = 0; i < GAME_SLOTS.length; i++) {
-          var g = GAME_SLOTS[i];
-          html +=
-            '<div class="arcade-panel rounded-2xl p-5 flex flex-col justify-between gap-4">' +
-              '<div class="space-y-2">' +
-                '<span class="inline-block px-2.5 py-0.5 rounded-full bg-teal-400/15 text-teal-300 border border-teal-400/30 text-xs font-bold">' + esc(g.tag) + '</span>' +
-                '<h3 class="text-base font-black text-white">' + esc(g.title) + '</h3>' +
-                '<p class="text-xs text-slate-400 leading-relaxed">' + esc(g.desc) + '</p>' +
-              '</div>' +
-              '<a href="' + esc(buildGameHref(g.href)) + '" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-amber-400 text-white hover:text-slate-950 text-center text-xs sm:text-sm font-black transition">進入遊戲關卡 →</a>' +
-            '</div>';
-        }
-        grid.innerHTML = html;
+        var bar=document.getElementById('categories');
+        if(!bar.children.length) bar.innerHTML=groups.map(function(c){
+          return '<button class="cat-button" type="button" data-category="'+c.id+'" style="--accent:'+c.color+'" aria-controls="gamesGrid">'+categoryIcon(c)+c.title+'<b>'+groupGames(c).length+'</b></button>';
+        }).join('');
+        Array.from(bar.children).forEach(function(btn){btn.setAttribute('aria-pressed',String(btn.dataset.category===category))});
+        document.getElementById('sidebarGameCount').textContent=GAME_SLOTS.length;
+        var query=document.getElementById('gameSearch').value.trim().toLowerCase(),total=0;
+        var html=groups.slice(1).map(function(c){
+          if(category!=='all'&&category!==c.id)return '';
+          var list=groupGames(c).filter(function(g){return !query||[g.title,g.tag,g.desc].join(' ').toLowerCase().indexOf(query)!==-1});
+          if(!list.length)return '';
+          total+=list.length;
+          return '<section data-collection="'+c.id+'" style="--accent:'+c.color+'"><h2 class="collection-heading">'+groupTitle(c,list.length)+'</h2><div class="catalog-cards">'+list.map(function(g){
+            return '<article class="arcade-panel"><div class="game-meta">'+esc(g.tag)+'</div>'+
+              '<h3 class="text-base font-black text-white">'+esc(g.title)+'</h3>'+
+              '<p class="text-sm text-slate-400 leading-relaxed mb-1">'+esc(g.desc)+'</p>'+
+              '<a class="game-launch" href="'+esc(buildGameHref(g.href))+'" aria-label="進入 '+esc(g.title)+'">進入遊戲<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></article>';
+          }).join('')+'</div></section>';
+        }).join('');
+        document.getElementById('gamesAvailableBadge').textContent='目前顯示 '+total+' 款遊戲';
+        document.getElementById('gamesGrid').innerHTML=html||'<div class="arcade-panel rounded-2xl my-6 p-6 text-center">這個分類找不到符合的遊戲。<button type="button" id="resetSearch" class="text-amber-300 ml-2 font-bold">顯示全部遊戲</button></div>';
       }
 
       function renderLeaderboardGrid() {
@@ -987,7 +1061,7 @@
         if (pHist) pHist.classList.toggle('hidden', next !== 'history');
 
         var headings = {
-          games: { title: '遊戲選擇', sub: '挑選想挑戰的關卡或 1～6 年級學科模式，遊玩結算後自動寫入排行榜與試算表' },
+          games: { title: '遊戲選擇', sub: '依類型找遊戲，或搜尋遊戲名稱與學習主題。' },
           leaderboard: { title: '各遊戲排行榜', sub: '檢視每款遊戲前 3 名高分與水平長條圖比例對照' },
           history: { title: '完整遊玩紀錄明細', sub: '檢視所有學員的遊玩歷程與同步狀態' }
         };
@@ -1017,6 +1091,21 @@
       }
 
       function bindEvents() {
+        var search=document.getElementById('gameSearch');
+        search.addEventListener('input', renderGamesGrid);
+        document.getElementById('categories').addEventListener('click',function(e){
+          var button=e.target.closest('[data-category]');
+          if(!button)return;
+          category=button.dataset.category;
+          safeSet(window.sessionStorage,categoryKey,category);
+          renderGamesGrid();
+        });
+        document.getElementById('gamesGrid').addEventListener('click',function(e){
+          if(e.target.id!=='resetSearch')return;
+          search.value='';
+          document.querySelector('[data-category="all"]').click();
+          search.focus();
+        });
         var tabNodes = document.querySelectorAll('[data-tab]');
         for (var k = 0; k < tabNodes.length; k++) {
           (function (btn) {
