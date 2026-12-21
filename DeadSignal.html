@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#06141f"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>斷訊行動　/　DEAD SIGNAL</title>
 <style>
@@ -291,6 +291,42 @@ button{touch-action:manipulation}
 @media(max-height:500px){#linkCopy{font-size:13px;margin-bottom:8px}#linkActions button{height:36px;min-height:36px}#onlinePanel h2{margin:4px 0}}
 </style></head>
 <body>
+<style>
+/* Keep scrolling and simultaneous game controls, without double-tap zoom. */
+:where(html,body,body *){touch-action:pan-x pan-y}
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+@media(any-pointer:coarse){input,select,textarea{font-size:max(16px,1em)!important}}
+#turnDevice{position:fixed;inset:0;margin:auto;width:100%;height:100%;max-width:none;max-height:none;padding:24px;box-sizing:border-box;border:0;background:radial-gradient(ellipse at 50% 35%,#173254,#030d1c 75%);color:white;text-align:center;font:500 16px/1.65 system-ui,sans-serif;touch-action:none;user-select:none}
+#turnDevice::backdrop{background:#030d1c}
+#turnDevice[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#turnDevice strong{font-size:clamp(22px,6vw,34px);line-height:1.4}
+#turnDevice span{color:#c0d5ee;max-width:19em}
+#turnDevice svg{width:88px;height:88px;color:#6ee4ff}
+</style>
+<dialog id="turnDevice" aria-labelledby="turnTitle">
+<svg viewBox="0 0 88 88" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<rect x="8" y="35" width="72" height="40" rx="7"/><path d="M70 51v8M23 26a28 28 0 0 1 44-6l5 6m-14-1 14 1-1-14"/></svg>
+<strong id="turnTitle">請將裝置轉成橫向</strong>
+<span>本遊戲僅支援橫式畫面。若畫面沒有旋轉，請解除螢幕方向鎖定。</span>
+</dialog>
+<script>
+(()=>{
+ const gate=document.getElementById('turnDevice');
+ const portrait=matchMedia('(orientation: portrait)');
+ function sync(){
+   if(portrait.matches){
+     if(!gate.open)gate.showModal();
+   }else if(gate.open)gate.close();
+ }
+ gate.addEventListener('cancel',e=>e.preventDefault());
+ window.addEventListener('keydown',e=>{if(gate.open){e.stopImmediatePropagation();if(e.key==='Escape')e.preventDefault()}},true);
+ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+ window.addEventListener('resize',sync);
+ window.addEventListener('pageshow',sync);
+ portrait.addEventListener ? portrait.addEventListener('change',sync) : portrait.addListener(sync);
+ sync();
+})();
+</script>
 <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol viewBox="0 0 58 44" id="logo"><path fill="currentColor" stroke="none" d="M1 41 24 3h11L12 41zm17 0L41 3h11L29 41zm17 0 11-18 11 18H46l-1.5-3-2 3z"/></symbol>
 <symbol viewBox="0 0 24 24" id="play"><path fill="currentColor" stroke="none" d="M5 2v20l16-10z"/></symbol>
@@ -2502,6 +2538,7 @@ document.addEventListener('mousemove',e=>{
 });
 function loop(now){
  requestAnimationFrame(loop);
+ if(state==='play'&&innerHeight>=innerWidth)pause();
  let dt=clamp((now-frameNow)*.001,0,net?.active?.22:.066);frameNow=now;
  if(state==='home'){embers(now);return}
  if(net&&(state==='play'||state==='pause')){
