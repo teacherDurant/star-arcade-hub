@@ -39,8 +39,17 @@ header,.row,#tracks,.actions{display:flex;align-items:center;gap:12px}header{pos
 @media(orientation:portrait){#startRow button{font-size:clamp(13px,2vh,18px);padding:.3em}#startRow{margin-top:6px}article{font-size:14px}}
 @media(pointer:coarse),(max-width:800px){#duoHud{bottom:23%;font-size:12px;padding:8px}}
 @media(max-height:460px){article{font-size:13px;padding:10px}p{margin:6px 0;line-height:1.5}h2{font-size:22px}}
+
+#player{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+header button{flex-shrink:0}
+#musicMenu{font-size:19px;line-height:20px;color:#ffdf41}
+#mixPanel{position:absolute;top:calc(100% + 9px);right:0;width:min(260px,92vw);background:#102653fa;padding:16px 19px;border:2px solid white;border-radius:18px;box-shadow:0 6px 18px #03183245;font-size:15px}
+#mixPanel label{display:flex;align-items:center;justify-content:space-between}
+#mixPanel output{color:#ffe450}
+#music{width:100%;margin:10px 0 0;accent-color:#ffda32;cursor:pointer;height:26px}
+@media(max-width:380px){header button{padding:7px 8px}}
 </style>
-<body><canvas id="view"></canvas><header><span id="player"></span><button id="sound" aria-label="音效"></button><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
+<body><canvas id="view"></canvas><header><span id="player"></span><button id="musicMenu" aria-label="背景音樂音量" title="背景音樂音量" aria-expanded="false" aria-controls="mixPanel">♫</button><button id="sound" aria-label="全部靜音" title="切換所有聲音 (M)"></button><div id="mixPanel" hidden><label for="music">背景音樂 <output id="musicPct"></output></label><input id="music" type="range" min="0" max="100" value="30"></div><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
 <section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><div id="startRow"><button class="gold" id="go">單人比賽</button><button id="duo">雙人連線</button></div></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
 <section id="race" hidden><div class="glass" id="duoHud" hidden></div><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
 <div id="modal" hidden><article><h2 id="title"></h2><p id="msg"></p><div class="actions" id="buttons"></div></article></div>
@@ -349,23 +358,55 @@ select(0)
 const q=new URLSearchParams(location.search),sid=q.get('studentId')||'GUEST',student=q.get('studentName')||'訪客',gas='https://script.google.com/macros/s/AKfycbwOi5c5UJR28WF85QWEOm7EzaBa5XQ_-1BVUOvOd1MnusOCJz7ULfnaSYM-BJqr2Rec/exec'
 $('player').textContent='★　'+student.slice(0,12);$('hub').hidden=!q.has('returnUrl');$('hub').onclick=()=>location.href='./index.html'
 let state='menu',keys={},elapsed=0,rank=6,last=performance.now(),audio,muted=false,engine,volume,run=0
-function icon(){$('sound').innerHTML='<svg viewBox="0 0 24 24" stroke="white" stroke-width="2" fill="none"><path d="M2 9h4l6-5v16l-6-5H2Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'}
+const bgm=new Audio()
+bgm.preload='none';bgm.loop=true;bgm.src='./star-kart-bgm.mp3'
+let musicGain,unlockedMusic=false
+const music=$('music'),prefs='star-kart-sound-v1'
+try{let p=JSON.parse(localStorage.getItem(prefs));if(p){if(Number.isFinite(p.level))music.value=p.level;muted=p.mute===true}}catch{}
+function saveSound(){try{localStorage.setItem(prefs,JSON.stringify({level:+music.value,mute:muted}))}catch{}}
+function updateMusic(){
+ const level=+music.value/100,active=unlockedMusic&&!muted&&level>0&&!document.hidden
+ $('musicPct').textContent=music.value+'%'
+ if(musicGain)musicGain.gain.setTargetAtTime(active?level:0,audio.currentTime,.025)
+ else bgm.volume=level
+ bgm.muted=!active
+ if(!active)bgm.pause()
+ else if(bgm.paused&&!bgm.error)bgm.play().catch(()=>{})
+}
+function startMusic(){
+ initSound();unlockedMusic=true
+ if(!musicGain&&audio&&location.protocol!=='file:'){
+ try{let gain=audio.createGain();gain.gain.value=0;audio.createMediaElementSource(bgm).connect(gain).connect(audio.destination);musicGain=gain}catch{}
+ }
+ updateMusic()
+}
+function panel(show){$('mixPanel').hidden=!show;$('musicMenu').setAttribute('aria-expanded',String(show))}
+$('musicMenu').onclick=()=>panel($('mixPanel').hidden)
+music.oninput=()=>{if(+music.value&&muted){muted=false;icon()}saveSound();startMusic()}
+music.onchange=()=>music.blur()
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#mixPanel,#musicMenu'))panel(false)})
+document.addEventListener('click',e=>{if(!e.target.closest('#sound')&&(!unlockedMusic||bgm.paused&&!muted))startMusic()},true)
+document.addEventListener('visibilitychange',updateMusic)
+window.addEventListener('pagehide',()=>bgm.pause())
+window.addEventListener('pageshow',updateMusic)
+updateMusic()
+function icon(){$('sound').setAttribute('aria-label',muted?'開啟聲音':'全部靜音');$('sound').innerHTML='<svg viewBox="0 0 24 24" stroke="white" stroke-width="2" fill="none"><path d="M2 9h4l6-5v16l-6-5H2Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M15 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'}
 icon()
 function initSound(){if(!window.AudioContext)return;if(!audio){audio=new AudioContext;engine=audio.createOscillator();volume=audio.createGain();volume.gain.value=0;engine.type='triangle';engine.connect(volume).connect(audio.destination);engine.start()}audio.resume()}
 function beep(f,d=.12){if(muted||!audio)return;let a=audio.createOscillator(),v=audio.createGain();a.frequency.value=f;v.gain.setValueAtTime(.12,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);a.connect(v).connect(audio.destination);a.start();a.stop(audio.currentTime+d)}
-$('sound').onclick=()=>{initSound();muted=!muted;icon();beep(660)}
+$('sound').onclick=()=>{muted=!muted;icon();saveSound();startMusic();beep(660)}
 function dialog(title,msg,btns){$('modal').hidden=false;$('title').textContent=title;$('msg').innerHTML=msg;$('buttons').replaceChildren()
 btns.forEach(([s,fn],i)=>{let b=document.createElement('button');b.textContent=s;if(!i)b.className='gold';b.onclick=()=>{$('modal').hidden=true;fn()};$('buttons').append(b)})}
 function home(){leave();$("modal").hidden=true;run++;state='menu';$('menu').hidden=false;$('race').hidden=true;$('help').textContent='操作說明';$('hub').hidden=!q.has('returnUrl');cars.forEach(c=>c.root.visible=!c.id);keys={}}
 function pause(){if(room){keys={};return}if(state!=='run')return;state='pause';keys={};dialog('比賽暫停','按住 ↑ 加速，← → 轉向，↓ 煞車<br>依黃色箭頭閃避路障，藍色箭頭可加速。',[['繼續比賽',()=>state='run'],['重新開始',start],['選擇賽道',home]])}
 $('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>星數越多，彎道與路障越難。<br>跟著黃色箭頭避開路障，藍色箭頭可加速。<br>雪地較滑，進彎前提早煞車。',[['知道了',()=>{}]]):exitDuo()
 function start(){
-$("modal").hidden=true;run++;initSound();state='run';impact=0;elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
+$("modal").hidden=true;run++;panel(false);startMusic();state='run';impact=0;elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
 cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*5:-14,x:(i%2?-1:1)*2.23,v:0,vx:0,turbo:0,cool:0,target:0});c.root.visible=true})
 beep(440)}
 $('go').onclick=start
 const key=e=>({KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}[e.code]||e.code)
-onkeydown=e=>{if(e.repeat)return;if(e.code==='Escape'){if(room){if(state==='run')exitDuo();else if(state==='menu')home();return}if(state==='pause')$('buttons').firstChild.click();else pause();return}if(state==='menu'&&$('modal').hidden){if(e.code==='ArrowRight'||e.code==='ArrowLeft')select((idx+(e.code==='ArrowRight'?1:4))%5);if(e.code==='Space'){e.preventDefault();start()}}keys[key(e)]=true}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='KeyM'){e.preventDefault();$('sound').click();return}if(!unlockedMusic&&!e.ctrlKey&&!e.metaKey)startMusic();if(e.code==='Escape'&&!$('mixPanel').hidden){panel(false);music.blur();return}if(e.target===music&&e.code.startsWith('Arrow'))return;if(e.code==='Escape'){if(room){if(state==='run')exitDuo();else if(state==='menu')home();return}if(state==='pause')$('buttons').firstChild.click();else pause();return}if(state==='menu'&&$('modal').hidden){if(e.code==='ArrowRight'||e.code==='ArrowLeft')select((idx+(e.code==='ArrowRight'?1:4))%5);if(e.code==='Space'){e.preventDefault();start()}}keys[key(e)]=true}
 onkeyup=e=>keys[key(e)]=false;onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>keys[b.dataset.key]=false})
 function fmt(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
