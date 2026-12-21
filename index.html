@@ -151,7 +151,7 @@
             <span>🕹️</span>
             <span>遊戲選擇</span>
           </span>
-          <span id="sidebarGameCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">18</span>
+          <span id="sidebarGameCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-indigo-400/20 text-indigo-200">19</span>
         </button>
 
         <button type="button" data-tab="leaderboard" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-slate-400 hover:bg-slate-900 hover:text-slate-200 border border-transparent cursor-pointer">
@@ -345,6 +345,7 @@
         { id: 'voxel-survivor', category: '3d', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
         { id: 'reflex-rail', category: '2d', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
         { id: 'logic-grid', category: '2d', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
+        { id: 'star-wish', category: 'learn', title: '星軌召喚 Star Wish', tag: '五科問答 · 卡牌收藏', desc: '答對國語、數學、英語、自然或社會題目賺原石，收集 43 種卡牌。重複卡可升階，進度與收藏排行保存在本機。', href: './StarWish.html' },
         { id: 'word-dash', category: 'learn', title: '單字星際衝刺 Word Dash', tag: '知識攔截問答', desc: '涵蓋資訊、英文、數學、資安與邏輯題庫，隨答對加快節奏。', href: './word-dash.html' },
         { id: 'core-guard', category: '2d', title: '核心防禦 Core Guard', tag: '環形防禦強化', desc: '守衛中央龍安核心，點擊攔截能量球與星標目標並選波次強化。', href: './core-guard.html' },
         { id: 'lantern-delve', category: '2d', title: '幻影地牢 Lantern Delve', tag: '燈籠光影探險', desc: '暖光燈籠聚光燈探險，尋找鑰匙開啟傳送門並避開守衛陷阱。', href: './lantern-delve.html' },
@@ -549,7 +550,7 @@
       }
 
       function buildGameHref(baseHref) {
-        if (baseHref === './DeadSignal.html' || baseHref === './BasketRush.html') {
+        if (baseHref === './StarWish.html' || baseHref === './DeadSignal.html' || baseHref === './BasketRush.html') {
           // The game shares the existing same-origin LAPS profile. A local file uses a fragment.
           var launch = baseHref + '?from=laps';
           if (location.protocol === 'file:' || !readSavedProfile()) launch += '#laps=' + encodeURIComponent(JSON.stringify(state.profile));

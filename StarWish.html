@@ -1,0 +1,242 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>星軌召喚 · 龍安星圖</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff6dc;background:#080d24;font:16px/1.6 "Microsoft JhengHei",sans-serif;--gold:#ffdf96;--line:#edcc883f}
+body:before{content:"";position:fixed;inset:0;z-index:-3;background:radial-gradient(ellipse at 70% 43%,#257fc8 0,transparent 34%),radial-gradient(ellipse at 82% 70%,#602e85,transparent 43%),linear-gradient(145deg,#080c20,#112556 61%,#090e23)}
+#sky{position:fixed;inset:0;z-index:-1;pointer-events:none}
+button,input,select{font:inherit}button,select,input{color:inherit;background:#111e40;border:1px solid #6479ab;border-radius:9px;padding:9px 16px}button{cursor:pointer;font-weight:bold;transition:.2s}button:hover{border-color:#ffdf96;filter:brightness(1.18);transform:translateY(-2px)}button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:3px solid cyan}
+h1,h2,h3,p{margin:0}h1,h2,.serif,.brand{font-family:"Noto Serif TC","PMingLiU",serif}h2{font-size:28px;letter-spacing:.09em;color:var(--gold)}small,.note{color:#bdcae8;font-size:14px}
+header,nav,.row,.actions,.brand,.funds,.stats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;padding:15px 4vw;background:#070e25bf;border-bottom:1px solid var(--line)}
+.brand{font-size:22px;font-weight:900;letter-spacing:.14em}.brand i{font:36px Georgia;color:var(--gold)}
+nav button,.plain{border-color:transparent;background:transparent;color:#d7e2ff;padding:7px 11px}
+.funds{gap:6px}.funds button{padding:6px 10px;font-size:14px}.wallet{display:inline-flex;align-items:center;gap:9px;font:bold 20px Georgia;padding:8px 17px;background:#060e29b0;border:1px solid #93abde60;border-radius:30px}
+.gem{display:inline-block;width:18px;height:21px;vertical-align:middle;clip-path:polygon(50% 0,95% 28%,90% 76%,50% 100%,10% 76%,5% 28%);background:conic-gradient(#fff,#69eeff,#4161d6,#b96eff,#b8fbff,#fff)}
+main{max-width:1420px;width:91%;margin:auto}
+#hero{display:grid;grid-template-columns:40% 60%;align-items:center;min-height:clamp(460px,65vh,800px);padding:3vh 0}
+.copy{padding-left:4%;position:relative;z-index:1}
+.eyebrow{font:bold 13px Georgia;letter-spacing:.26em;color:var(--gold)}h1{font-size:clamp(49px,6.8vw,107px);line-height:1.3;font-weight:900;background:linear-gradient(#fff 20%,#fff4c9 48%,#efa957);background-clip:text;color:transparent;filter:drop-shadow(0 4px 16px #fac66a44);margin:10px 0}
+.copy p{font-size:clamp(15px,1.3vw,21px);color:#d3e1ff;line-height:1.85}.copy .row{margin:25px 0 18px}
+.gold{color:#35210e;background:linear-gradient(165deg,#fff5c8,#f4c16d);border:1px solid #fff7cb;box-shadow:0 4px 24px #f9ae4226,inset 0 0 0 3px #77450030}.cyan{color:#d5ffff;background:linear-gradient(125deg,#175680,#203967);border-color:#78def5}
+#study{padding:12px 23px}.stats{gap:24px;color:#bdcdeb;font-size:14px}.stats b{display:block;font:700 25px Georgia;color:white}
+#showcase{position:relative;height:clamp(401px,37vw,580px);display:grid;place-items:center;isolation:isolate}
+#showcase:before,#showcase:after{content:"";position:absolute;width:80%;aspect-ratio:1;border-radius:50%;border:1px solid #ffe8a472;box-shadow:0 0 34px #c2ecff35,inset 0 0 38px #d6faff43;outline:1px dashed #fff5c378;outline-offset:9px;z-index:-1}
+#showcase:after{width:72%;border:9px double #ffe6ac47;animation:spin 95s linear infinite;background:repeating-conic-gradient(#fff1bc66 0 .28deg,transparent .28deg 6deg);mask:radial-gradient(transparent 62%,#000 62%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.card{background:#0c1830;border:2px solid var(--c);border-radius:5%;box-shadow:0 0 5px var(--c),0 0 21px color-mix(in srgb,var(--c) 55%,transparent),0 10px 25px #0009;padding:2px;position:relative;display:block;overflow:hidden}
+.card img{display:block;width:100%;height:auto;border-radius:4%}
+.r3{--c:#f4faff}.r4{--c:#ce75ff}.r5{--c:#ffcf42}.r6{--c:#ff303c}
+.card:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#fff6 50%,transparent 62%);transform:translateX(-150%);pointer-events:none}
+#showcase .card{position:absolute;width:35%;transform:translate(var(--x),-4%) rotate(var(--r));transition:.5s;cursor:zoom-in}
+#showcase .card:hover{z-index:5;transform:translate(var(--x),-8%) rotate(0deg) scale(1.04)}
+#showcase .card:after,.reveal .card:after{animation:sheen 5s infinite}
+@keyframes sheen{34%,100%{transform:translateX(150%)}}
+#caption{position:absolute;bottom:1%;z-index:6;text-align:center;padding:5px 42px;background:linear-gradient(90deg,transparent,#081430ed 16% 86%,transparent);color:var(--gold);font-weight:bold;letter-spacing:3px}
+#summon{position:relative;background:linear-gradient(115deg,#0b1734f5,#17244af5);border:1px solid #edd09888;border-radius:20px;padding:25px 3%;box-shadow:0 14px 50px #03071899,inset 0 0 0 5px #090f26;display:flex;align-items:center;gap:5%;margin:0 0 24px}
+#meter{flex:1;min-width:0}#meter .row{justify-content:space-between}#meter strong{color:var(--gold)}
+.bar{height:7px;border-radius:6px;background:#050b20;margin:12px 0;overflow:hidden}.bar div{height:100%;background:linear-gradient(90deg,#c68639,#fff3b7);box-shadow:0 0 12px gold}
+#summon button{min-width:clamp(150px,14vw,245px);font-size:20px;padding:10px}#summon button span{font:700 17px Georgia;display:block;margin-top:3px}#summon .gem{height:16px;width:14px}
+dialog{color:inherit;background:linear-gradient(145deg,#1a2e54,#090f25 70%);border:1px solid #eacc8e88;box-shadow:0 0 65px #031028;border-radius:19px;width:min(92vw,610px);max-height:92dvh;padding:24px;overscroll-behavior:contain}
+dialog::backdrop{background:#020515d9;backdrop-filter:blur(8px)}dialog.wide{width:min(94vw,1050px)}dialog .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}#close{font-size:22px;padding:0 11px}#body>*+*{margin-top:16px}
+.actions{justify-content:center;margin-top:22px}#body input{max-width:100%;width:100%;user-select:text}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;align-items:center}
+.tile{padding:0;background:none;border:0;text-align:center;min-width:0}.tile small{display:block;color:var(--c);font-weight:bold;font-size:13px}.tile b{font-size:13px}.tile .card{margin-bottom:6px}
+.single{max-width: min(325px,52vh);margin:auto}.badge{position:absolute;background:#ffda74;color:#39210d;font:bold 12px Arial;padding:4px 10px;top:9%;left:0;border-radius:0 5px 5px 0;z-index:3}
+.locked{aspect-ratio: .73;display:grid;place-content:center;gap:6px;border:1px dashed #667aa6;border-radius:9px;color:#92a4cc;background:#0e1b35;font-size:13px;text-align:center}.locked b{font:32px Georgia;color:var(--c)}
+.reveal .tile{animation:open .85s both;animation-delay:var(--delay)}
+@keyframes open{from{opacity:0;transform:perspective(650px) rotateY(95deg) translateY(35px);filter:brightness(5)}65%{opacity:1;filter:brightness(1.8)}to{transform:none}}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:10px}.answers button{min-height:64px}.good{background:#08675f}.wrong{background:#852d4d}
+table{width:100%;text-align:left;border-collapse:collapse}td,th{border-bottom:1px solid #647cab52;padding:9px 5px;font-size:14px;overflow-wrap:anywhere}#question{font-size:22px;font-weight:bold}
+#burst{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;z-index:10}
+@media(max-width:840px){
+header{padding:9px 3%;gap:4px}.brand{font-size:16px}.brand i{font-size:24px}nav{order:3;width:100%;justify-content:space-between;gap:2px}nav button{padding:5px;font-size:14px}.wallet{padding:5px 10px;font-size:16px}.funds button{font-size:12px;padding:5px}
+#hero{grid-template-columns:1fr;min-height:0;padding:13px 0}.copy{padding:0;text-align:center}.eyebrow{font-size:10px}h1{font-size:46px;margin:0}.copy p{font-size:14px}.copy .row{justify-content:center;margin:10px 0}.stats{justify-content:center}.stats b{font-size:18px;display:inline;margin-left:6px}.stats{font-size:12px;gap:14px}
+#showcase{height:min(78vw,405px);max-width:525px;width:100%;margin:auto}#showcase .card{width:39%}#caption{font-size:12px;padding:3px 24px}#summon{display:block;padding:15px 18px}#summon .actions{margin-top:10px}#summon button{min-width:0;flex:1;font-size:17px;padding:7px}.grid{grid-template-columns:repeat(3,1fr);gap:13px}dialog{padding:16px}.tile small,.tile b{font-size:11px}h2{font-size:23px}#study{padding:8px 17px}.bar{margin:6px 0}small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(min-width:841px){.reveal.grid{width:min(100%,calc(170vh - 465px));min-width:590px;margin-inline:auto;gap:10px}.reveal.grid .card{max-height:26vh;width:fit-content;margin:auto}.reveal.grid .card img{max-height:calc(26vh - 8px);width:auto;max-width:100%;object-fit:contain}.reveal.grid .tile b{font-size:12px}.reveal.grid .tile{line-height:1.38}.reveal.grid .tile small{margin-top:3px}}
+#body .grid .tile b{display:block;overflow-wrap:anywhere}
+</style>
+<body><canvas id="sky"></canvas>
+<header><a href="./index.html" style="text-decoration:none;color:inherit" class="brand" title="返回 LAPS"><i>✧</i> 龍安星圖</a><nav><button id="book">我的圖鑑</button><button id="rank">收藏排行</button><button id="share">匯出收藏</button><button id="rules">召喚規則</button></nav>
+<div class="funds"><button id="user"></button><div class="wallet" title="原石"><i class="gem"></i><span id="gems">0</span></div><button id="music" aria-label="聲音設定">♫</button></div></header>
+<main><section id="hero"><div class="copy"><div class="eyebrow">✦　ASTRAL ARCHIVE　✦</div><h1>星軌召喚</h1><p>解開學科謎題，收集原石。<br>召喚五星核心，尋找六星守護者龍小安。</p>
+<div class="row"><button class="gold" id="study">✦　答題賺原石</button><button class="plain" id="preview">查看卡池 ›</button></div><div class="stats" id="counts"></div></div>
+<div id="showcase"></div></section>
+<section id="summon"><div id="meter"><div class="row"><strong>✦ 五星保底</strong><span id="progress"></span></div><div class="bar"><div id="fill"></div></div><small id="remain"></small></div>
+<div class="actions" style="margin-top:0"><button id="one" class="cyan">召喚一次<span><i class="gem"></i> 100</span></button><button id="ten" class="gold">十連召喚<span><i class="gem"></i> 900</span></button></div></section></main>
+<dialog id="sheet"><div class="top"><h2 id="title"></h2><button id="close" aria-label="關閉">×</button></div><div id="body"></div><div class="actions" id="actions"></div><canvas id="burst"></canvas></dialog>
+<script src="./starwish/cards1.js"></script><script src="./starwish/cards2.js"></script><script>
+const $=x=>document.getElementById(x),esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]))
+const cards=window.starWishDeck,bgm=new Audio('./starwish/bgm.mp3')
+
+const ranks=['','','','普通','稀有','核心','超稀有'],colors=['','','','#fff','#d18aff','#ffcf47','#ff394c']
+cards.forEach(([name,data],id)=>cards[id]={id,name:name.replace(/\(.*?\)|\.jpeg|五星|四星|六星/g,'').replace(/^(.系)$/,'$1角色'),src:'data:image/webp;base64,'+data,r:id<12?5:id===12?6:id<21?4:3})
+const names=["深海漣漪·芙蕾雅","烈焰斷罪·雷恩","熔岩巨槌·卡特","寒霜凝華·艾薇雅","磐石守護·高達爾","赤焰裁決","星辰祈願","磐岩鎮岳","紫電鳴刀","星願織夢·艾琳娜","翠綠守護·塞西莉亞","雷鳴瞬影·千代","星郵龍使·龍小安","餘燼魔女·塞拉","霜刃遊俠·霍爾","極光歌姬·莉奈","紫電狂潮·克里斯","潮汐法典","霜華獵弓","天穹風語","翠蔓祭杖","礦坑搬運工·石頭","修燈學徒·阿電","冰晶信差·諾諾","碼頭水手·波比","採菇學徒·米露","見習火藥桶·巴爾","擦鐘人·火花","洗碗工·貝貝","烤肉攤學徒·阿炭","蒲公英信差·阿風","火藥巡邏兵·卡洛","潮汐占卜師·米娜","砂礫之誓·諾拉","苔原守望者·芽芽","碼頭搬運工·阿海","風車守望者·阿麥","採石場學徒·小鐵","草藥學徒·小青","疾風聚變","烈焰隕星","永冬結界","森羅秘典"];cards.forEach((c,i)=>c.name=names[i]);
+const key='laps-astral-v1',q=new URLSearchParams(location.search)
+let store={profiles:{},active:'星旅人',vol:30,sfx:true},session,locked=false,sound,epoch=0,seed,filter=0
+try{store=JSON.parse(localStorage.getItem(key))||store}catch{}
+let profile={}
+if(q.get('from')==='laps'){
+try{profile=JSON.parse(new URLSearchParams(location.hash.slice(1)).get('laps')||localStorage.getItem('starfleet_hub_profile_v1')||'{}')||{}}catch{}
+if(location.hash)history.replaceState(null,'',location.pathname+location.search)
+}
+const launch=profile.id&&profile.id!=='GUEST'?String(profile.id):null
+let who=launch||store.active
+function load(){let id=(launch?'laps:':'@')+who;session=store.profiles[id]??={name:(launch?String(profile.name||'學員'):who)||who,g:0,p:0,bag:{},n:0,correct:0,last:[],recent:[]};refresh()}
+function save(){try{localStorage.setItem(key,JSON.stringify(store));return true}catch{return false}}
+function refresh(){
+$('user').textContent=session.name.slice(0,8)+' ▾';$('gems').textContent=session.g
+$('counts').innerHTML=[['收藏',Object.keys(session.bag).length+' / 43'],['累計抽卡',session.n],['五星核心',Object.keys(session.bag).filter(i=>cards[i].r===5).length+' / 12']].map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')
+$('progress').textContent=session.p+' / 90';$('fill').style.width=session.p/90*100+'%';$('remain').textContent='最多再抽 '+(90-session.p)+' 次，必得五星核心。'
+}
+function frame(c,label=''){return '<span class="card r'+c.r+'"><img alt="'+esc(c.name)+'" src="'+c.src+'">'+label+'</span>'}
+function showcase(){
+let ids=[1,11,0];$('showcase').innerHTML=ids.map((id,i)=>'<button class="tile" data-view="'+id+'">'+frame(cards[id])+'</button>').join('')+'<div id="caption">★★★★★　核心角色</div>'
+$('showcase').querySelectorAll('button').forEach((el,i)=>{let node=el.firstChild;el.replaceWith(node);node.setAttribute('role','button');node.tabIndex=0;node.style.setProperty('--x',[-70,70,0][i]+'%');node.style.setProperty('--r',[-14,14,0][i]+'deg');node.onclick=()=>detail(ids[i],null,true);node.onkeydown=e=>{if(e.key==='Enter')node.click()}})
+}
+function closeSheet(){if(locked){locked=false;results(session.last);return}epoch++;$('sheet').close()}
+function modal(title,html,actions=[],wide=false){
+$('burst').width=1;epoch++;$('title').textContent=title;$('body').innerHTML=html;$('actions').replaceChildren();$('sheet').className=wide?'wide':''
+for(let [label,fn] of actions){let b=document.createElement('button');b.textContent=label;b.onclick=fn;if(!$('actions').children.length)b.className='gold';$('actions').append(b)}
+if(!$('sheet').open)$('sheet').showModal();$('sheet').scrollTop=0
+}
+$('close').onclick=closeSheet;$('sheet').onclose=()=>{epoch++;$('burst').width=1}
+$('user').onclick=()=>{if(launch)return modal('平台學員',esc(session.name)+' · 進度儲存在這台裝置。',[['返回平台',()=>location.href='./index.html']])
+modal('選擇收藏者','<p>每個暱稱有自己的原石與圖鑑。這是本機共用進度，請勿填寫真名或信箱。</p><input id="nickname" maxlength="12" placeholder="輸入新暱稱"><div class="row" id="existing"></div>',[['使用暱稱',()=>switchUser($('nickname').value.trim())]])
+for(let k in store.profiles){if(!k.startsWith('@'))continue;let b=document.createElement('button');b.textContent=k.slice(1);b.onclick=()=>switchUser(k.slice(1));$('existing').append(b)}}
+function switchUser(v){if(!v||v.includes('@'))return;who=store.active=v;load();save();closeSheet()}
+bgm.loop=true;bgm.volume=store.vol/100
+function audio(){if(!sound&&window.AudioContext)sound=new AudioContext();sound?.resume();if(store.vol&&bgm.paused&&!document.hidden)bgm.play().catch(()=>{})}
+document.addEventListener('click',audio,true);document.onvisibilitychange=()=>{if(document.hidden)bgm.pause();else if(sound)audio()}
+function note(f,d=.35,delay=0,type='sine',level=.09){
+if(!sound||!store.sfx)return
+let t=sound.currentTime+delay,o=sound.createOscillator(),v=sound.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(level,t+.015);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v).connect(sound.destination);o.start(t);o.stop(t+d)}
+$('music').onclick=()=>{modal('聲音設定','<label>背景音樂　<span id="pct">'+store.vol+'%</span><input type="range" id="volume" min="0" max="100" value="'+store.vol+'"></label><label><input type="checkbox" style="width:auto" id="effects" '+(store.sfx?'checked':'')+'> 召喚與答題音效</label>')
+$('volume').oninput=e=>{store.vol=+e.target.value;$('pct').textContent=store.vol+'%';bgm.volume=store.vol/100;if(store.vol)audio();else bgm.pause();save()};$('effects').onchange=e=>{store.sfx=e.target.checked;save();note(800)}}
+function roll(){let x=new Uint32Array(1);crypto.getRandomValues(x);return x[0]/4294967296}
+function draw(p,v=roll()){
+let r=p.p>=89?5:v<.0001?6:v<.0101?5:v<.1101?4:3
+let group=cards.filter(c=>c.r===r),c=group[Math.floor(roll()*group.length)],id=c.id
+let level=p.bag[id]=(p.bag[id]||0)+1;p.p=r===5?0:p.p+1;p.n++
+if(level===1)p.recent=[id,...p.recent].slice(0,5)
+return {id,level}}
+function summon(n){
+if(locked)return
+let cost=n===10?900:100
+if(session.g<cost)return modal('原石不足','還差 '+(cost-session.g)+' 原石。答對一題可獲得 50 原石。',[['前往答題',study],['返回',closeSheet]])
+locked=true;let prev=JSON.stringify(session);session.g-=cost
+let list=session.last=Array.from({length:n},()=>draw(session))
+if(!save()){Object.assign(session,JSON.parse(prev));locked=false;return modal('儲存失敗','已取消抽卡。請確認瀏覽器允許本機儲存。')}
+refresh();let best=Math.max(...list.map(e=>cards[e.id].r))
+modal('星門開啟','<div style="text-align:center;padding:55px 0;color:'+colors[best]+'"><div style="font:100px Georgia;animation:spin 1.5s linear infinite;text-shadow:0 0 40px currentColor">✧</div>星光正在匯聚</div>',[['跳過特效',()=>{locked=false;results(list)}]])
+let id=epoch
+for(let i=0;i<8;i++)note(196*2**(i/4),.75,i*.105,'triangle')
+burst(best)
+setTimeout(()=>{locked=false;if(id!==epoch)return;results(list)},1100)
+}
+function results(list){
+let num=list.filter(e=>e.level===1).length,top=Math.max(...list.map(e=>cards[e.id].r))
+modal('召喚結果','<p>新卡 '+num+' 張　·　升階 '+(list.length-num)+' 張　·　剩餘 '+session.g+' 原石</p><div class="reveal '+(list.length===1?'single':'grid')+'">'+list.map((e,i)=>tile(e.id,e.level,i)).join('')+'</div>',[['收進圖鑑',closeSheet],['查看收藏',()=>book()],['匯出收藏',share]],list.length>1)
+bindTiles(()=>results(list));burst(top)
+let tones=top===6?[130.81,261.63,392,523,659,784,1046,1568]:top===5?[261,392,523,659,784,1046]:top===4?[330,494,660,988]:[392,523,784]
+tones.forEach((f,i)=>note(f,1.15,i*.09));list.forEach((e,i)=>note(760+cards[e.id].r*55,.32,i*.11,'sine',.035))
+}
+function tile(id,l,i=0,owned=false){
+let c=cards[id]
+return '<button class="tile r'+c.r+'" data-card="'+id+'" style="--delay:'+i*.105+'s">'+frame(c,!owned&&l===1?'<span class="badge">NEW</span>':'')+'<small>'+('★'.repeat(c.r))+'</small><b>'+esc(c.name)+(l?' · '+l+' 階':'')+'</b></button>'}
+function bindTiles(back,preview=false){$('body').querySelectorAll('[data-card]').forEach(el=>el.onclick=()=>detail(+el.dataset.card,back,preview))}
+function detail(id,back,preview=false){
+let c=cards[id],l=session.bag[id]
+modal(c.name,'<div class="single">'+frame(c)+'</div><p style="text-align:center;color:'+colors[c.r]+'">'+('★'.repeat(c.r))+' '+ranks[c.r]+(l?'　'+l+' 階':'　預覽')+'</p>',[[back?'返回':'關閉',back||closeSheet],...(l?[['儲存卡圖',()=>download(new Blob([bytes(c)],{type:'image/webp'}),c.name+'.webp')]]:[])])}
+function book(preview=false,r=0){
+modal(preview?'卡池預覽':'我的圖鑑','<div class="row" id="tabs"></div><div class="grid">'+[6,5,4,3].flatMap(k=>cards.filter(c=>c.r===k&&(!r||r===k)).map(c=>preview||session.bag[c.id]?tile(c.id,session.bag[c.id],0,true):'<div class="locked r'+k+'"><b>✧</b>未收藏 · '+k+' 星</div>')).join('')+'</div>',[['關閉',closeSheet],['匯出收藏',share]],true)
+if(!preview){let imp=document.createElement('button');imp.textContent='讀取收藏冊';imp.onclick=importBook;$('tabs').append(imp)}if(!preview&&session.last.length){let b=document.createElement('button');b.textContent='上次抽卡';b.onclick=()=>results(session.last);$('tabs').append(b)}for(let k of [0,6,5,4,3]){let b=document.createElement('button');b.textContent=k?k+' 星':'全部';b.onclick=()=>book(preview,k);if(r===k)b.className='gold';$('tabs').append(b)}
+bindTiles(()=>book(preview,r),preview)}
+$('book').onclick=()=>book();$('preview').onclick=()=>book(true);$('one').onclick=()=>summon(1);$('ten').onclick=()=>summon(10)
+$('rules').onclick=()=>modal('召喚規則','<p>單抽 100 原石，十連抽 900 原石。每次可重複抽中同一卡，首次為 1 階，每多一張升 1 階。</p><table><tr><th>星級</th><th>卡種</th><th>一般抽取率</th></tr>'+[6,5,4,3].map((r,i)=>'<tr style="color:'+colors[r]+'"><td>'+r+' 星 '+ranks[r]+'</td><td>'+cards.filter(c=>c.r===r).length+'</td><td>'+['0.01%','1%','10%','88.99%'][i]+'</td></tr>').join('')+'</table><p>同星級內等機率。連續 89 抽沒有五星，第 90 抽固定為五星。抽到五星重計，六星不重計。保底抽不抽六星。十連逐張計算，跨次保留進度。</p><small>原石只靠答題取得，無儲值、交易或兌現。進度存在這台裝置的瀏覽器。</small>')
+$('rank').onclick=()=>{let rows=Object.values(store.profiles).filter(x=>x.n).sort((a,b)=>Object.keys(b.bag).length-Object.keys(a.bag).length||b.n-a.n)
+modal('收藏排行','<p>本機排名先比不同卡種數，再比總抽數。</p>'+(rows.length?'<table><tr><th>名次</th><th>玩家</th><th>總抽</th><th>新卡種</th><th>最新收藏</th></tr>'+rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.n+'</td><td>'+Object.keys(x.bag).length+'</td><td>'+x.recent.slice(0,2).map(id=>cards[id].name).join('、')+'</td></tr>').join('')+'</table>':'還沒有人抽卡。'))}
+
+const bank={
+國語:['「飛快」的近義詞是哪一個？|迅速|緩慢|安靜|沉重','「誠實」的相反詞是哪一個？|虛假|正直|老實|忠實','一（　）鉛筆，應填入哪個量詞？|枝|棟|條|匹','「守株待兔」比喻哪一種行為？|不努力只想碰運氣|幫助同學|認真耕種|及早準備','「月亮像小船」使用哪種修辭？|譬喻|擬人|誇飾|排比','「書」的部首是哪一個？|曰|木|竹|水','「一心一意」指的是什麼？|專心|害怕|生氣|遲疑','下列哪個詞用字正確？|再接再厲|再接再力|在接再厲|在接在勵','「春眠不覺曉」的下一句是？|處處聞啼鳥|花落知多少|床前明月光|白日依山盡','「他笑得像花一樣」的「得」應讀作？|ㄉㄜ˙|ㄉㄟˇ|ㄉㄜˊ|ㄉㄧˋ'],
+自然:['植物進行光合作用需要哪一種氣體？|二氧化碳|氦氣|氫氣|氖氣','冰融化後變成什麼？|液態水|鐵|泥土|鹽','哪一個是哺乳類？|鯨魚|鯊魚|章魚|金魚','地球自轉造成什麼現象？|晝夜交替|四季變化|月相變化|火山爆發','哪個物品容易被磁鐵吸住？|鐵釘|木筷|橡皮擦|玻璃杯','一般昆蟲成蟲有幾隻腳？|6|4|8|10','水蒸氣遇冷變成小水滴稱為什麼？|凝結|蒸發|熔化|燃燒','月亮為什麼會亮？|反射陽光|自行燃燒|海水發光|閃電照射','植物主要用什麼部位吸收土壤中的水？|根|花|果實|種子','太陽系中離太陽最近的行星是？|水星|金星|地球|火星'],
+社會:['地圖上通常用哪一個字母表示北方？|N|S|W|E','臺灣東側是哪一片大洋？|太平洋|大西洋|北極海|印度洋','早晨太陽大致從哪個方向升起？|東方|西方|北方|南方','哪一項屬於公共設施？|市立圖書館|家中書櫃|私人日記|個人書包','哪一項是可再生能源？|太陽能|煤炭|石油|天然氣','哪一個是臺灣的直轄市？|桃園市|新竹市|嘉義市|基隆市','班上進行投票時應該怎麼做？|尊重不同意見|替同學決定|重複投票|搶走選票','地圖上的比例尺用來做什麼？|估算實際距離|推算降雨量|預測天氣|測定氣溫'],
+英語:'apple 蘋果,book 書本,pencil 鉛筆,fish 魚,green 綠色,school 學校,river 河流,sister 姊妹,bird 鳥,cat 貓,water 水,star 星星,cloud 雲,bread 麵包,run 跑步,friend 朋友,teacher 老師,library 圖書館,morning 早晨,moon 月亮,winter 冬天,summer 夏天,window 窗戶,desk 書桌'.split(',').map(x=>x.split(' '))}
+const pick=a=>a[Math.floor(Math.random()*a.length)]
+function shuffle(a){a=a.slice();for(let i=a.length-1;i;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let sub='綜合',grade=3,decks={},combo=0
+function quiz(){
+let subject=sub==='綜合'?pick(['數學',...Object.keys(bank)]):sub
+if(subject==='數學'){
+let op=pick(grade<2?['＋','－']:grade===2?['＋','－','×']:['＋','－','×','÷']),a=1+Math.floor(Math.random()*[0,9,50,90,300,500,950][grade]),b=1+Math.floor(Math.random()*[0,9,30,60,90,130,200][grade])
+if(op==='－'&&a<b)[a,b]=[b,a]
+if(op==='×'||op==='÷'){a=1+Math.floor(Math.random()*(grade<=3?9:grade*4));b=2+Math.floor(Math.random()*(grade<=4?8:15));if(op==='÷')a*=b}
+let ans=op==='＋'?a+b:op==='－'?a-b:op==='×'?a*b:a/b
+return [subject,a+' '+op+' '+b+' ＝ ？',String(ans),...shuffle([-1,1,2,3,-2,5,-5,10].map(x=>ans+x).filter(x=>x>=0)).slice(0,3).map(String)]
+}
+if(!decks[subject]?.length)decks[subject]=shuffle(bank[subject])
+let item=decks[subject].pop()
+if(subject==='英語'){let v=Math.random()<.5?0:1;return [subject,'「'+item[v]+'」的意思是？',item[1-v],...shuffle(bank.英語.filter(x=>x!==item)).slice(0,3).map(x=>x[1-v])]}
+return [subject,...item.split('|')]}
+function study(){
+let [s,t,...ans]=quiz(),done=false
+modal('學科試煉','<div class="row"><select id="sub" aria-label="科目">'+['綜合','數學',...Object.keys(bank)].map(k=>'<option>'+k+'</option>').join('')+'</select><select id="grade" aria-label="數學年級">'+[1,2,3,4,5,6].map(g=>'<option value="'+g+'">數學 '+g+' 年級</option>').join('')+'</select></div><div class="note">'+s+'　·　答對 +50 原石　｜　現有 <b id="wallet">'+session.g+'</b></div><div id="question">'+t+'</div><div class="answers" id="answers"></div><div id="feedback" role="status">選擇正確答案</div>',[['下一題',study],['返回召喚',closeSheet]])
+$('sub').value=sub;$('grade').value=grade;$('grade').hidden=!['數學','綜合'].includes(sub)
+$('sub').onchange=e=>{sub=e.target.value;study()};$('grade').onchange=e=>{grade=+e.target.value;study()}
+for(let a of shuffle(ans)){let el=document.createElement('button');el.textContent=a;el.onclick=()=>{
+if(done)return;done=true
+for(let b of $('answers').children){b.disabled=true;if(b.textContent===ans[0]){b.className='good';b.style.opacity=1}}
+if(a===ans[0]){session.g+=50;session.correct++;combo++;$('feedback').textContent=save()?'答對了！ +50 原石　·　連對 '+combo+' 題':'無法儲存，請檢查瀏覽器設定';$('wallet').textContent=session.g;note(660);note(988,.4,.12);refresh()}
+else{combo=0;el.className='wrong';$('feedback').textContent='正確答案是「'+ans[0]+'」。下一題再試試！';note(185)}
+};$('answers').append(el)}
+}
+$('study').onclick=study
+function bytes(c){return Uint8Array.from(atob(c.src.split(',')[1]),x=>x.charCodeAt(0))}
+function download(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+function album(){
+let ids=Object.keys(session.bag).sort((a,b)=>cards[b].r-cards[a].r)
+return new File(['<!doctype html><html lang="zh-Hant"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>星軌收藏</title><style>body{background:#08142c;color:#fff2cd;text-align:center;font-family:sans-serif}figure{display:inline-block;width:min(90%,310px);margin:15px}img{width:100%;border:3px solid;border-radius:14px}</style><h1>✦ 星軌收藏 ✦</h1><p>'+ids.length+' 種　·　共 '+session.n+' 張</p>'+ids.map(i=>'<figure data-id="'+i+'" data-level="'+session.bag[i]+'"><img style="border-color:'+colors[cards[i].r]+'" src="'+cards[i].src+'"><figcaption>'+cards[i].name+'　'+cards[i].r+' 星　'+session.bag[i]+' 階</figcaption></figure>').join('')+'</html>'],'Star-Collection.html',{type:'text/html'})}
+function importBook(){
+let input=document.createElement('input');input.type='file';input.accept='.html'
+input.onchange=async()=>{try{
+let f=input.files[0];if(!f||f.size>18000000)throw Error()
+let src=await f.text(),found=[...src.matchAll(/<figure data-id="(\d+)" data-level="(\d+)">/g)]
+if(!found.length||found.length>43)throw Error()
+let values=found.map(([,i,n])=>[Number(i),Number(n)])
+if(values.some(([i,n])=>!cards[i]||n<1||n>100000))throw Error()
+modal('檢視雲端收藏','<p>此收藏冊有 '+values.length+' 種卡片。僅供瀏覽，不會改變抽卡紀錄與排名。</p><div class="grid">'+values.map(([i,n])=>tile(i,n,0,true)).join('')+'</div>',[['關閉',closeSheet]],true)
+}catch{modal('無法讀取','請選取本遊戲匯出的 Star-Collection.html。')}}
+input.click()}
+function share(){
+if(!session.n)return modal('收藏尚空','先答題賺取原石，再召喚第一張卡吧！',[['去答題',study]])
+let file=album(),can=navigator.canShare?.({files:[file]})
+modal('匯出收藏','<p>收藏冊包含 '+Object.keys(session.bag).length+' 種卡圖與階層，下載後可離線開啟。若電腦已安裝雲端硬碟，請選擇同步資料夾儲存。</p><div class="row" id="exports"></div><label style="display:block">收件信箱（選填）<input type="email" autocomplete="off" placeholder="留空即可不寄送" id="email"></label><small>若要寄送，請下載郵件草稿，再用支援 .eml 的郵件程式開啟並確認送出。信箱不會記錄到排行或存檔。</small><p id="notice" role="status"></p>',[['下載收藏冊',()=>download(file,file.name)],['製作郵件草稿',draft],['關閉',closeSheet]])
+function extra(title,fn){let b=document.createElement('button');b.textContent=title;b.onclick=async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')$('notice').textContent='此裝置不支援，請改用下載收藏冊。'}};$('exports').append(b)}
+if(window.showSaveFilePicker)extra('另存到同步資料夾',async()=>{let h=await showSaveFilePicker({suggestedName:file.name});let w=await h.createWritable();await w.write(file);await w.close();$('notice').textContent='已儲存至所選位置。'})
+if(can)extra('分享至其他 App',()=>navigator.share({files:[file],title:'星軌收藏'}))
+async function draft(){
+let addr=$('email').value.trim();if(!addr||!$('email').reportValidity()||/[\r\n]/.test(addr)){$('notice').textContent='請輸入收件信箱，或直接下載收藏冊。';return}
+let base=await new Promise(r=>{let reader=new FileReader;reader.onload=()=>r(reader.result.split(',')[1]);reader.readAsDataURL(file)})
+let data=['X-Unsent: 1','To: '+addr,'Subject: Star Collection','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="StarAlbum"','','--StarAlbum','Content-Type: text/plain; charset=utf-8','Content-Transfer-Encoding: base64','',btoa(unescape(encodeURIComponent('星軌召喚收藏冊已附在郵件中。下載附件後可用瀏覽器開啟，或儲存到自己的雲端硬碟。'))),'--StarAlbum','Content-Type: text/html; name="Star-Collection.html"','Content-Disposition: attachment; filename="Star-Collection.html"','Content-Transfer-Encoding: base64','',base.match(/.{1,76}/g).join('\r\n'),'--StarAlbum--',''].join('\r\n')
+download(new Blob([data],{type:'message/rfc822'}),'Star-Collection.eml');$('email').value='';$('notice').textContent='已製作含附件的郵件草稿，尚未寄出。'}}
+$('share').onclick=share
+function sky(){
+let a=$('sky'),c=a.getContext('2d'),w=a.width=innerWidth,h=a.height=innerHeight
+for(let i=0;i<w*h/1150;i++){
+let x=Math.random()*w,y=Math.random()*h,r=Math.random()**4*1.7+.28;c.fillStyle=i%4?'#c9edff':'#ffe4a5';c.globalAlpha=Math.random()*.7+.2
+c.beginPath();c.arc(x,y,r,0,7);c.fill()
+if(i%36===0){c.fillRect(x-6,y-.5,12,1);c.fillRect(x-.5,y-7,1,14)}
+}
+for(let j=0;j<4;j++){c.beginPath();c.moveTo(0,h);for(let i=0;i<=80;i++){let x=i*w/80;c.lineTo(x,h*(.84+.045*j-.12*Math.abs(Math.cos(i*.07+j))-.046*Math.random()))}c.lineTo(w,h);c.fillStyle=['#524275','#243260','#0b1939','#050d22'][j];c.globalAlpha=.64;c.fill()}
+}
+function burst(r){
+let e=epoch,a=$('burst'),c=a.getContext('2d'),w=a.width=innerWidth,h=a.height=innerHeight,t=performance.now(),size=Math.min(w,h)
+let pts=Array.from({length:45+(r-3)*35},()=>[Math.random()*Math.PI*2,.12+Math.random()*.69,Math.random()*4+1])
+function frame(now){if(e!==epoch){return}
+let u=Math.max(0,(now-t)/1550);c.clearRect(0,0,w,h);if(u>=1)return
+c.save();c.translate(w/2,h/2);c.globalCompositeOperation='lighter';c.fillStyle=c.strokeStyle=c.shadowColor=colors[r];c.shadowBlur=9;c.globalAlpha=(1-u)*.7
+for(let i=0;i<3;i++){c.beginPath();c.arc(0,0,size*(.18+i*.13)*Math.sqrt(u),0,7);c.stroke()}
+for(let [d,s,k] of pts){let x=size*s*(1-(1-u)**3);c.save();c.rotate(d+u*.2);c.fillRect(x,0,k*4*(1-u),k*.55);c.fillRect(x+k,-k,k*.5,2*k);c.restore()}
+c.restore();requestAnimationFrame(frame)}
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(frame)}
+sky();onresize=sky;load();showcase()
+</script></body></html>
