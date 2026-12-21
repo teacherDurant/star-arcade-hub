@@ -350,7 +350,7 @@ button{touch-action:manipulation}
 <section id="front">
 <div id="skybg"></div><div id="shade"></div><canvas id="embers"></canvas>
 <header><div class="brand mono"><svg><use href="#logo"/></svg><span>DS &nbsp; / &nbsp; <b id="sectorNum">RADAR 07</b></span></div>
-<div class="tools"><button id="pendingBtn" hidden></button><button id="hubLink" title="返回 LAPS 遊戲平台"><svg><use href="#return"/></svg>LAPS 平台</button><button id="soundbtn" title="切換音效 (M)" aria-label="切換音效"><svg><use href="#sound"/></svg></button><button id="fullbtn" title="全螢幕 (F)" aria-label="全螢幕"><svg><use href="#full"/></svg></button></div></header>
+<div class="tools"><button id="pendingBtn" hidden></button><button id="hubLink" title="返回 LAPS 遊戲平台"><svg><use href="#return"/></svg>LAPS 平台</button><button id="soundbtn" title="切換所有聲音 (M)" aria-label="切換所有聲音"><svg><use href="#sound"/></svg></button><button id="fullbtn" title="全螢幕 (F)" aria-label="全螢幕"><svg><use href="#full"/></svg></button></div></header>
 <div class="intro">
 <h1>斷訊行動</h1><div class="sub">DEAD SIGNAL</div>
 <div class="menu">
@@ -420,7 +420,8 @@ button{touch-action:manipulation}
 <label class="setting">畫面品質<select id="quality"><option value="0">流暢</option><option value="1">高畫質</option><option value="2">極致</option></select></label>
 <label class="setting" id="mouseRange">滑鼠靈敏度<span class="inline"><input type="range" id="sensitivity" min="10" max="150"><output></output></span></label>
 <label class="setting">視野角度<span class="inline"><input type="range" id="fov" min="60" max="95"><output></output></span></label>
-<label class="setting">音量<span class="inline"><input type="range" id="volume" min="0" max="100"><output></output></span></label>
+<label class="setting">音效音量<span class="inline"><input type="range" id="volume" min="0" max="100"><output></output></span></label>
+<label class="setting">背景音樂<span class="inline"><input type="range" id="music" min="0" max="100"><output></output></span></label>
 <p id="settingNote" class="desc" style="margin:18rem 0 0">設定會自動儲存在此瀏覽器。</p></div></section>
 <section id="loading" class="screen" hidden><div><svg><use href="#logo"/></svg><div id="status">正在建立戰區…</div></div></section>
 <div id="tip" hidden></div>
@@ -1327,7 +1328,23 @@ function drawEffects(){
 }
 
 let ac,master,noiseBuf,wind;
+var bgm=new Audio()
+bgm.loop=true;bgm.preload='none';bgm.src='./dead-signal-bgm.mp3'
+var musicGain=null,musicUnlocked=false
+function syncMusic(){
+ const level=clamp(settings.music/100)
+ const active=musicUnlocked&&!settings.mute&&level>0&&!document.hidden
+ if(musicGain)musicGain.gain.setTargetAtTime(active?level:0,ac.currentTime,.035)
+ else bgm.volume=level
+ bgm.muted=!active
+ if(!active){bgm.pause();return}
+ if(bgm.paused&&!bgm.error)bgm.play().catch(()=>{})
+}
+document.addEventListener('visibilitychange',syncMusic)
+window.addEventListener('pagehide',()=>bgm.pause())
+window.addEventListener('pageshow',syncMusic)
 function audioStart(){
+ musicUnlocked=true
  try{
  if(!ac){
  ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);
@@ -1337,10 +1354,16 @@ function audioStart(){
  let f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=470;
  wind=ac.createGain();wind.gain.value=0;src.connect(f).connect(wind).connect(master);src.start()
  }
+ if(!musicGain&&location.protocol!=='file:'){
+ try{
+ const gain=ac.createGain();gain.gain.value=0
+ ac.createMediaElementSource(bgm).connect(gain).connect(ac.destination);musicGain=gain
+ }catch{}
+ }
  ac.resume().catch(()=>{});audioVolume()
  }catch{}
 }
-function audioVolume(){if(master)master.gain.setTargetAtTime(settings.mute?0:settings.volume*.008,ac.currentTime,.012);if(wind)wind.gain.setTargetAtTime(state==='play'?.072:0,ac.currentTime,.2)}
+function audioVolume(){syncMusic();if(master)master.gain.setTargetAtTime(settings.mute?0:settings.volume*.008,ac.currentTime,.012);if(wind)wind.gain.setTargetAtTime(state==='play'?.072:0,ac.currentTime,.2)}
 function voice(type,hz,to,duration,volume,delay=0,pan=0){
  if(!ac||settings.mute)return;
  const start=ac.currentTime+delay,g=ac.createGain(),s=type==='noise'?ac.createBufferSource():ac.createOscillator();
@@ -1371,7 +1394,7 @@ function sound(s,k=0,pan=0){
  else if(s==='end'){(k?[293,440,587,740,880]:[293,246,174,146]).forEach((v,i)=>{b(v,v,.98,.25,i*.165);b(v/2,v/2,1.2,.2,i*.165)})}
 }
 
-const settings={difficulty:1,quality:1,fov:73,sensitivity:55,volume:62,mute:false,record:0,controls:0,touchSpeed:100};
+const settings={difficulty:1,quality:1,fov:73,sensitivity:55,volume:62,music:30,mute:false,record:0,controls:0,touchSpeed:100};
 try{let saved=JSON.parse(localStorage.getItem('dead-signal-07-v1'));if(saved)for(let key in settings)if(typeof saved[key]===typeof settings[key])settings[key]=saved[key]}catch{}
 function save(){try{localStorage.setItem('dead-signal-07-v1',JSON.stringify(settings))}catch{}}
 const arsenal=[
@@ -2415,7 +2438,7 @@ async function start(){
  }catch(e){
  console.error(e);$('loading').hidden=true;home();toast('無法啟動遊戲。'+e.message)
  }}
-function toggleSound(){settings.mute=!settings.mute;$('soundbtn').querySelector('use').setAttribute('href',settings.mute?'#muted':'#sound');save();audioVolume();if(state==='play')toast(settings.mute?'音效已關閉':'音效已開啟')}
+function toggleSound(){settings.mute=!settings.mute;audioStart();$('soundbtn').querySelector('use').setAttribute('href',settings.mute?'#muted':'#sound');save();audioVolume();if(state==='play')toast(settings.mute?'已靜音':'已開啟聲音')}
 async function full(){
  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast(touchMode?'此瀏覽器可嘗試「加入主畫面」後開啟。':'可按 F11 切換全螢幕')}
 }
@@ -2428,12 +2451,12 @@ for(let b of document.querySelectorAll('button')){
  if(b.classList.contains('close'))b.onclick=closePanel;
  b.addEventListener('click',()=>{audioStart();sound('click')})
 }
-for(let id of ['sensitivity','volume','difficulty','fov','quality','controls','touchSpeed']){
+for(let id of ['sensitivity','volume','music','difficulty','fov','quality','controls','touchSpeed']){
  let el=$(id);el.value=settings[id];
  if(el.nextElementSibling)el.nextElementSibling.value=el.value;
  el.oninput=()=>{
  settings[id]=+el.value;if(el.nextElementSibling)el.nextElementSibling.value=el.value;
- if(id==='volume'){settings.mute=false;$('soundbtn').querySelector('use').setAttribute('href','#sound');audioStart();audioVolume()}
+ if(id==='volume'||id==='music'){settings.mute=false;$('soundbtn').querySelector('use').setAttribute('href','#sound');audioStart();audioVolume()}
  if(id==='controls'){inputMode();resize()}
  if(id==='quality')resizeGL();save()
  }}
@@ -2445,7 +2468,7 @@ document.addEventListener('pointerlockchange',()=>{
 document.addEventListener('pointerlockerror',()=>unlocked=true);
 window.addEventListener('keydown',e=>{
  if(e.repeat)return;let k=e.code;
- if(!$('onlinePanel').hidden){if(k==='Escape')home();return}
+ if(!$('onlinePanel').hidden){if(k==='Escape')home();if(k==='KeyM')toggleSound();return}
  if(modal){if(k==='Escape')closePanel();return}
  if(k==='KeyM'){toggleSound();return}if(k==='KeyF'){full();return}
  if(k==='Escape'||k==='KeyP'){
