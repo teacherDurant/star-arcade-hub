@@ -9,10 +9,32 @@ header,.row,#tracks,.actions{display:flex;align-items:center;gap:12px}header{pos
 #modal{background:#05173695;display:grid;place-items:center;z-index:6}article{padding:28px;background:#112957;border:3px solid white;border-radius:26px;text-align:center;max-width:95vw;box-shadow:0 10px #071730}h2{margin:0;color:var(--gold);font-size:32px}p{line-height:1.9}.actions{justify-content:center;flex-wrap:wrap}
 @media(pointer:coarse),(max-width:800px){#touch{display:flex}#speed{bottom:23%;padding:4px 10px}#speed b,#stats b{font-size:22px}header{gap:5px}header button,header span,#stats{font-size:12px;padding:7px 10px}#tracks{gap:6px}.row{font-size:13px}#tracks span{padding:2px}#tracks i{font-size:11px}article{padding:15px}.actions button{padding:9px}}
 @media(orientation:portrait){#hero{top:18%;left:50%;transform:translate(-50%,-50%) skew(-7deg);font-size:min(15vw,8vh);white-space:nowrap}#go{margin:.6em auto 0;width:90%;font-size:clamp(16px,5vw,22px)}#tracks{display:grid;grid-template-columns:repeat(6,1fr)}#tracks button{grid-column:span 2;height:11vh}#tracks button:nth-child(4){grid-column:2/span 2}.row small{display:none}#picker{bottom:2%}#stats{top:10%}#map{width:28vw}#boost{top:25%}#touch button{padding:13px}}
+
+#hero{top:39%;font-size:min(7.6vw,10.6vh);filter:none}
+#hero strong{filter:drop-shadow(0 5px #102653)}
+#garage{margin-top:clamp(10px,2.6vh,28px);font-size:clamp(14px,min(1.45vw,2.5vh),23px);letter-spacing:normal;width:100%;font-style:normal}
+.choice{display:flex;align-items:center;justify-content:space-between;background:#102653f5;border:2px solid #fff9;border-radius:14px;box-shadow:0 3px #102653;margin-top:8px;gap:4px}
+.choice button{background:#27477c;padding:0;width:19%;height:clamp(28px,5.1vh,52px);border-radius:11px;box-shadow:none;color:#ffdf42;font:bold 1.5em Arial}
+.choice label{color:#a4d7ff;font-size:.82em}
+.choice output{flex:1;text-align:center;white-space:nowrap}
+#tune{display:block;margin:9px auto 0;text-align:center;color:white;font-size:.8em;text-shadow:0 1px 4px #000,0 0 6px #00143f;line-height:1.2}
+#go{margin:.48em auto 0;width:100%;font-size:clamp(16px,3.1vh,31px);padding:.36em 1em}
+#tracks i{font-size:clamp(10px,1vw,15px);color:#ffdf41;letter-spacing:1px}
+#warning{position:absolute;left:50%;top:13%;transform:translateX(-50%);background:#171d37e8;border:2px solid #ffda32;white-space:nowrap;padding:6px 12px;border-radius:12px;color:#ffdf41;font-size:clamp(14px,2vw,22px)}
+@media(orientation:portrait){
+#hero{top:9%;transform:translateX(-50%) skew(-6deg);font-size:min(10.5vw,5vh);width:78%;text-align:center}
+#hero b{display:none}#garage{margin-top:1.4vh;font-size:clamp(13px,2vh,19px)}
+.choice{margin-top:5px}.choice button{height:3.7vh}
+#go{font-size:2.15vh;width:82%;margin-top:5px;padding:.2em 1em}
+#tune{margin:5px 0 0}#info{font-size:11px}#boost{top:30%}#warning{top:35%}
+}
+@media(orientation:landscape) and (max-height:530px){
+#hero{top:40%;font-size:9vh}#hero b{display:none}#garage{margin-top:10px;font-size:12px}.choice{margin-top:4px}.choice button{height:6.3vh}#go{padding:.18em .6em;margin-top:5px}#tune{margin-top:5px}#tracks button{height:15vh}#tracks span{font-size:11px}#tracks i{padding:1px 3px}.row{margin-bottom:6px}#warning{top:24%}
+}
 </style>
 <body><canvas id="view"></canvas><header><span id="player"></span><button id="sound" aria-label="音效"></button><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
-<section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><button class="gold" id="go">開始比賽 <i>❯❯</i></button></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
-<section id="race" hidden><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="boost"></div><div class="glass" id="speed"></div><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
+<section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><button class="gold" id="go">開始比賽 <i>❯❯</i></button></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
+<section id="race" hidden><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
 <div id="modal" hidden><article><h2 id="title"></h2><p id="msg"></p><div class="actions" id="buttons"></div></article></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -38,7 +60,14 @@ function group(g){let o=new T.Group;g.add(o);return o}
 function paint(w,h,draw){let a=document.createElement('canvas');a.width=w;a.height=h;draw(a.getContext('2d'));let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,transparent:true})}
 const shadow=paint(128,128,c=>{let f=c.createRadialGradient(64,64,0,64,64,64);f.addColorStop(0,'#04091cef');f.addColorStop(.65,'#0711269a');f.addColorStop(1,'#09102300');c.fillStyle=f;c.fillRect(0,0,128,128)})
 const plane=new T.PlaneGeometry()
-function kart(id,color){
+let driver=0,model=0
+const drivers=['藍耳喵','蜜桃兔','竹竹熊','夕陽狐']
+const specs=[
+['赤焰 F1',red,44,16,13,1,'均衡型'],
+['閃電 GT',0x1761f8,49,14,12,1.08,'極速型'],
+['越野蜂',0xffa600,42,21,13.5,.9,'加速型'],
+['極光號',0x16cfbc,43,17,16,.75,'過彎型']]
+function kart(id,color,skin=0,body=0){
 let root=group(scene),g=group(root),tyres=[]
 mesh(root,plane,shadow,0,.025,0,3.7,5,1).rotation.x=-pi/2
 box(g,ink,0,.27,0,1.62,.24,3.25)
@@ -74,8 +103,58 @@ box(g,ink,0,1.12,-.55,.7,.1,.1)
 box(g,gold,0,1.12,-.61,.15,.14,.06)
 ball(g,white,0,1.21,0,.52,.58,.46)
 for(let s of [-1,1])ball(g,white,.44*s,1.17,-.44,.158,.16,.31).rotation.x=.2
+
+if(body===1){
+box(g,color,0,.61,-1.43,2.12,.34,.86)
+box(g,ink,0,.43,-1.902,1.1,.23,.12)
+for(let s of [-1,1]){
+box(g,white,s*.48,.79,-1.51,.16,.028,.75)
+box(g,color,s*.98,.84,0,.38,.26,1.45)
+box(g,ink,s*.96,1.4,1.49,.14,.68,.33)}
+box(g,ink,0,1.72,1.45,2.35,.11,.53);box(g,color,0,1.72,1.73,2.37,.12,.04)
+}else if(body===2){
+for(let t of tyres){t.scale.set(1.12,1.23,1.23);t.position.y=.565
+for(let i=0;i<14;i++)box(t,0x34384c,0,.458*cos(i*pi/7),.458*sin(i*pi/7),.6,.061,.114).rotation.x=i*pi/7}
+box(g,ink,0,.33,-1.99,2.58,.22,.18)
+for(let s of [-1,1]){
+box(g,ink,s*.89,1.13,.91,.13,1.25,.17).rotation.x=.25
+box(g,color,s*.94,.85,0,.35,.4,1.05)
+for(let i=0;i<2;i++){let x=s*(.37+i*.4);ball(g,ink,x,.9,-1.49,.2,.2,.16);ball(g,0xfff4a0,x,.9,-1.57,.16,.16,.12)}}
+box(g,ink,0,1.73,1.06,1.87,.14,.17)
+box(g,gold,0,1.75,1.16,1.4,.095,.06)
+}else if(body===3){
+for(let s of [-1,1]){
+mesh(g,cone,color,s*.94,.66,-1.33,.35,1.96,.28).rotation.x=-pi/2
+ball(g,ink,s*.84,.93,1.28,.295,.321,.76)
+cyl(g,0x54ffff,s*.84,.93,1.96,.212,.1).rotation.x=pi/2
+box(g,color,s*1.04,1.39,1.27,.12,.78,.42).rotation.x=.56
+box(g,ink,s*.38,.33,-1.57,.13,.12,1.54)}
+}
 let h=group(g);h.position.set(0,1.98,.03)
-if(!id){
+if(!id&&skin){
+let fur=skin===1?0xffe6ed:skin===2?white:0xff8026,trim=skin===1?0xff93b9:skin===2?ink:0x9f3619
+ball(h,fur,0,0,0,.865,.72,.73)
+for(let s of [-1,1]){
+if(skin===1){
+let e=group(h);e.position.set(.32*s,.44,0);e.rotation.z=-s*.32
+ball(e,fur,0,.33,0,.19,.5,.16);ball(e,trim,0,.35,-.067,.13,.403,.113)
+}else if(skin===2){
+ball(h,ink,s*.62,.5,0,.28,.285,.21)
+ball(h,ink,s*.324,.025,-.652,.211,.24,.069).rotation.z=-s*.44
+}else{
+mesh(h,cone,fur,s*.54,.653,0,.33,.8,.27).rotation.z=-s*.27
+mesh(h,cone,trim,s*.56,.671,-.093,.213,.55,.19).rotation.z=-s*.27
+ball(h,white,s*.34,-.235,-.55,.46,.245,.17).rotation.z=s*.34
+}
+ball(h,0x301b26,s*.304,.04,-.712,.087,.111,.039)
+ball(h,white,s*.304-.024,.078,-.75,.036,.035,.012)
+ball(h,0xff8899,s*.495,-.151,-.62,.102,.061,.043)
+ball(h,white,s*.083,-.16,-.703,.144,.114,.074)
+}
+ball(h,skin===1?trim:ink,0,-.103,-.788,.072,.048,.034)
+if(skin===2){cyl(h,0x4ea439,0,.717,0,.037,.27);ball(h,0x6ad840,.13,.831,0,.195,.07,.105).rotation.z=.45}
+box(g,trim,0,1.351,0,1,.14,.83)
+}else if(!id){
 ball(h,white,0,0,0,.876,.735,.73)
 let cap=new T.SphereGeometry(1,64,20,0,pi*2,0,1.2),p=cap.attributes.position
 for(let i=0;i<p.count;i++){let a=1.2*Math.floor(i/65)/20,b=2*pi*(i%65)/64;a+=.256*abs(sin(2*b))*(a/1.2);p.setXYZ(i,-cos(b)*sin(a),cos(a),sin(b)*sin(a))}
@@ -98,7 +177,22 @@ for(let s of [-1,1]){ball(h,0x38ffff,s*.26,0,-.73,.067,.18,.03);cyl(h,ink,s*.72,
 cyl(h,ink,0,.72,0,.035,.35);ball(h,gold,0,.94,0,.115,.115,.115)
 }
 return {root,g,h,tyres,flame,id,color}}
-const cars=[red,0xffa000,0x995aff,0x26da99,0x3281ff,0xff57aa].map((c,i)=>kart(i,c)),me=cars[0]
+const cars=[red,0xffa000,0x995aff,0x26da99,0x3281ff,0xff57aa].map((c,i)=>kart(i,c))
+let me=cars[0],garage=new Map([[0,me]])
+const pref='star-kart-choice-'+(new URLSearchParams(location.search).get('studentId')||'guest')
+try{let p=JSON.parse(localStorage.getItem(pref));if(p&&Number.isInteger(p[0])&&drivers[p[0]]&&Number.isInteger(p[1])&&specs[p[1]])[driver,model]=p}catch{}
+function choose(d,k){
+driver=(driver+d+4)%4;model=(model+k+4)%4
+me.root.visible=false
+let key=driver*4+model,spec=specs[model]
+if(!garage.has(key))garage.set(key,kart(0,spec[1],driver,model))
+me=cars[0]=garage.get(key);me.root.visible=true
+$('driver').textContent=drivers[driver];$('car').textContent=spec[0];$('tune').textContent=spec[6]+'　·　極速 '+Math.round(spec[2]*3.6)+' km/h'
+try{localStorage.setItem(pref,JSON.stringify([driver,model]))}catch{}
+}
+$('dPrev').onclick=()=>choose(-1,0);$('dNext').onclick=()=>choose(1,0)
+$('kPrev').onclick=()=>choose(0,-1);$('kNext').onclick=()=>choose(0,1)
+choose(0,0)
 
 const themes=[
 ['晴空海岸','#38acfa','#c3f6ff',0x18bed9,0x83da49,0x299d69,2,.15,0],
@@ -109,12 +203,12 @@ const themes=[
 const routes=themes.map(([name,top,low,ground,hill,leaf,n,k,f],j)=>{
 let pts=[]
 for(let i=0;i<48;i++){
-let a=i*pi/24,r=(110+7*j)*(1+k*cos(n*a+f)+.066*sin(3*a+.6))
+let a=i*pi/24,r=(110+7*j)*(1+k*cos(n*a+f)+.066*sin(3*a+.6)+(.028+.006*j)*sin((4+j)*a+.55*j))
 pts.push(new V(r*cos(a)*1.13,0,-r*sin(a)*.85))}
 let curve=new T.CatmullRomCurve3(pts,true);curve.arcLengthDivisions=1800
 let len=curve.getLength(),path=curve.getSpacedPoints(800)
 return {name,top,low,ground,hill,leaf,len,path,curve}})
-let stage,idx,route,L,seed,pads,spin=[],roadMats=[]
+let gates=[],impact=0;let stage,idx,route,L,seed,pads,spin=[],roadMats=[]
 function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
 function at(s,x=0){let v=((s/L%1)+1)%1*800,i=Math.floor(v)%800,a=route.path[i],b=route.path[i+1],dir=b.clone().sub(route.path[(i+799)%800]).lerp(route.path[(i+2)%800].clone().sub(a),v%1).normalize(),side=new V(-dir.z,0,dir.x),pos=a.clone().lerp(b,v%1).addScaledVector(side,x)
 return {pos,dir,side,yaw:Math.atan2(-dir.x,-dir.z)}}
@@ -168,6 +262,25 @@ pads=[.09,.24,.39,.54,.69,.84].map((p,i)=>({s:p*L,x:((i+j)%3-1)*4}))
 for(let pad of pads){let {pos,yaw}=at(pad.s,pad.x),o=group(stage);o.position.copy(pos);o.rotation.y=yaw
 box(o,0x00cdff,0,.04,0,3.8,.06,6)
 for(let k of [-2,0,2])for(let d of [-1,1])box(o,white,d*.74,.081,k,1.83,.025,.52).rotation.y=-d*.52}
+
+gates=[.165,.465,.765,.315,.615,.925,.204,.506,.806,.355,.655].slice(0,[3,4,6,8,11][j]).sort((a,b)=>a-b).map((f,i)=>{
+let side=(i%2?1:-1),edge=[-1,-.3,.2,.55,.85][j],s=L*f
+let a=at(s),o=group(stage);o.position.copy(a.pos);o.rotation.y=a.yaw
+let width=7.75+edge,x=side*(7.75-edge)/2
+box(o,ink,x,.59,0,width,1.15,.73)
+for(let t=0;t<8;t++){
+let xx=x+(t-3.5)*width/8
+box(o,t%2?0xff4e18:white,xx,.62,.39,width/8,.85,.08).rotation.z=side*.24
+}
+for(let t of [-1,1]){
+let xx=x+t*(width/2-.35)
+box(o,ink,xx,1.26,0,.21,.5,.2);ball(o,0xffbf00,xx,1.57,0,.22,.22,.22)}
+let sign=group(o);sign.position.set(x,1.99,0)
+box(sign,ink,0,0,0,2.6,1.58,.18)
+for(let t of [-1,1])for(let v of [-1,1])box(sign,0xffdf10,t*.51,v*.27,.11,.82,.23,.08).rotation.z=v*side*.75
+for(let t of [4,7,10])box(o,0xff8b18,x,.048,t,width,.03,.31)
+return {s,side,edge}
+})
 let a=at(0),arch=group(stage);arch.position.copy(a.pos);arch.rotation.y=a.yaw
 for(let d of [-1,1])box(arch,0x1765ce,d*8,3.7,0,.73,7.4,.9)
 box(arch,ink,0,6.8,0,17.5,1.9,.82)
@@ -176,14 +289,14 @@ roadMats.push(banner);mesh(arch,new T.PlaneGeometry(),banner,0,6.8,-.43,16,1.82,
 for(let i=0;i<24;i++)for(let k=0;k<3;k++)box(arch,(i+k)%2?white:ink,(i-11.5)*.625,.032,k*.625,.627,.025,.63)
 batch(stage)
 Array.from($('tracks').children).forEach((b,i)=>b.classList.toggle('selected',i===j))
-$('info').textContent=Math.round(L)+' m ／ 圈　·　3 圈　·　5 位 AI'
+$('info').textContent=Math.round(L)+' m　·　'+gates.length+' 道路障／圈　·　3 圈'
 cars.forEach(c=>c.root.visible=!c.id)
 }
 function trace(c,r,w,h,pad){
 let xs=r.path.map(v=>v.x),zs=r.path.map(v=>v.z),a=min(...xs),b=min(...zs),k=min((w-pad*2)/(max(...xs)-a),(h-pad*2)/(max(...zs)-b)),pt=v=>[w/2+(v.x-(a+max(...xs))/2)*k,h/2+(v.z-(b+max(...zs))/2)*k]
 c.beginPath();r.path.forEach(v=>c.lineTo(...pt(v)));c.closePath();c.lineJoin='round';c.strokeStyle='#102653dd';c.lineWidth=21;c.stroke();c.strokeStyle='white';c.lineWidth=10;c.stroke();return pt}
 routes.forEach((r,i)=>{
-let b=document.createElement('button');b.innerHTML='<canvas width="400" height="240"></canvas><i>0'+(i+1)+'</i><span>'+r.name+'</span>';b.onclick=()=>select(i);$('tracks').append(b)
+let b=document.createElement('button');b.innerHTML='<canvas width="400" height="240"></canvas><i>'+('★'.repeat(i+1))+'</i><span>'+r.name+'</span>';b.onclick=()=>select(i);$('tracks').append(b)
 let c=b.firstChild.getContext('2d'),f=c.createLinearGradient(0,0,0,155);f.addColorStop(0,r.top);f.addColorStop(1,r.low);c.fillStyle=f;c.fillRect(0,0,400,240)
 c.fillStyle='#fff9cc';c.beginPath();c.arc(321,48,31,0,7);c.fill()
 for(let t=0;t<24;t++){let x=t*18,y=75+sin(t*23)*29;c.fillStyle='#'+r.hill.toString(16).padStart(6,'0');if(i===4||i===2){c.fillRect(x,y,24,150);c.fillStyle=r.low;c.fillRect(x,y+8,24,4)}else{c.beginPath();c.moveTo(x-50,170);c.lineTo(x,y);c.lineTo(x+50,170);c.fill()}}
@@ -204,10 +317,10 @@ $('sound').onclick=()=>{initSound();muted=!muted;icon();beep(660)}
 function dialog(title,msg,btns){$('modal').hidden=false;$('title').textContent=title;$('msg').innerHTML=msg;$('buttons').replaceChildren()
 btns.forEach(([s,fn],i)=>{let b=document.createElement('button');b.textContent=s;if(!i)b.className='gold';b.onclick=()=>{$('modal').hidden=true;fn()};$('buttons').append(b)})}
 function home(){$("modal").hidden=true;run++;state='menu';$('menu').hidden=false;$('race').hidden=true;$('help').textContent='操作說明';$('hub').hidden=!q.has('returnUrl');cars.forEach(c=>c.root.visible=!c.id);keys={}}
-function pause(){if(state!=='run')return;state='pause';keys={};dialog('比賽暫停','按住 ↑ 加速，← → 轉向，↓ 煞車<br>壓過藍色箭頭加速，避開護欄與對手。',[['繼續比賽',()=>state='run'],['重新開始',start],['選擇賽道',home]])}
-$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>彎道會自動輔助轉向。壓過藍色箭頭<br>短暫加速，搶先跑完三圈！',[['知道了',()=>{}]]):pause()
+function pause(){if(state!=='run')return;state='pause';keys={};dialog('比賽暫停','按住 ↑ 加速，← → 轉向，↓ 煞車<br>依黃色箭頭閃避路障，藍色箭頭可加速。',[['繼續比賽',()=>state='run'],['重新開始',start],['選擇賽道',home]])}
+$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>星數越多，彎道與路障越難。<br>跟著黃色箭頭避開路障，藍色箭頭可加速。<br>雪地較滑，進彎前提早煞車。',[['知道了',()=>{}]]):pause()
 function start(){
-$("modal").hidden=true;run++;initSound();state='run';elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
+$("modal").hidden=true;run++;initSound();state='run';impact=0;elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
 cars.forEach((c,i)=>{Object.assign(c,{s:i?-4-Math.floor((i-1)/2)*5:-14,x:(i%2?-1:1)*2.23,v:0,vx:0,turbo:0,cool:0,target:0});c.root.visible=true})
 beep(440)}
 $('go').onclick=start
@@ -219,25 +332,32 @@ function fmt(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function tick(dt){
 let prev=elapsed;elapsed+=dt
 if(prev<0&&Math.floor(prev)!==Math.floor(elapsed))beep(elapsed>=0?900:440,.3)
-if(elapsed<0)return
+if(elapsed<0)return;impact=max(0,impact-dt)
 for(let c of cars){
 let i=c.id,s=(c.s+L)%L,d=at(c.s).dir,b=at(c.s+13).dir,bend=(d.x*b.z-d.z*b.x)/13,turn=(+!!keys.ArrowRight)-(+!!keys.ArrowLeft)
 c.turbo=max(0,c.turbo-dt);c.cool=max(0,c.cool-dt)
+let gate=gates.find(o=>o.s>s)
 if(i){
 let next=pads.find(p=>p.s>s+2)||pads[0],gap=(next.s-s+L)%L
 let goal=gap<35&&i<4?next.x:4.6*sin(c.s*.022+i*4)
 for(let o of cars)if(o.s>c.s&&o.s-c.s<9&&abs(o.x-c.x)<2.9)goal=o.x>0?-4:4
+if(gate&&gate.s-s<40+idx*2-i*1.7)goal=-gate.side*(3.45+.19*i)
 turn=max(-1,min(1,(goal-c.x)*.46))
 }
-let target=c.turbo?56:i?39-i*1.65+sin(i+c.s*.07)*2-min(7,abs(bend)*126):44
-let accel=i?13-i*.77:keys.ArrowDown?-33:keys.ArrowUp?16:-9
+let spec=specs[model],target=c.turbo?56:i?37+idx*.73-i*1.45+sin(i+c.s*.07)*2-min(8,abs(bend)*142):spec[2]
+let accel=i?13-i*.77:keys.ArrowDown?-33:keys.ArrowUp?spec[3]:-9
 c.v=max(0,c.v+(c.v>target?min(-13,accel):accel)*dt)
 if(c.turbo&&accel>0)c.v=min(56,c.v+20*dt)
-let drift=-bend*c.v*c.v*(i?.055:.125)
-c.vx+=((turn*13+drift)*min(1,c.v/8)-c.vx)*min(1,dt*6)
+let drift=-bend*c.v*c.v*(i?.055:(.135+.014*idx)*spec[5])
+c.vx+=((turn*(i?13:spec[4])+drift)*min(1,c.v/8)-c.vx)*min(1,dt*(idx===3?3.75:6))
 c.x+=c.vx*dt
 if(abs(c.x)>7.13){c.x=Math.sign(c.x)*7.12;c.vx=-Math.sign(c.x)*4.2;c.v*=.78;if(!i)beep(98)}
-c.s+=c.v*dt/max(.79,1-c.x*bend)
+let ds=c.v*dt/max(.79,1-c.x*bend)
+if(gate&&s<gate.s&&s+ds>=gate.s&&c.x*gate.side>-(gate.edge+1.12)){
+c.v*=.42;c.turbo=0;c.vx=-gate.side*7
+if(!i){impact=.85;beep(85,.35)}
+}
+c.s+=ds
 if(!c.turbo&&pads.some(p=>abs(p.s-s)<3&&abs(c.x-p.x)<2.05)){c.turbo=1.35;if(!i)beep(810,.26)}
 }
 for(let c of cars)for(let o of cars)if(c.id<o.id&&abs(c.s-o.s)<3.35&&abs(c.x-o.x)<2.42){
@@ -248,7 +368,7 @@ if(me.s>=L*3)finish()
 }
 async function finish(){
 state='end';beep(1030,.6);let score=Math.round(1000*(7-rank)+max(0,4000-40*elapsed)),saved=false,demo=sid.toUpperCase()==='GUEST'||!sid.trim()||q.get('gasUrl')!==gas
-let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
+let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
 try{demo=demo||localStorage.getItem('starfleet_hub_demo_mode_v1')==='true';let key='starfleet_hub_history_v1',list=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([record,...list]));saved=true}catch{}
 if(parent!==window&&location.protocol!=='file:')parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},location.origin)
 dialog(rank===1?'冠軍！':'第 '+rank+' 名',route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分<br><small id="sync"></small>',[['再跑一次',start],['下一站',()=>{select((idx+1)%5);start()}],['選擇賽道',home],...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
@@ -258,9 +378,13 @@ if(!demo)try{await fetch(gas,{method:'POST',mode:'no-cors',headers:{'Content-Typ
 function hud(){
 $('stats').innerHTML='<b>'+rank+'</b> / 6　｜　'+min(3,max(1,Math.floor(me.s/L)+1))+' / 3 圈　'+fmt(max(0,elapsed))
 $('count').textContent=elapsed<0?Math.ceil(-elapsed):elapsed<.8?'GO!':''
+let s=(me.s+L)%L,gate=gates.find(o=>o.s>s&&o.s-s<63),warn=$('warning')
+warn.hidden=elapsed<0||(!gate&&!impact)
+if(!warn.hidden)warn.textContent=impact?'撞上路障！':(gate.side===1?'◀ 靠左':'靠右 ▶')+'　'+Math.ceil(gate.s-s)+' m'
 $('boost').textContent=me.turbo?'⚡ BOOST':''
 $('speed').innerHTML='<b>'+Math.round(me.v*3.6)+'</b> km/h'
 let c=$('map').getContext('2d');c.clearRect(0,0,320,280);let pt=trace(c,route,320,280,23)
+for(let g of gates){let [x,y]=pt(at(g.s).pos);c.fillStyle='#ff681c';c.fillRect(x-5,y-5,10,10)}
 for(let car of [...cars].reverse()){c.beginPath();c.arc(...pt(car.root.position),car.id?9:14,0,7);c.fillStyle='#'+car.color.toString(16).padStart(6,'0');c.fill();c.lineWidth=4;c.strokeStyle=car.id?'#112345':'white';c.stroke()}}
 function draw(t){
 let dt=min(.12,(t-last)/1000);last=t
@@ -268,19 +392,20 @@ while(dt>0&&state==='run'){tick(min(dt,.016));dt-=.016}
 let menu=state==='menu'
 if(engine){engine.frequency.value=48+me.v*2||48;volume.gain.value=!muted&&state==='run'?.045:0}
 for(let c of cars)if(c.root.visible){
-let a=at(menu?52:c.s,menu?0:c.x)
+let a=at(menu?36:c.s,menu?0:c.x)
 c.root.position.copy(a.pos);c.root.rotation.y=a.yaw;c.g.rotation.y=menu?0:-c.vx*.022;c.h.rotation.y=menu?-.44+sin(t*.001)*.08:-c.vx*.02;c.h.position.y=1.98+.019*sin(t*.004)
 c.flame.visible=!menu&&c.turbo>0;c.flame.scale.z=.68+.26*sin(t*.041)
 for(let w of c.tyres)if(!menu&&state==='run')w.rotation.x=-c.s*2
 }
 camera.clearViewOffset()
 if(menu){
-let a=at(52),dist=portrait?max(9.8,4.94/camera.aspect):max(6.98,9.55/camera.aspect)
+let a=at(36),dist=portrait?max(10.8,5.45/camera.aspect):max(7.45,9.8/camera.aspect)
 camera.position.copy(a.pos).addScaledVector(a.dir,dist*.8).addScaledVector(a.side,dist*.6);camera.position.y=1.25+dist*.218
-camera.lookAt(a.pos.clone().setY(1.22));camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.182,innerHeight*(portrait?-.006:.094),innerWidth,innerHeight)
+camera.lookAt(a.pos.clone().setY(1.22));camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.182,innerHeight*(portrait?-.042:.094),innerWidth,innerHeight)
 }else{
 let a=at(me.s,me.x);camera.position.copy(a.pos).addScaledVector(a.dir,portrait?-9.3:-8.45);camera.position.y=4.8;camera.lookAt(at(me.s+7,me.x*.76).pos.clone().setY(.32));hud()}
 renderer.render(scene,camera);requestAnimationFrame(draw)}
 requestAnimationFrame(draw)
+
 
 </script></body></html>
