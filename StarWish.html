@@ -54,7 +54,17 @@ header{padding:9px 3%;gap:4px}.brand{font-size:16px}.brand i{font-size:24px}nav{
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(min-width:841px){.reveal.grid{width:min(100%,calc(170vh - 465px));min-width:590px;margin-inline:auto;gap:10px}.reveal.grid .card{max-height:26vh;width:fit-content;margin:auto}.reveal.grid .card img{max-height:calc(26vh - 8px);width:auto;max-width:100%;object-fit:contain}.reveal.grid .tile b{font-size:12px}.reveal.grid .tile{line-height:1.38}.reveal.grid .tile small{margin-top:3px}}
 #body .grid .tile b{display:block;overflow-wrap:anywhere}
-@media(max-width:480px){nav{gap:1px}nav button{font-size:12px;padding:4px 2px}} </style>
+@media(max-width:480px){nav{gap:1px}nav button{font-size:12px;padding:4px 2px}} 
+.driveBox{line-height:1.6;background:#071736aa;padding:16px;border-radius:14px}
+.driveBox strong,.driveBox a{color:var(--gold)}
+.driveBox p{margin:10px 0;font-size:15px}
+.driveBox button,#toDrive{display:block;width:100%;padding:11px 6px;text-align:center;border-radius:10px;font-weight:bold}
+#toDrive{color:white;background:#2454a7;border:1px solid #80bdff;text-decoration:none;margin-top:10px}
+#toDrive:hover{background:#3267bc}
+#body summary{cursor:pointer;color:#b3dbff}
+#body details input,#makeDraft{display:block;width:100%;margin:9px 0}
+#exports{margin:12px 0}
+</style>
 <body><canvas id="sky"></canvas>
 <header><a href="./index.html" style="text-decoration:none;color:inherit" class="brand" title="返回 LAPS"><i>✧</i> 龍安星圖</a><nav><button id="cloud">雲端</button><button id="book">我的圖鑑</button><button id="rank">收藏排行</button><button id="share">匯出收藏</button><button id="rules">召喚規則</button></nav>
 <div class="funds"><button id="user"></button><div class="wallet" title="原石"><i class="gem"></i><span id="gems">0</span></div><button id="music" aria-label="聲音設定">♫</button></div></header>
@@ -211,7 +221,20 @@ input.click()}
 function share(){
 if(!session.n)return modal('收藏尚空','先答題賺取原石，再召喚第一張卡吧！',[['去答題',study]])
 let file=album(),can=navigator.canShare?.({files:[file]})
-modal('匯出收藏','<p>收藏冊包含 '+Object.keys(session.bag).length+' 種卡圖與階層，下載後可離線開啟。若電腦已安裝雲端硬碟，請選擇同步資料夾儲存。</p><div class="row" id="exports"></div><label style="display:block">收件信箱（選填）<input type="email" autocomplete="off" placeholder="留空即可不寄送" id="email"></label><small>若要寄送，請下載郵件草稿，再用支援 .eml 的郵件程式開啟並確認送出。信箱不會記錄到排行或存檔。</small><p id="notice" role="status"></p>',[['下載收藏冊',()=>download(file,file.name)],['製作郵件草稿',draft],['關閉',closeSheet]])
+modal('匯出收藏',`<section class="driveBox">
+<strong>Google Drive · ${Object.keys(session.bag).length} 種卡牌</strong>
+<p>先下載收藏冊，再用學校 Google 帳號登入收藏頁，選取剛下載的 Star-Collection.html。</p>
+<button class="gold" id="getAlbum">① 下載收藏冊</button>
+<a id="toDrive" href="https://script.google.com/a/macros/laps.tyc.edu.tw/s/AKfycbx93clkpIiKhezJu30N1qXifaWOG50X5IxTHvcPVg4fGmn8xyRaNeDikA4zA2SLTNjVzw/exec" target="_blank" rel="noopener noreferrer">② 開啟收藏頁，儲存至 Google Drive ↗</a>
+<p>想收到資料夾連結？在收藏頁填寫登入的本人信箱，留白就不寄信。每次儲存會建立新資料夾。</p>
+<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/drive/search?q=type%3Afolder%20%E6%98%9F%E8%BB%8C%E6%94%B6%E8%97%8F">在雲端硬碟尋找「星軌收藏」↗</a>
+</section><p id="notice" role="status"></p>
+<details><summary>其他分享方式與郵件草稿</summary><div class="row" id="exports"></div>
+<label>收件信箱<input type="email" autocomplete="off" placeholder="僅用於郵件草稿" id="email"></label>
+<small>請用支援 .eml 的郵件程式開啟草稿，再確認寄出收藏冊附件。</small>
+<button id="makeDraft">製作郵件草稿</button></details>`,[['關閉',closeSheet]])
+$('getAlbum').onclick=()=>{download(file,file.name);$('notice').textContent='已要求下載。請確認檔案已存好，再前往收藏頁。'}
+$('makeDraft').onclick=draft
 function extra(title,fn){let b=document.createElement('button');b.textContent=title;b.onclick=async()=>{try{await fn()}catch(e){if(e.name!=='AbortError')$('notice').textContent='此裝置不支援，請改用下載收藏冊。'}};$('exports').append(b)}
 if(window.showSaveFilePicker)extra('另存到同步資料夾',async()=>{let h=await showSaveFilePicker({suggestedName:file.name});let w=await h.createWritable();await w.write(file);await w.close();$('notice').textContent='已儲存至所選位置。'})
 if(can)extra('分享至其他 App',()=>navigator.share({files:[file],title:'星軌收藏'}))
