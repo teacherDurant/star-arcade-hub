@@ -54,9 +54,9 @@ header{padding:9px 3%;gap:4px}.brand{font-size:16px}.brand i{font-size:24px}nav{
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(min-width:841px){.reveal.grid{width:min(100%,calc(170vh - 465px));min-width:590px;margin-inline:auto;gap:10px}.reveal.grid .card{max-height:26vh;width:fit-content;margin:auto}.reveal.grid .card img{max-height:calc(26vh - 8px);width:auto;max-width:100%;object-fit:contain}.reveal.grid .tile b{font-size:12px}.reveal.grid .tile{line-height:1.38}.reveal.grid .tile small{margin-top:3px}}
 #body .grid .tile b{display:block;overflow-wrap:anywhere}
-</style>
+@media(max-width:480px){nav{gap:1px}nav button{font-size:12px;padding:4px 2px}} </style>
 <body><canvas id="sky"></canvas>
-<header><a href="./index.html" style="text-decoration:none;color:inherit" class="brand" title="返回 LAPS"><i>✧</i> 龍安星圖</a><nav><button id="book">我的圖鑑</button><button id="rank">收藏排行</button><button id="share">匯出收藏</button><button id="rules">召喚規則</button></nav>
+<header><a href="./index.html" style="text-decoration:none;color:inherit" class="brand" title="返回 LAPS"><i>✧</i> 龍安星圖</a><nav><button id="cloud">雲端</button><button id="book">我的圖鑑</button><button id="rank">收藏排行</button><button id="share">匯出收藏</button><button id="rules">召喚規則</button></nav>
 <div class="funds"><button id="user"></button><div class="wallet" title="原石"><i class="gem"></i><span id="gems">0</span></div><button id="music" aria-label="聲音設定">♫</button></div></header>
 <main><section id="hero"><div class="copy"><div class="eyebrow">✦　ASTRAL ARCHIVE　✦</div><h1>星軌召喚</h1><p>解開學科謎題，收集原石。<br>召喚五星核心，尋找六星守護者龍小安。</p>
 <div class="row"><button class="gold" id="study">✦　答題賺原石</button><button class="plain" id="preview">查看卡池 ›</button></div><div class="stats" id="counts"></div></div>
@@ -84,6 +84,7 @@ let who=launch||store.active
 function load(){let id=(launch?'laps:':'@')+who;session=store.profiles[id]??={name:(launch?String(profile.name||'學員'):who)||who,g:0,p:0,bag:{},n:0,correct:0,last:[],recent:[]};refresh()}
 function save(){try{localStorage.setItem(key,JSON.stringify(store));return true}catch{return false}}
 function refresh(){
+$('cloud').textContent=pass?'已同步':'雲端';
 $('user').textContent=session.name.slice(0,8)+' ▾';$('gems').textContent=session.g
 $('counts').innerHTML=[['收藏',Object.keys(session.bag).length+' / 43'],['累計抽卡',session.n],['五星核心',Object.keys(session.bag).filter(i=>cards[i].r===5).length+' / 12']].map(([a,b])=>'<div>'+a+'<b>'+b+'</b></div>').join('')
 $('progress').textContent=session.p+' / 90';$('fill').style.width=session.p/90*100+'%';$('remain').textContent='最多再抽 '+(90-session.p)+' 次，必得五星核心。'
@@ -100,7 +101,7 @@ for(let [label,fn] of actions){let b=document.createElement('button');b.textCont
 if(!$('sheet').open)$('sheet').showModal();$('sheet').scrollTop=0
 }
 $('close').onclick=closeSheet;$('sheet').onclose=()=>{epoch++;$('burst').width=1}
-$('user').onclick=()=>{if(launch)return modal('平台學員',esc(session.name)+' · 進度儲存在這台裝置。',[['返回平台',()=>location.href='./index.html']])
+$('user').onclick=()=>{if(pass)return cloudPanel();if(launch)return modal('平台學員',esc(session.name)+' · 進度儲存在這台裝置。',[['返回平台',()=>location.href='./index.html']])
 modal('選擇收藏者','<p>每個暱稱有自己的原石與圖鑑。這是本機共用進度，請勿填寫真名或信箱。</p><input id="nickname" maxlength="12" placeholder="輸入新暱稱"><div class="row" id="existing"></div>',[['使用暱稱',()=>switchUser($('nickname').value.trim())]])
 for(let k in store.profiles){if(!k.startsWith('@'))continue;let b=document.createElement('button');b.textContent=k.slice(1);b.onclick=()=>switchUser(k.slice(1));$('existing').append(b)}}
 function switchUser(v){if(!v||v.includes('@'))return;who=store.active=v;load();save();closeSheet()}
@@ -123,10 +124,11 @@ function summon(n){
 if(locked)return
 let cost=n===10?900:100
 if(session.g<cost)return modal('原石不足','還差 '+(cost-session.g)+' 原石。答對一題可獲得 50 原石。',[['前往答題',study],['返回',closeSheet]])
-locked=true;let prev=JSON.stringify(session);session.g-=cost
+if(pass)return requestCard('draw',{count:n});locked=true;let prev=JSON.stringify(session);session.g-=cost
 let list=session.last=Array.from({length:n},()=>draw(session))
 if(!save()){Object.assign(session,JSON.parse(prev));locked=false;return modal('儲存失敗','已取消抽卡。請確認瀏覽器允許本機儲存。')}
-refresh();let best=Math.max(...list.map(e=>cards[e.id].r))
+refresh();animateDraw(list)}
+function animateDraw(list){let best=Math.max(...list.map(e=>cards[e.id].r))
 modal('星門開啟','<div style="text-align:center;padding:55px 0;color:'+colors[best]+'"><div style="font:100px Georgia;animation:spin 1.5s linear infinite;text-shadow:0 0 40px currentColor">✧</div>星光正在匯聚</div>',[['跳過特效',()=>{locked=false;results(list)}]])
 let id=epoch
 for(let i=0;i<8;i++)note(196*2**(i/4),.75,i*.105,'triangle')
@@ -152,8 +154,8 @@ modal(preview?'卡池預覽':'我的圖鑑','<div class="row" id="tabs"></div><d
 if(!preview){let imp=document.createElement('button');imp.textContent='讀取收藏冊';imp.onclick=importBook;$('tabs').append(imp)}if(!preview&&session.last.length){let b=document.createElement('button');b.textContent='上次抽卡';b.onclick=()=>results(session.last);$('tabs').append(b)}for(let k of [0,6,5,4,3]){let b=document.createElement('button');b.textContent=k?k+' 星':'全部';b.onclick=()=>book(preview,k);if(r===k)b.className='gold';$('tabs').append(b)}
 bindTiles(()=>book(preview,r),preview)}
 $('book').onclick=()=>book();$('preview').onclick=()=>book(true);$('one').onclick=()=>summon(1);$('ten').onclick=()=>summon(10)
-$('rules').onclick=()=>modal('召喚規則','<p>單抽 100 原石，十連抽 900 原石。每次可重複抽中同一卡，首次為 1 階，每多一張升 1 階。</p><table><tr><th>星級</th><th>卡種</th><th>一般抽取率</th></tr>'+[6,5,4,3].map((r,i)=>'<tr style="color:'+colors[r]+'"><td>'+r+' 星 '+ranks[r]+'</td><td>'+cards.filter(c=>c.r===r).length+'</td><td>'+['0.01%','1%','10%','88.99%'][i]+'</td></tr>').join('')+'</table><p>同星級內等機率。連續 89 抽沒有五星，第 90 抽固定為五星。抽到五星重計，六星不重計。保底抽不抽六星。十連逐張計算，跨次保留進度。</p><small>原石只靠答題取得，無儲值、交易或兌現。進度存在這台裝置的瀏覽器。</small>')
-$('rank').onclick=()=>{let rows=Object.values(store.profiles).filter(x=>x.n).sort((a,b)=>Object.keys(b.bag).length-Object.keys(a.bag).length||b.n-a.n)
+$('rules').onclick=()=>modal('召喚規則','<p>單抽 100 原石，十連抽 900 原石。每次可重複抽中同一卡，首次為 1 階，每多一張升 1 階。</p><table><tr><th>星級</th><th>卡種</th><th>一般抽取率</th></tr>'+[6,5,4,3].map((r,i)=>'<tr style="color:'+colors[r]+'"><td>'+r+' 星 '+ranks[r]+'</td><td>'+cards.filter(c=>c.r===r).length+'</td><td>'+['0.01%','1%','10%','88.99%'][i]+'</td></tr>').join('')+'</table><p>同星級內等機率。連續 89 抽沒有五星，第 90 抽固定為五星。抽到五星重計，六星不重計。保底抽不抽六星。十連逐張計算，跨次保留進度。</p><small>原石只靠答題取得，無儲值、交易或兌現。可選擇本機或雲端存檔，兩者分開計算。</small>')
+$('rank').onclick=()=>{if(pass)return requestCard('rank');let rows=Object.values(store.profiles).filter(x=>x.n).sort((a,b)=>Object.keys(b.bag).length-Object.keys(a.bag).length||b.n-a.n)
 modal('收藏排行','<p>本機排名先比不同卡種數，再比總抽數。</p>'+(rows.length?'<table><tr><th>名次</th><th>玩家</th><th>總抽</th><th>新卡種</th><th>最新收藏</th></tr>'+rows.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td>'+x.n+'</td><td>'+Object.keys(x.bag).length+'</td><td>'+x.recent.slice(0,2).map(id=>cards[id].name).join('、')+'</td></tr>').join('')+'</table>':'還沒有人抽卡。'))}
 
 const bank={
@@ -177,7 +179,7 @@ if(!decks[subject]?.length)decks[subject]=shuffle(bank[subject])
 let item=decks[subject].pop()
 if(subject==='英語'){let v=Math.random()<.5?0:1;return [subject,'「'+item[v]+'」的意思是？',item[1-v],...shuffle(bank.英語.filter(x=>x!==item)).slice(0,3).map(x=>x[1-v])]}
 return [subject,...item.split('|')]}
-function study(){
+function study(){if(pass)return cloudStudy();
 let [s,t,...ans]=quiz(),done=false
 modal('學科試煉','<div class="row"><select id="sub" aria-label="科目">'+['綜合','數學',...Object.keys(bank)].map(k=>'<option>'+k+'</option>').join('')+'</select><select id="grade" aria-label="數學年級">'+[1,2,3,4,5,6].map(g=>'<option value="'+g+'">數學 '+g+' 年級</option>').join('')+'</select></div><div class="note">'+s+'　·　答對 +50 原石　｜　現有 <b id="wallet">'+session.g+'</b></div><div id="question">'+t+'</div><div class="answers" id="answers"></div><div id="feedback" role="status">選擇正確答案</div>',[['下一題',study],['返回召喚',closeSheet]])
 $('sub').value=sub;$('grade').value=grade;$('grade').hidden=!['數學','綜合'].includes(sub)
@@ -238,5 +240,53 @@ for(let i=0;i<3;i++){c.beginPath();c.arc(0,0,size*(.18+i*.13)*Math.sqrt(u),0,7);
 for(let [d,s,k] of pts){let x=size*s*(1-(1-u)**3);c.save();c.rotate(d+u*.2);c.fillRect(x,0,k*4*(1-u),k*.55);c.fillRect(x+k,-k,k*.5,2*k);c.restore()}
 c.restore();requestAnimationFrame(frame)}
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)requestAnimationFrame(frame)}
+const cloudUrl='https://script.google.com/macros/s/AKfycbwOi5c5UJR28WF85QWEOm7EzaBa5XQ_-1BVUOvOd1MnusOCJz7ULfnaSYM-BJqr2Rec/exec'
+let pass='',busy=false
+function cloudPanel(){
+if(!launch)return modal('雲端收藏','請先從 LAPS 平台登入學號，再從教學遊戲開啟星軌召喚。',[['前往平台',()=>location.href='./index.html']])
+if(pass)return modal('雲端收藏','目前以 '+esc(session.name)+' 遊玩。切回本機不會刪除雲端存檔。',[['重新同步',()=>requestCard('load')],['切回本機',()=>{pass='';load();closeSheet()}]])
+modal('開啟雲端存檔','<p>學號 '+esc(launch)+'　·　請輸入老師提供的收藏碼。</p><input type="password" autocomplete="off" maxlength="13" id="secret" placeholder="個人收藏碼"><p class="note">本機與雲端分開計算。首次使用雲端從零開始，不覆蓋本機收藏。離開網頁後須重新輸入。</p>',[['連接雲端',()=>{let v=$('secret').value.trim().toUpperCase();if(!/^K[A-F0-9]{12}$/.test(v))return $('secret').focus();requestCard('load',{},v)}],['取消',closeSheet]])
+}
+$('cloud').onclick=cloudPanel
+$('sheet').addEventListener('cancel',e=>{if(busy)e.preventDefault()})
+async function requestCard(op,extra={},auth=pass){
+if(busy)return
+busy=true;modal('星圖同步中','正在確認雲端紀錄…');$('close').disabled=true
+let response
+try{
+if(op==='load'){
+let probe=await (await fetch(cloudUrl+'?action=ping&t='+Date.now(),{cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)})).json()
+if(probe.starWish!==1)throw Error('尚未啟用新版後台。')
+}
+let res=await fetch(cloudUrl,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(35000),body:JSON.stringify({action:'starWish',op,id:launch,code:auth,request:crypto.randomUUID(),rev:session.rev,...extra})})
+response=await res.json()
+if(!response.ok||(!response.state&&!response.rows))throw Error(response.error||'無法確認存檔')
+}catch(err){
+modal('本次未確認',esc(err.message)+'<p>如果剛剛有答題或抽卡，請先重新同步。可在圖鑑查看上次抽卡結果。</p>',[[pass?'重新同步':'返回',pass?()=>requestCard('load'):cloudPanel],['關閉',closeSheet]])
+return
+}finally{busy=false;$('close').disabled=false}
+if(op==='rank'){
+modal('全校收藏排行','<small>依不同卡種數排序，同分比較總抽數。五星與六星包含重複卡。</small><table><tr><th>玩家</th><th>新卡種</th><th>總抽</th><th>五星</th><th>六星</th></tr>'+response.rows.map((a,i)=>'<tr><td>'+(i+1)+' '+esc(a.name)+'</td><td>'+a.unique+'</td><td>'+a.n+'</td><td>'+a.five+'</td><td>'+a.six+'</td></tr>').join('')+'</table>',[['關閉',closeSheet]],true);return
+}
+pass=auth;session=response.state;refresh()
+if(op==='draw'){locked=true;animateDraw(session.last);return}
+if(op==='question'){
+let q=response.question
+modal('雲端試煉 · '+q.subject,'<div id="question">'+esc(q.text)+'</div><div class="answers" id="answers"></div>',[['切換科目',cloudStudy],['返回',closeSheet]])
+for(let choice of q.choices){let b=document.createElement('button');b.textContent=choice;b.onclick=()=>requestCard('answer',{choice});$('answers').append(b)}return
+}
+if(op==='answer'){
+let hit=response.answer===extra.choice;note(hit?880:180)
+modal(hit?'答對了！ +50 原石':'再接再厲','正確答案是「'+esc(response.answer)+'」。目前有 '+session.g+' 原石。',[['下一題',nextCloud],['切換科目',cloudStudy],['返回召喚',closeSheet]]);return
+}
+modal('雲端已同步','已載入 '+esc(session.name)+' 的 '+session.n+' 張卡牌、'+session.g+' 原石。',[['開始遊玩',closeSheet]])
+}
+function nextCloud(){requestCard('question',{subject:sub,grade})}
+function cloudStudy(){
+modal('雲端學科試煉','答對一題獲得 50 原石。<div class="row"><select id="subject">'+['綜合','數學','國語','英語','自然','社會'].map(x=>'<option>'+x+'</option>').join('')+'</select><select id="year">'+[1,2,3,4,5,6].map(x=>'<option value="'+x+'">數學 '+x+' 年級</option>').join('')+'</select></div>',[['取得題目',()=>{sub=$('subject').value;grade=Number($('year').value);nextCloud()}],['返回',closeSheet]])
+$('subject').value=sub;$('year').value=grade
+}
+
 sky();onresize=sky;load();showcase()
 </script></body></html>
+
