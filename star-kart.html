@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>星速卡丁 · STAR KART</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>星速卡丁 · STAR KART</title>
 <style>
 html,body{height:100%}body:has(#menu[hidden]) #player{visibility:hidden}*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#76d9ff;color:white;font:900 16px "Microsoft JhengHei",sans-serif;overflow:hidden;--ink:#102653;--gold:#ffda32}body>canvas,#menu,#race,#modal{position:absolute;inset:0;width:100%;height:100%}button{cursor:pointer;font:inherit;border:none;color:inherit;background:var(--ink);border-radius:15px;padding:12px 19px;box-shadow:0 4px 0 #071636;transition:transform .15s}button:hover{transform:translateY(-3px)}button:active{transform:translateY(3px)}[hidden]{display:none!important}
 header,.row,#tracks,.actions{display:flex;align-items:center;gap:12px}header{position:absolute;top:3.5%;left:4%;right:4%;z-index:4}header button,header span,.glass{background:#0c234de6;border:1px solid #ffffff55;box-shadow:0 3px 8px #14336a25;border-radius:24px;padding:10px 17px;font-size:14px}header span{margin-right:auto}header svg{vertical-align:middle;width:20px;height:20px}#menu{background:linear-gradient(0deg,#091941ed,transparent 34%)}#hero{position:absolute;left:6%;top:37%;transform:translateY(-50%) skew(-8deg);filter:drop-shadow(0 6px 0 #112657);font-size:min(7.9vw,13vh);line-height:1.06;letter-spacing:-.05em}
@@ -49,7 +49,42 @@ header button{flex-shrink:0}
 #music{width:100%;margin:10px 0 0;accent-color:#ffda32;cursor:pointer;height:26px}
 @media(max-width:380px){header button{padding:7px 8px}}
 </style>
-<body><canvas id="view"></canvas><header><span id="player"></span><button id="musicMenu" aria-label="背景音樂音量" title="背景音樂音量" aria-expanded="false" aria-controls="mixPanel">♫</button><button id="sound" aria-label="全部靜音" title="切換所有聲音 (M)"></button><div id="mixPanel" hidden><label for="music">背景音樂 <output id="musicPct"></output></label><input id="music" type="range" min="0" max="100" value="30"></div><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
+<body><style>
+/* Keep scrolling and simultaneous game controls, without double-tap zoom. */
+html,body{touch-action:none}
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+@media(any-pointer:coarse){input,select,textarea{font-size:max(16px,1em)!important}}
+#turnDevice{position:fixed;inset:0;margin:auto;width:100%;height:100%;max-width:none;max-height:none;padding:24px;box-sizing:border-box;border:0;background:radial-gradient(ellipse at 50% 35%,#173254,#030d1c 75%);color:white;text-align:center;font:500 16px/1.65 system-ui,sans-serif;touch-action:none;user-select:none}
+#turnDevice::backdrop{background:#030d1c}
+#turnDevice[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#turnDevice strong{font-size:clamp(22px,6vw,34px);line-height:1.4}
+#turnDevice span{color:#c0d5ee;max-width:19em}
+#turnDevice svg{width:88px;height:88px;color:#6ee4ff}
+</style>
+<dialog id="turnDevice" aria-labelledby="turnTitle">
+<svg viewBox="0 0 88 88" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+<rect x="8" y="35" width="72" height="40" rx="7"/><path d="M70 51v8M23 26a28 28 0 0 1 44-6l5 6m-14-1 14 1-1-14"/></svg>
+<strong id="turnTitle">請將裝置轉成橫向</strong>
+<span>本遊戲僅支援橫式畫面。若畫面沒有旋轉，請解除螢幕方向鎖定。</span>
+</dialog>
+<script>
+(()=>{
+ const gate=document.getElementById('turnDevice');
+ const portrait=matchMedia('(orientation: portrait)');
+ function sync(){
+   if(portrait.matches){
+     if(!gate.open)gate.showModal();
+   }else if(gate.open)gate.close();
+ }
+ gate.addEventListener('cancel',e=>e.preventDefault());
+ window.addEventListener('keydown',e=>{if(gate.open){e.stopImmediatePropagation();if(e.key==='Escape')e.preventDefault()}},true);
+ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+ window.addEventListener('resize',sync);
+ window.addEventListener('pageshow',sync);
+ portrait.addEventListener ? portrait.addEventListener('change',sync) : portrait.addListener(sync);
+ sync();
+})();
+</script><canvas id="view"></canvas><header><span id="player"></span><button id="musicMenu" aria-label="背景音樂音量" title="背景音樂音量" aria-expanded="false" aria-controls="mixPanel">♫</button><button id="sound" aria-label="全部靜音" title="切換所有聲音 (M)"></button><div id="mixPanel" hidden><label for="music">背景音樂 <output id="musicPct"></output></label><input id="music" type="range" min="0" max="100" value="30"></div><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
 <section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><div id="startRow"><button class="gold" id="go">單人比賽</button><button id="duo">雙人連線</button></div></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
 <section id="race" hidden><div class="glass" id="duoHud" hidden></div><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
 <div id="modal" hidden><article><h2 id="title"></h2><p id="msg"></p><div class="actions" id="buttons"></div></article></div>
@@ -475,6 +510,7 @@ let c=$('map').getContext('2d');c.clearRect(0,0,320,280);let pt=trace(c,route,32
 for(let g of gates){let [x,y]=pt(at(g.s).pos);c.fillStyle='#ff681c';c.fillRect(x-5,y-5,10,10)}
 for(let car of [...cars].reverse()){c.beginPath();c.arc(...pt(car.root.position),car.id?9:14,0,7);c.fillStyle='#'+car.color.toString(16).padStart(6,'0');c.fill();c.lineWidth=4;c.strokeStyle=car.id?'#112345':'white';c.stroke()}}
 function draw(t){
+if(state==='run'&&innerHeight>=innerWidth)pause()
 let dt=min(.12,(t-last)/1000);last=t
 while(dt>0&&state==='run'&&(!room||room.host&&!room.final)){tick(min(dt,.016));dt-=.016}
 let menu=state==='menu'
