@@ -1523,11 +1523,22 @@ function showTeam(n){
 function syncStart(n){
  if(n.host&&n.loaded&&n.otherLoaded&&!n.active){n.active=true;transmit(n,{t:'begin'})}
 }
+// Only the host selects a new duel position. The life snapshot carries it to the guest.
+function duelPoint(pts,p,other,dist){
+ const fresh=pts.filter(([x,z])=>!p.lastSpawn||hypot(x-p.lastSpawn[0],z-p.lastSpawn[1])>=5)
+ const pool=fresh.length?fresh:pts
+ const far=pool.filter(a=>dist(a)>=12)
+ const candidates=far.length?far:pool.slice().sort((a,b)=>dist(b)-dist(a)).slice(0,2)
+ const eyePos=linkEye(other)
+ const ranked=candidates.map(a=>({a,score:dist(a)+(visible(eyePos,[a[0],1.64,a[1]])?0:18)})).sort((a,b)=>b.score-a.score)
+ return ranked[Math.floor(Math.random()*Math.min(4,ranked.length))].a
+}
 function linkSpawn(away,initial){
  let n=net,p=away?n.remote:player,other=away?player:n.remote,first=n.host!==away
  let pts=[[0,17.9],[2,17.9],[-2,17.9],...starts].filter(([x,z])=>!inside(x,z,.42))
  let dist=([x,z])=>hypot(x-other.x,z-other.z)
- let [x,z]=initial?(first?pts[0]:n.duel?pts.slice().sort((a,b)=>dist(b)-dist(a))[0]:pts.find(a=>dist(a)>1.45&&dist(a)<6)||pts[1]):n.duel?pts.slice().sort((a,b)=>dist(b)-dist(a))[0]:pts.slice().filter(a=>dist(a)>1.5).sort((a,b)=>dist(a)-dist(b))[0]
+ let [x,z]=initial?(first?pts[0]:n.duel?pts.slice().sort((a,b)=>dist(b)-dist(a))[0]:pts.find(a=>dist(a)>1.45&&dist(a)<6)||pts[1]):n.duel?duelPoint(pts,p,other,dist):pts.slice().filter(a=>dist(a)>1.5).sort((a,b)=>dist(a)-dist(b))[0]
+ if(n.duel)p.lastSpawn=[x,z]
  Object.assign(p,{x,y:0,z,hp:100,yaw:n.duel?atan2(-x,z):0,pitch:0,crouch:0,vy:0,regen:0,speedX:0,speedZ:0,cd:0,flash:0,swap:0,kick:0,reload:0,ammo:respawnAmmo(),ads:0,weapon:0,until:0,safe:initial?0:n.sec+2,life:(p.life||0)+1})
  if(!away){eye=linkEye(p);clearKeys()}
  else n.fireAt=0
