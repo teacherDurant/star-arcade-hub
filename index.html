@@ -341,7 +341,7 @@
       var GAME_SLOTS = [
         { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '選擇車手與賽車，挑戰七條賽道。可與五位 AI 競速，或開房讓 2～4 人同場競速，電腦補足六車。', href: './star-kart.html' },
         { id: 'basket-rush', category: '3d', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 2–6 人連線', desc: '用房號邀朋友打 3V3，空位由電腦補上。突破、傳球、跨步上籃，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
-        { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '在五座戰區利用跳臺闖關，解鎖疾風手槍，或開房讓 2～4 人自由對戰、合作迎擊 AI。支援鍵盤滑鼠與觸控。', href: './DeadSignal.html' },
+        { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '在五座戰區利用跳臺闖關，執行爆破任務、解鎖疾風手槍，或開房讓 2～4 人自由對戰、合作迎擊 AI。支援鍵盤滑鼠與觸控。', href: './DeadSignal.html' },
         { id: 'voxel-survivor', category: '3d', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
         { id: 'reflex-rail', category: '2d', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
         { id: 'logic-grid', category: '2d', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
@@ -854,7 +854,7 @@
 function ranking(row,game){
         var raw = toSafeNumber(row.score,0), e=row.extraFields||{}, percent=100;
         if(game==='dead-signal'){
-          var stage=['先遣巡防','陣地防衛','最後防線'].indexOf(e.關卡);
+          var stage=e.關卡==='爆破行動'?2:['先遣巡防','陣地防衛','最後防線'].indexOf(e.關卡);
           var difficulty=['新兵','標準','精英'].indexOf(e.難度);
           if(e.關卡!=='個人對戰')percent+=Math.max(0,stage)*10+Math.max(0,difficulty)*15;
         }else if(game==='star-kart'){
@@ -865,7 +865,7 @@ function ranking(row,game){
         return {score:Math.round(raw*percent/100),label:'原分 '+raw.toLocaleString()+' × '+(percent/100).toFixed(2)};
       }
       function rankNote(id){
-        var note=id==='dead-signal'?'關卡依序加 0%、10%、20%，新兵、標準、精英再加 0%、15%、30%。個人對戰維持原分。':id==='star-kart'?'一星維持原分，每多一星加 10%，最高加 60%。':'';
+        var note=id==='dead-signal'?'先遣巡防加 0%、陣地防衛加 10%、最後防線與爆破行動加 20%，新兵、標準、精英再加 0%、15%、30%。個人對戰維持原分。':id==='star-kart'?'一星維持原分，每多一星加 10%，最高加 60%。':'';
         return note?'<div class="mt-2 text-xs text-teal-200">加權排名 · '+note+' 缺少資料的項目不加成。</div>':'';
       }
 
