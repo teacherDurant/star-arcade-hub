@@ -289,6 +289,7 @@ button{touch-action:manipulation}
 .fingerUI #actionPair{width:100%}.fingerUI #actionPair button{font-size:15px}
 .fingerUI #linkHUD{font-size:12px;top:17%;padding:4px 8px}
 @media(max-height:500px){#linkCopy{font-size:13px;margin-bottom:8px}#linkActions button{height:36px;min-height:36px}#onlinePanel h2{margin:4px 0}}
+#onlinePanel .panel{max-height:96dvh;overflow:auto}#onlinePanel .panel,#onlinePanel .panel *{touch-action:pan-y}@media(max-height:390px){#onlinePanel .panel{padding:9px 14px}#onlinePanel .kicker{display:none}#linkCopy{line-height:1.38}}
 </style></head>
 <body>
 <style>
@@ -390,7 +391,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <div class="intro">
 <h1>斷訊行動</h1><div class="sub">DEAD SIGNAL</div>
 <div class="menu">
-<div id="actionPair"><button id="start" class="mainbtn">單人行動</button><button id="onlineBtn" class="mainbtn">雙人連線</button></div>
+<div id="actionPair"><button id="start" class="mainbtn">單人行動</button><button id="onlineBtn" class="mainbtn">多人連線</button></div>
 <button id="pickMission" class="opt"><svg><use href="#location"/></svg>地圖與關卡</button>
 <button id="shopLink" class="opt"><svg><use href="#bag"/></svg>裝備商店 <span class="wallet"><svg><use href="#coin"/></svg><b id="credits">200</b></span></button>
 <button data-to="guide" class="opt"><svg><use href="#book"/></svg>作戰指南</button>
@@ -445,7 +446,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <div>跳躍<kbd>Space</kbd></div><div>裝填彈藥<kbd>R</kbd></div>
 <div>蹲下<kbd>C</kbd></div><div>切換武器<kbd>1 2 3 4 / 滾輪</kbd></div>
 <div>暫停<kbd>Esc / P</kbd></div><div>全螢幕 / 靜音<kbd>F / M</kbd></div></div>
-<p class="desc" style="margin:18rem 0 0">武器依序為自動步槍、霰彈槍、精準步槍及商店解鎖的 P-12 手槍。雙人模式統一使用原有三種槍。脫離火線後會自動回血，每波結束補滿彈藥與生命值。透過 LAPS 登入學號及姓名後，結算成績會送至平台。</p>
+<p class="desc" style="margin:18rem 0 0">武器依序為自動步槍、霰彈槍、精準步槍及商店解鎖的 P-12 手槍。連線模式統一使用原有三種槍。脫離火線後會自動回血，每波結束補滿彈藥與生命值。透過 LAPS 登入學號及姓名後，結算成績會送至平台。</p>
 </div></section>
 <section id="options" class="screen" hidden><div class="panel">
 <button class="close" aria-label="關閉"><svg><use href="#cross"/></svg></button>
@@ -1393,7 +1394,7 @@ function buildModels(){
  bulletMesh=mesh(()=>box(0,0,0,1,1,1,0xff7632,2));sparkMesh=mesh(()=>box(0,0,0,1,1,1,0xffd486,2))
 }
 function drawBots(reflect){
- for(let e of net?.remote?.hp?[...bots,partnerMesh()]:bots){
+ for(let e of net?.loaded?[...bots,...others4(net).filter(p=>p.hp).map(partnerMesh)]:bots){
  let d=e.dead?clamp(e.death/.53):0;
  let root=mat(T(e.x,(e.y||0)-max(0,e.death-.51)*1.46,e.z),Ry(e.angle),S(e.size,e.size-(e.duck||0)*.35,e.size),Rx(-d*1.57));
  let stride=sin(e.phase)*e.walk*(1-d);
@@ -1527,12 +1528,12 @@ let waves=[4,6,8],starts;const weap=()=>arsenal[player.weapon],defaultStarts=[[0
 let state='home',buttons={},player,bots=[],clockTime=0,wave=0,score,kills,shots,hits,heads,recent=0,remaining=0,spawnIn=0,intermission=-1,announce=0,chain=0,firing=false,aiming=false,hold=false,unlocked=false,lastMouse=null,modal=null,hints=[],hitIndicator=0,killIndicator=0,headIndicator=false,indicatorDir=0,injury=0,toastTimer,frameNow=0,frameCount=0,initialized=false;
 const respawnAmmo=()=>arsenal.slice(0,gunCount()).map(a=>({n:a.cap,r:a.reserve}));
 let net=null
-const modeName=()=>net.duel?'雙人對戰':'雙人合作'
+const modeName=()=> (net.count||net.ids.length)+(net.duel?' 人自由對戰':' 人合作')
 function disconnect(){
  if(net)closePanel()
  $('loading').hidden=true;
  const n=net;net=null
- if(n){clearInterval(n.timer);n.c?.close();n.peer?.destroy();mapId=n.map;levelId=n.level;applyLoadout()}
+ if(n){leave4(n);mapId=n.map;levelId=n.level;applyLoadout()}
  $('onlinePanel').hidden=$('linkHUD').hidden=$('linkCenter').hidden=true
  $('pause').querySelector('h2').textContent='行動暫停'
  $('pause').querySelector('.kicker').textContent='MISSION PAUSED'
@@ -1545,150 +1546,215 @@ function netPanel(title,html,actions){
 }
 function netHome(){
  home()
- netPanel('雙人連線','<b>'+field().name+'　／　'+mission().name+'</b><br>房主先在主選單選地圖與關卡。<br>雙方皆使用標準裝備，成績各自回傳。<br><small>透過 PeerJS 配對，請只與認識的同學分享房號。</small>',[['建立對戰房　1 vs 1',()=>openLink(true,true)],['建立合作房　2 vs AI',()=>openLink(true,false)],['輸入房號加入',joinLink],['返回主選單',home]])
+ netPanel('多人連線','<b>'+field().name+'　／　'+mission().name+'</b><br>房主先在主選單選地圖與關卡。<br>2～4 人皆使用標準裝備，成績各自回傳。<br><small>透過 PeerJS 配對，請只與認識的同學分享房號。</small>',[['建立自由對戰房',()=>openLink(true,true)],['建立合作房　對抗 AI',()=>openLink(true,false)],['輸入房號加入',joinLink],['返回主選單',home]])
 }
 function joinLink(){
  netPanel('加入房間','向房主取得六位數房號<input id="linkPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"><span id="linkHint"></span>',[['加入',()=>{let v=$('linkPin').value.trim();if(/^\d{6}$/.test(v))openLink(false,false,v);else $('linkHint').textContent='請輸入六位數字'}],['返回',netHome]])
  $('linkPin').onkeydown=e=>{if(e.key==='Enter')$('linkActions').firstChild.click()};$('linkPin').focus()
 }
-function transmit(n,data){if(n===net&&n.c?.open)n.c.send(data)}
-function openLink(host,duel,code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)){
- const n=net={host,duel,code,map:mapId,level:levelId,last:performance.now(),sent:0,sec:0,local:{k:0,d:0,h:0,hits:0,shots:0},away:{k:0,d:0,h:0,hits:0,shots:0},remote:null,delay:3,seq:0,rx:0,cache:[],reloads:[0,0,0]}
- const fail=msg=>{if(net!==n||n.end)return;home();netPanel('連線結束',msg,[['重新配對',netHome],['回主選單',home]])}
- n.fail=fail
- netPanel('連接中','正在連接配對服務…',[['取消',home]])
- try{
- let id='laps-signal-v1-'+code,p=n.peer=new Peer(host?id:undefined,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
- p.on('error',e=>{if(n.c?.open&&['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type))return
- fail(e.type==='peer-unavailable'?'找不到房間，請確認房號。':e.type==='unavailable-id'?'房號重複，請重新建房。':'配對失敗，請確認網路允許 WebRTC。')})
- p.on('open',()=>{
- if(net!==n)return
- if(host){n.wait=true;netPanel(modeName(),'請同學輸入房號<div class="pinDigits">'+code+'</div>'+field().name+'　·　等待另一位玩家…',[['取消建房',home]])}
- else bind(p.connect(id,{reliable:true,serialization:'json'}))
- })
- p.on('connection',c=>{if(!host||n.c||net!==n||c.serialization!=='json'){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),350)});return}bind(c)})
+// Four seats, one authoritative host. Seat numbers remain stable after disconnects.
+function wire4(c,m){if(c?.open)try{c.send(m)}catch{}}
+function send4(r,m){if(r.host){for(let c of r.links.values())wire4(c,m)}else wire4(r.conn,m)}
+function leave4(r){
+ r.closed=true;clearInterval(r.timer)
+ if(!r.settled&&!r.end)send4(r,{t:'bye'})
+ setTimeout(()=>r.peer?.destroy(),400)
+}
+function room4(r,h){
+ let {host,code}=r,name='laps-'+h.game+'-four-v1-'+code
+ Object.assign(r,{id:0,links:new Map(),ids:[0],members:{0:h.info()},last:performance.now(),sent:0})
+ const stopped=()=>r.closed||r.end||r.settled
+ const fail=msg=>{if(!stopped())h.fail(msg)}
+ function start4(){
+ if(stopped()||r.locked||r.ids.length<2)return
+ r.locked=true;r.count=r.ids.length
+ if(host)send4(r,{t:'go'})
+ h.start()
+ }
+ function lobby4(){
+ if(r.locked||stopped())return
+ if(host)for(let [id,c] of r.links)if(r.members[id])wire4(c,{t:'lobby',id,ids:r.ids,members:r.members,config:h.config()})
+ let names=r.ids.map(i=>(i===r.id?'◆ ':'')+'P'+(i+1)+(i===0?' 房主':'')+(i===r.id?'（你）':'')+h.label(r.members[i])).join(h.game==='kart'?'<br>':'　')
+ let html='房號 <strong style="color:#ffd555;font-size:1.36em;letter-spacing:.12em">'+code+'</strong>　'+r.ids.length+' / 4 人<br>'+h.desc()+'<br>'+names+'<br><small>'+(host?'滿 2 人即可開始，開局後無法加入。':'等待房主開始，請保持畫面開啟。')+'</small>'
+ h.panel(r.ids.length===4?'四人到齊':host?'等待玩家加入':'已加入房間',html,[...(host&&r.ids.length>=2?[['開始比賽',start4]]:[]),['離開房間',home]])
+ }
  function bind(c){
- n.c=c;n.wait=false;n.last=performance.now()
- c.on('close',()=>fail('對方已離開，本場不計分。'));c.on('error',()=>fail('連線中斷，請重新配對。'))
- c.on('open',()=>{if(host)transmit(n,{t:'room',m:mapId,l:levelId,d:duel})})
+ let id
+ function drop(){
+ if(stopped())return
+ if(!host)return fail('房主已離開或連線中斷。')
+ if(r.links.get(id)!==c)return
+ r.links.delete(id);delete r.members[id];r.ids=r.ids.filter(i=>i!==id)
+ if(r.locked)h.drop(id);else lobby4()
+ }
+ c.on('close',drop);c.on('error',drop)
+ c.on('open',()=>{
+ if(stopped())return c.close()
+ c.seen=performance.now();c.drop=drop
+ if(!host){wire4(c,{t:'hello',info:h.info()});return}
+ id=[1,2,3].find(i=>!r.links.has(i))
+ if(r.locked||id==null){wire4(c,{t:'full'});setTimeout(()=>c.close(),400);return}
+ r.links.set(id,c)
+ })
  c.on('data',m=>{
- if(net!==n||n.end||!m||typeof m!=='object')return
- n.last=performance.now()
- if(m.t==='full')return fail('房間已滿，每房限兩人。')
- if(m.t==='room'&&!host&&!n.paired&&Number.isInteger(m.m)&&maps[m.m]&&Number.isInteger(m.l)&&stages[m.l]){
- mapId=m.m;levelId=m.l;n.duel=!!m.d;n.paired=true;transmit(n,{t:'joined'});showTeam(n)}
- if(m.t==='joined'&&host&&!n.paired){n.paired=true;showTeam(n)}
- if(!n.paired)return
- if(m.t==='ready'&&!n.loading){n.ready=true;showTeam(n)}
- if(m.t==='loaded'){n.otherLoaded=true;syncStart(n)}
- if(m.t==='begin'&&!host&&n.loaded&&!n.active){n.active=true;n.delay=3}
- if(!n.active)return
+ if(stopped()||!m||typeof m!=='object')return
+ c.seen=r.last=performance.now()
+ if(m.t==='bye'){drop();c.close();return}
  if(host){
- if(m.t==='move')remoteMotion(n,m)
- if(m.t==='fire'&&n.delay<=0&&n.remote.hp>0&&remoteMotion(n,m))linkShot(n,true)
- }else if(m.t==='world')takeWorld(n,m)
+ if(r.links.get(id)!==c)return
+ if(!r.locked&&m.t==='hello'&&!r.members[id]&&h.valid(m.info)){
+ r.members[id]=h.clean(m.info);r.ids.push(id);r.ids.sort((a,b)=>a-b);lobby4()
+ }
+ if(r.locked&&r.members[id])h.data(m,id,c)
+ }else{
+ if(m.t==='full')return fail('房間已滿或已開賽，請另開房間。')
+ if(m.t==='lobby'&&!r.locked&&Array.isArray(m.ids)&&m.ids.length<=4&&m.ids.includes(0)&&m.ids.includes(m.id)&&m.id>0&&m.members&&m.ids.every(i=>[0,1,2,3].includes(i)&&h.valid(m.members[i]))&&h.accept(m.config)){
+ r.id=m.id;r.ids=m.ids;r.members=m.members;r.ready=true;lobby4()
+ }
+ if(m.t==='go'&&r.ready)start4()
+ if(r.locked)h.data(m,0,c)
+ }
  })
  }
- n.timer=setInterval(()=>{
- if(net!==n||n.end)return
- let now=performance.now()
- if(now-n.last>(n.wait?300000:n.active?12000:30000))return fail(n.wait?'等待逾時，請重新建立房間。':'連線逾時，請保持遊戲分頁開啟。')
- if(!n.c?.open)return
- if(!n.active){if(now-n.sent>1200){transmit(n,{t:'ping'});n.sent=now}return}
- if((n.c.bufferSize||0)<3){if(n.host)publish(n);else transmit(n,motion('move'))}
- },45)
- }catch{fail('此瀏覽器無法使用 WebRTC，請使用新版 Chrome 或 Edge。')}
+ try{
+ let p=r.peer=new Peer(host?name:undefined,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
+ p.on('error',e=>{if(!r.ready)fail(e.type==='peer-unavailable'?'找不到房間，請確認房號。':'配對失敗，請檢查網路後重試。')})
+ p.on('open',()=>{
+ if(stopped()||r.ready||r.conn)return
+ if(host){r.ready=true;lobby4()}else bind(r.conn=p.connect(name,{reliable:true,serialization:'json'}))
+ })
+ p.on('connection',c=>{if(!host||c.serialization!=='json')c.close();else bind(c)})
+ r.timer=setInterval(()=>{
+ if(stopped())return
+ const now=performance.now()
+ if(!r.ready&&now-r.last>24000)return fail('配對逾時，請重新連線。')
+ if(host){
+ for(let c of r.links.values())if(now-c.seen>14000){c.drop();c.close()}
+ if(!r.locked&&now-r.last>300000)return fail('房間已閒置五分鐘。')
+ }else if(now-r.last>16000)return fail('房主連線逾時。')
+ if(stopped())return
+ if(now-(r.ping||0)>1300){r.ping=now;send4(r,{t:'ping'})}
+ if(r.locked)h.tick(now)
+ },h.game==='kart'?16:44)
+ }catch{fail('無法使用 WebRTC，請檢查網路及瀏覽器。')}
 }
-function showTeam(n){
- if(n.loading)return
- const desc=n.duel?'5 分鐘內先擊倒 10 次獲勝。<br>100 HP　·　3 秒重生　·　重生保護 2 秒':'合作完成「'+mission().name+'」共 '+mission().waves.length+' 波。<br>陣亡後 3 秒重生，兩人同時倒下即失敗。'
- netPanel(modeName(),'<b>'+field().name+'　／　房號 '+n.code+'</b><br>'+desc+'<br><small>你 '+(n.mine?'已準備':'待準備')+'　·　同學 '+(n.ready?'已準備':'待準備')+'<br>請保持分頁開啟，開啟選單時比賽仍會進行。</small>',[...(!n.mine?[['準備好了',()=>{n.mine=true;transmit(n,{t:'ready'});showTeam(n)}]]:[]),['離開房間',home]])
- if(n.ready&&n.mine){n.loading=true;$('onlinePanel').hidden=true;start()}
+
+function others4(n){return n.ids.filter(i=>i!==n.id).map(i=>n.units[i]).filter(Boolean)}
+function transmit(n,m){send4(n,m)}
+function openLink(host,duel,code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)){
+ const stats=Array.from({length:4},()=>({k:0,d:0,h:0,hits:0,shots:0}))
+ const n=net={host,duel,code,map:mapId,level:levelId,sec:0,local:stats[0],stats,units:[],delay:3,seq:0,rx:0,cache:[]}
+ netPanel('連接中','正在連接配對服務…',[['取消',home]])
+ n.fail=msg=>{if(net!==n||n.end)return;home();netPanel('連線結束',msg,[['重新配對',netHome],['回主選單',home]])}
+ room4(n,{
+ game:'signal',info:()=>true,valid:v=>v===true,clean:()=>true,label:()=>'',
+ config:()=>[mapId,levelId,duel],accept:a=>{
+ if(!Array.isArray(a)||!Number.isInteger(a[0])||!maps[a[0]]||!Number.isInteger(a[1])||!stages[a[1]])return false
+ mapId=a[0];levelId=a[1];n.duel=!!a[2];return true
+ },
+ panel:netPanel,desc:()=>field().name+'　·　'+(n.duel?'自由對戰，5 分鐘內搶先擊倒 10 人次':mission().name+'，合作守住 '+mission().waves.length+' 波，全員倒下即失敗')+'<br>3 秒重生　·　重生保護 2 秒',
+ fail:n.fail,start:()=>{n.waitAt=performance.now();$('onlinePanel').hidden=true;start()},
+ drop:id=>{
+ delete n.units[id]
+ if(n.ids.length<2)return n.fail('其他玩家都已離開，本場不計成績。')
+ syncStart(n)
+ },
+ data:(m,id,c)=>{
+ if(host){
+ if(m.t==='loaded'){c.loaded=true;syncStart(n)}
+ if(n.active&&(m.t==='move'||m.t==='fire')&&remoteMotion(n,m,id)&&m.t==='fire')linkShot(n,id)
+ }else if(m.t==='begin'&&n.loaded)n.active=true
+ else if(m.t==='world'&&n.loaded)takeWorld(n,m)
+ },
+ tick:now=>{
+ if(!n.active){if(now-n.waitAt>40000)n.fail('等待載入逾時，請重新開房。');return}
+ if(host)publish(n);else if(!n.conn.bufferSize)transmit(n,motion('move'))
+ }
+ })
 }
 function syncStart(n){
- if(n.host&&n.loaded&&n.otherLoaded&&!n.active){n.active=true;transmit(n,{t:'begin'})}
+ if(n.host&&n.loaded&&!n.active&&n.ids.every(i=>!i||n.links.get(i)?.loaded)){n.active=true;transmit(n,{t:'begin'});publish(n)}
 }
-// Only the host selects a new duel position. The life snapshot carries it to the guest.
-function duelPoint(pts,p,other,dist){
- const fresh=pts.filter(([x,z])=>!p.lastSpawn||hypot(x-p.lastSpawn[0],z-p.lastSpawn[1])>=5)
- const pool=fresh.length?fresh:pts
- const far=pool.filter(a=>dist(a)>=12)
- const candidates=far.length?far:pool.slice().sort((a,b)=>dist(b)-dist(a)).slice(0,2)
- const eyePos=linkEye(other)
- const ranked=candidates.map(a=>({a,score:dist(a)+(visible(eyePos,[a[0],1.64,a[1]])?0:18)})).sort((a,b)=>b.score-a.score)
- return ranked[Math.floor(Math.random()*Math.min(4,ranked.length))].a
-}
-function linkSpawn(away,initial){
- let n=net,p=away?n.remote:player,other=away?player:n.remote,first=n.host!==away
- let pts=[[0,17.9],[2,17.9],[-2,17.9],...starts].filter(([x,z])=>!inside(x,z,.42))
- let dist=([x,z])=>hypot(x-other.x,z-other.z)
- let [x,z]=initial?(first?pts[0]:n.duel?pts.slice().sort((a,b)=>dist(b)-dist(a))[0]:pts.find(a=>dist(a)>1.45&&dist(a)<6)||pts[1]):n.duel?duelPoint(pts,p,other,dist):pts.slice().filter(a=>dist(a)>1.5).sort((a,b)=>dist(a)-dist(b))[0]
- if(n.duel)p.lastSpawn=[x,z]
+function linkSpawn(id,initial){
+ const n=net,p=n.units[id],rest=n.ids.map(i=>n.units[i]).filter(x=>x&&x!==p&&x.hp)
+ const pts=[[0,17.9],[2,17.9],[-2,17.9],[4,17.9],[-4,17.9],...starts].filter(([x,z])=>!inside(x,z,.42))
+ function rate([x,z]){
+ const dist=Math.min(60,...rest.map(t=>hypot(x-t.x,z-t.z)))
+ if(!n.duel)return (dist>=1.6?100:dist)-hypot(x,z-17.9)
+ let cover=rest.filter(t=>!visible(linkEye(t),[x,1.64,z])).length
+ return dist+cover*3-(p.lastSpawn&&hypot(x-p.lastSpawn[0],z-p.lastSpawn[1])<5?8:0)
+ }
+ const [x,z]=!rest.length?pts[0]:pts.sort((a,b)=>rate(b)-rate(a))[0]
+ p.lastSpawn=[x,z];p.id=id;p.fireAt=0;p.lastPos=n.sec
+
  Object.assign(p,{x,y:0,z,hp:100,yaw:n.duel?atan2(-x,z):0,pitch:0,crouch:0,vy:0,regen:0,speedX:0,speedZ:0,cd:0,flash:0,swap:0,kick:0,reload:0,ammo:respawnAmmo(),ads:0,weapon:0,until:0,safe:initial?0:n.sec+2,life:(p.life||0)+1})
- if(!away){eye=linkEye(p);clearKeys()}
- else n.fireAt=0
+ if(id===n.id){eye=linkEye(p);clearKeys()}
 }
 function initLink(n){
- n.remote={...player};n.loaded=true
+ n.loaded=true;n.local=n.stats[n.id];player.id=n.id;player.life=0;n.units[n.id]=player
  if(n.duel){bots=[];wave=1;remaining=0;announce=0}
- if(n.host){linkSpawn(false,true);linkSpawn(true,true)}else{linkSpawn(true,true);linkSpawn(false,true)}
+ if(n.host)for(let i of n.ids){if(i)n.units[i]={...player,life:0};linkSpawn(i,true)}
  $('pause').querySelector('h2').textContent='連線仍在進行'
- $('pause').querySelector('.kicker').textContent='離開將中止雙方的比賽'
+ $('pause').querySelector('.kicker').textContent=n.host?'房主退出將結束比賽':'剩餘至少兩人即可繼續'
  $('linkHUD').hidden=false;transmit(n,{t:'loaded'});syncStart(n)
 }
 function linkEye(p){return [p.x,p.y+1.64-p.crouch*.65,p.z]}
 function motion(t){let p=player;return {t,life:p.life,a:[p.x,p.y,p.z,p.yaw,p.pitch+p.kick,p.crouch,p.motion,p.phase,p.weapon,p.ads],seq:net.rx}}
-function remoteMotion(n,m){
- let p=n.remote,a=m.a
+function remoteMotion(n,m,id){
+ let p=n.units[id],a=m.a
  if(!Array.isArray(a)||a.length!==10||!a.every(x=>Number.isFinite(x)&&abs(x)<1e6)||!Number.isInteger(a[8])||(!arsenal[a[8]]||a[8]>=3)||m.life!==p.life||!p.hp||n.delay>0)return false
  let [x,y,z,yaw,pitch,crouch,moving,phase,weapon,ads]=a
- if(abs(x)>20||abs(z)>23||y<0||y>10||inside(x,z,.34,y)||hypot(p.x-x,p.z-z)>max(2,(n.sec-(n.lastPos||0))*10+1.1))return false
- n.lastPos=n.sec;n.ack=m.seq
+ if(abs(x)>20||abs(z)>23||y<0||y>10||inside(x,z,.34,y)||hypot(p.x-x,p.z-z)>max(2,(n.sec-(p.lastPos||0))*10+1.1))return false
+ p.lastPos=n.sec;p.ack=m.seq
  Object.assign(p,{x,y,z,yaw,pitch:clamp(pitch,-1.55,1.55),crouch:clamp(crouch),motion:clamp(moving),phase,weapon,ads:clamp(ads)})
  return true
 }
 function bodyOf(p){
- return {x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,crouch:p.crouch,motion:p.motion,phase:p.phase,weapon:p.weapon,hp:p.hp,life:p.life,until:p.until,safe:p.safe,flash:p.flash}
+ return {x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,crouch:p.crouch,motion:p.motion,phase:p.phase,weapon:p.weapon,hp:p.hp,life:p.life,until:p.until,safe:p.safe,flash:p.flash,source:p.source}
 }
 function publish(n,result){
  if(!n.loaded)return
  let seq=++n.seq
- n.cache.push({seq,time:n.sec,host:bodyOf(player),bots:bots.map(b=>({b,x:b.x,z:b.z}))});if(n.cache.length>9)n.cache.shift()
- transmit(n,{t:'world',seq,time:n.sec,delay:n.delay,host:bodyOf(player),guest:bodyOf(n.remote),a:n.local,b:n.away,wave,remaining,intermission,bots,result})
+ const units=n.units.map(p=>p?bodyOf(p):null)
+ n.cache.push({seq,time:n.sec,units,bots:bots.map(b=>({b,x:b.x,z:b.z}))});if(n.cache.length>9)n.cache.shift()
+ const data={t:'world',seq,time:n.sec,delay:n.delay,ids:n.ids,units,stats:n.stats,wave,remaining,intermission,bots,result}
+ for(let i of n.ids)if(i){let c=n.links.get(i);if(result||!c.bufferSize)wire4(c,data)}
 }
 function takeWorld(n,m){
- if(!Number.isSafeInteger(m.seq)||!m.host||!m.guest||!m.a||!m.b||!Array.isArray(m.bots)||m.bots.length>24||!Number.isFinite(m.time)||m.time<0||m.time>7200||!Number.isInteger(m.wave)||!waves[m.wave-1]||!Number.isFinite(m.delay)||m.seq<=n.rx)return
- for(let a of [m.a,m.b])if(!['k','d','h','shots','hits'].every(k=>Number.isInteger(a[k])&&a[k]>=0&&a[k]<1e6)||a.k>(n.duel?10:50))return
- for(let p of [m.host,m.guest])if(!['x','y','z','hp','safe','until','yaw','phase','crouch','motion','life','flash'].every(k=>Number.isFinite(p[k])&&abs(p[k])<1e6)||p.hp<0||p.hp>100)return
+ if(!Array.isArray(m.ids)||m.ids.length>4||!m.ids.includes(0)||!m.ids.includes(n.id)||!m.ids.every(i=>[0,1,2,3].includes(i))||!Array.isArray(m.units)||!Array.isArray(m.stats)||m.stats.length!==4||m.units.length>4)return
+ if(!Number.isSafeInteger(m.seq)||!Array.isArray(m.bots)||m.bots.length>24||!Number.isFinite(m.time)||m.time<0||m.time>7200||!Number.isInteger(m.wave)||!waves[m.wave-1]||!Number.isFinite(m.delay)||m.seq<=n.rx)return
+ for(let a of m.stats)if(!a||!['k','d','h','shots','hits'].every(k=>Number.isInteger(a[k])&&a[k]>=0&&a[k]<1e6)||a.k>(n.duel?12:50))return
+ for(let i of m.ids){let p=m.units[i];if(!p||!['x','y','z','hp','safe','until','yaw','phase','crouch','motion','life','flash','pitch'].every(k=>Number.isFinite(p[k])&&abs(p[k])<1e6)||p.hp<0||p.hp>100)return;p.id=i}
+ let self=m.units[n.id],stat=m.stats[n.id]
  if(m.bots.some(b=>!b||typeof b.heavy!=='boolean'||!Number.isFinite(b.x)||!Number.isFinite(b.z)||b.lock>0&&!Array.isArray(b.target)))return
  n.rx=m.seq;n.sec=clockTime=m.time;n.delay=m.delay
- if(m.guest.life!==player.life){let p=m.guest;Object.assign(player,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:0,life:p.life,ammo:respawnAmmo(),vy:0,speedX:0,speedZ:0,reload:0,cd:0,kick:0,weapon:0,crouch:0});clearKeys();eye=linkEye(player)}
- if(m.guest.hp<player.hp){injury=.65;indicatorDir=atan2(m.host.x-player.x,player.z-m.host.z);sound('hurt')}
- if(m.b.hits>n.local.hits){hitIndicator=.16;sound('hit')}
- if(m.b.k>n.local.k){killIndicator=.29;headIndicator=m.b.h>n.local.h;sound('kill',headIndicator)}
- if(m.host.flash>.3&&n.remote.flash<.3){sound('enemy');let o=linkEye(m.host);trace(o,add(o,scale(look(m.host.yaw,m.host.pitch),12)))}
- Object.assign(player,{hp:m.guest.hp,until:m.guest.until,safe:m.guest.safe})
- n.remote=m.host;n.local=m.b;n.away=m.a
+ if(self.life!==player.life){let p=self;Object.assign(player,{x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:0,life:p.life,ammo:respawnAmmo(),vy:0,speedX:0,speedZ:0,reload:0,cd:0,kick:0,weapon:0,crouch:0});clearKeys();eye=linkEye(player)}
+ if(self.hp<player.hp){injury=.65;let src=m.units[self.source]||m.units[0];indicatorDir=atan2(src.x-player.x,player.z-src.z);sound('hurt')}
+ if(stat.hits>n.local.hits){hitIndicator=.16;sound('hit')}
+ if(stat.k>n.local.k){killIndicator=.29;headIndicator=stat.h>n.local.h;sound('kill',headIndicator)}
+ for(let i of m.ids)if(i!==n.id){let p=m.units[i];if(p.flash>.3&&n.units[i]?.flash<.3){sound('enemy');let o=linkEye(p);trace(o,add(o,scale(look(p.yaw,p.pitch),12)))}}
+ Object.assign(player,{hp:self.hp,until:self.until,safe:self.safe})
+ n.ids=m.ids;n.units=m.units;n.units[n.id]=player;n.local=stat;n.stats=m.stats
  if(m.intermission>0&&intermission<0)player.ammo=respawnAmmo();if(m.wave!==wave){player.ammo=respawnAmmo();player.reload=0;announce=2.3;sound('wave')}
  wave=m.wave;remaining=m.remaining;intermission=m.intermission;bots=m.bots
- if(['a','b','tie','clear','lost'].includes(m.result))linkFinish(m.result)
+ if(['tie','lost','clear'].includes(m.result)||n.ids.includes(m.result))linkFinish(m.result)
 }
 
-function linkShot(n,away){
- let p=away?n.remote:player,v=away?player:n.remote,s=away?n.away:n.local,w=arsenal[p.weapon]
+function linkShot(n,id){
+ let p=n.units[id],away=id!==0,s=n.stats[id],w=arsenal[p.weapon]
  if(!p.hp||!n.active||n.delay>0||n.end)return
  if(away){
- if(n.sec+.022<(n.fireAt||0))return
- n.fireAt=max(n.fireAt||0,n.sec)+w.interval;p.flash=1;sound('enemy')
+ if(n.sec+.022<(p.fireAt||0))return
+ p.fireAt=max(p.fireAt||0,n.sec)+w.interval;p.flash=1;sound('enemy')
  }
  s.shots++;p.safe=0
- let origin=linkEye(p),hit=false,history=away?n.cache.find(f=>f.seq===n.ack&&n.sec-f.time<=.24):null
+ let origin=linkEye(p),hit=false,history=away?n.cache.find(f=>f.seq===p.ack&&n.sec-f.time<=.24):null
  for(let j=0;j<w.pellets;j++){
  let spread=w.spread*(p.weapon===1?1-.23*p.ads:1-.96*p.ads)*(1+p.motion*.65)*(1-.36*p.crouch)
  let a=rand()*TAU,r=j===0&&w.pellets>1?0:sqrt(rand())*spread,d=look(p.yaw+cos(a)*r,p.pitch+(away?0:p.kick)+sin(a)*r),t=wallDist(origin,d),target=null,head=false
- for(let e of n.duel?[v]:bots){
+ for(let e of n.duel?n.ids.filter(i=>i!==id).map(i=>n.units[i]):bots){
  if(e.dead||e.hp<=0||e.safe>n.sec)continue
- let loc=n.duel?(history?.host.life===e.life?history.host:e):(history?.bots.find(o=>o.b===e)||e)
+ let loc=n.duel?(history?.units[e.id]?.life===e.life?history.units[e.id]:e):(history?.bots.find(o=>o.b===e)||e)
  let x=loc.x,z=loc.z,y=loc.y||0,k=e.size||1,h=y+1.52*k-(loc.crouch||0)*.65
  let b=rayBox(origin,d,x-.36*k,x+.36*k,y,h,z-.32*k,z+.32*k),u=rayBox(origin,d,x-.226*k,x+.226*k,h,h+.4*k,z-.22*k,z+.22*k)
  if(min(b,u)<t){t=min(b,u);target=e;head=u<=b}
@@ -1697,7 +1763,7 @@ function linkShot(n,away){
  if(!j){p.impact=pt;if(away)trace(origin,pt)}
  if(!target){if(t<58)puff(pt,3);continue}
  hit=true;target.hp=max(0,target.hp-w.dmg*(head?2.6:1)*(p.weapon===1?clamp(13/max(t,1),.43,1):1));target.hit=.131;target.regen=4;puff(pt,4,true)
- if(target===player){injury=.65;indicatorDir=atan2(p.x-v.x,v.z-p.z);sound('hurt')}
+ if(n.duel)target.source=id;if(target===player){injury=.65;indicatorDir=atan2(p.x-player.x,player.z-p.z);sound('hurt')}
  if(!target.hp){
  s.k++;s.h+=+head
  if(n.duel)downPlayer(target)
@@ -1710,19 +1776,18 @@ function linkShot(n,away){
 function downPlayer(p){
  if(p.until)return
  p.hp=0;p.until=net.sec+3
- if(p!==net.remote){net.local.d++;clearKeys()}else net.away.d++
+ net.stats[p.id].d++;if(p.id===net.id)clearKeys()
 }
 function netStep(dt){
  let n=net
  if(!n||n.end||!n.active)return
  if(n.delay>0){if(n.host)n.delay=max(0,n.delay-dt);return}
- let p=n.remote
  if(n.host){
  n.sec+=dt;clockTime=n.sec
- p.flash=max(0,p.flash-dt*12)
- if(!n.duel&&!p.hp&&!player.hp)return linkFinish('lost')
- for(let c of [player,p]){
- if(!c.hp&&n.sec>=c.until)linkSpawn(c===p,false)
+ if(!n.duel&&n.ids.every(i=>!n.units[i].hp))return linkFinish('lost')
+ for(let id of n.ids){
+ let c=n.units[id];if(id)c.flash=max(0,c.flash-dt*12)
+ if(!c.hp&&n.sec>=c.until)linkSpawn(id,false)
  c.regen=max(0,(c.regen||0)-dt)
  if(c.hp&&!c.regen)c.hp=min(100,c.hp+dt*15)
  }
@@ -1731,39 +1796,38 @@ function netStep(dt){
  else{injury=max(0,injury-dt);player.flash=0;player.impact=null}
  if(!n.host)return
  if(n.duel){
- if(n.local.k>=10||n.away.k>=10||n.sec>=300)linkFinish(n.local.k===n.away.k?'tie':n.local.k>n.away.k?'a':'b')
+ let top=max(...n.ids.map(i=>n.stats[i].k));if(top>=10||n.sec>=300){let winners=n.ids.filter(i=>n.stats[i].k===top);linkFinish(winners.length===1?winners[0]:'tie')}
  }else{
  updateBots(dt)
- if(!n.end&&!player.hp&&!n.remote.hp)linkFinish('lost')
+ if(!n.end&&n.ids.every(i=>!n.units[i].hp))linkFinish('lost')
  }
 }
 function linkFinish(result){
  const n=net;if(!n||n.end)return
  n.end=true;clearInterval(n.timer);if(n.host)publish(n,result);setTimeout(()=>{if(net===n)n.peer?.destroy()},2400)
- let win=result==='clear'||result===(n.host?'a':'b'),tie=result==='tie',s=n.local
+ let win=result==='clear'||result===n.id,tie=result==='tie',s=n.local
  kills=s.k;heads=s.h;shots=s.shots;hits=s.hits;clockTime=n.sec;score=100*kills+65*heads+(win?500:0)
  state='end';unlock();audioVolume();sound('end',win);$('pause').hidden=$('linkHUD').hidden=$('linkCenter').hidden=true;closePanel()
- $('resultLabel').textContent=n.duel?'DUEL   /   1 VS 1':'CO-OP   /   2 VS AI'
+ $('resultLabel').textContent=(n.duel?'FREE FOR ALL':'CO-OP')+'   /   '+n.count+' PLAYERS'
  $('resultTitle').textContent=tie?'平手':n.duel?(win?'對戰勝利':'對戰落敗'):(win?'合作通關':'全隊倒下')
- $('resultSector').textContent=field().name+'  ／  '+modeName()
- $('earned').textContent='雙人模式不發行動幣'
- $('nextStage').hidden=true;$('again').lastChild.textContent='雙人連線'
- $('stats').innerHTML=[['行動得分',score],[n.duel?'你　／　對手':'你　／　隊友',kills+'　／　'+n.away.k],['陣亡次數',s.d],['爆頭擊倒',heads],['命中率',round(hits/max(1,shots)*100)+'%'],['行動時間',pad(floor(n.sec/60))+':'+pad(floor(n.sec)%60)]].map(([k,v])=>'<div class="stat">'+k+'<b>'+v+'</b></div>').join('')
+ $('resultSector').textContent=field().name+'  ／  '+modeName()+'　｜　'+n.ids.map(i=>'P'+(i+1)+' '+n.stats[i].k).join(' · ')
+ $('earned').textContent='連線模式不發行動幣'
+ $('nextStage').hidden=true;$('again').lastChild.textContent='多人連線'
+ $('stats').innerHTML=[['行動得分',score],['你的擊倒',kills],['陣亡次數',s.d],['爆頭擊倒',heads],['命中率',round(hits/max(1,shots)*100)+'%'],['行動時間',pad(floor(n.sec/60))+':'+pad(floor(n.sec)%60)]].map(([k,v])=>'<div class="stat">'+k+'<b>'+v+'</b></div>').join('')
  $('outcome').hidden=false
  sendResult({win,reward:0})
 }
 function drawLink(){
  const n=net;if(!n||n.end||!n.loaded)return
- let v=n.remote,left=max(0,Math.ceil(300-n.sec)),tag=n.duel?'對手':'隊友'
- $('linkHUD').textContent=n.duel?'對戰　'+n.local.k+'  :  '+n.away.k+'　｜　'+pad(floor(left/60))+':'+pad(left%60):'合作　'+wave+' / '+waves.length+' 波　｜　隊友 '+(v.hp?Math.ceil(v.hp)+' HP':'重生中')
+ let left=max(0,Math.ceil(300-n.sec))
+ $('linkHUD').textContent=(n.duel?pad(floor(left/60))+':'+pad(left%60):'合作')+' ｜ '+n.ids.map(i=>(i===n.id?'你':'P'+(i+1))+' '+(n.duel?n.stats[i].k:n.units[i]?.hp?Math.ceil(n.units[i].hp):'×')).join(' · ')
  let text=!n.active?'等待同學載入':n.delay>0?Math.ceil(n.delay):!player.hp?'重生倒數 '+max(1,Math.ceil(player.until-n.sec)):player.safe>n.sec?'重生保護 '+Math.ceil(player.safe-n.sec):''
  $('linkCenter').hidden=!text;$('linkCenter').textContent=text
- let pt=[v.x,v.y+2.18-v.crouch*.65,v.z],pos=project(pt)
+ for(let v of others4(n)){let tag='P'+(v.id+1)+(n.duel?'':' 隊友'); let pt=[v.x,v.y+2.18-v.crouch*.65,v.z],pos=project(pt)
  if(v.hp&&pos&&visible(eye,linkEye(v))){
  ctx.save();ctx.shadowBlur=5;ctx.shadowColor='#000';txt(tag+(v.safe>n.sec?' · 保護中':''),pos[0],pos[1],max(13,17*F),n.duel?'#ff8157':mint,'center',900);ctx.restore()}
-}
-function partnerMesh(){
- let p=net.remote
+ }}
+function partnerMesh(p){
  return {x:p.x,y:p.y,z:p.z,size:1,angle:PI-p.yaw,phase:p.phase,walk:p.motion,heavy:false,hit:0,dead:false,death:0,duck:p.crouch}
 }
 
@@ -1870,7 +1934,7 @@ function shoot(){
  }
  shots++;ammo.n--;p.cd=w.interval;p.flash=1;p.recoil=1;p.run=0;
  if(net){
- if(net.host)linkShot(net,false)
+ if(net.host)linkShot(net,0)
  else {transmit(net,motion('fire'));p.impact=add(eye,scale(look(p.yaw,p.pitch+p.kick),55))}
  p.kick+=w.kick*(1-.33*p.ads);p.yaw+=range(-.002,.002);sound('gun',p.weapon);return
  }
@@ -1920,9 +1984,8 @@ function updateBots(dt){
  const localP=player,localEye=eye,inj=injury,dir=indicatorDir;
  try{
  if(net){
- let alt=net.remote
- if(!e.lock)e.chase=!!(alt.hp&&(!player.hp||hypot(alt.x-e.x,alt.z-e.z)<hypot(player.x-e.x,player.z-e.z)))
- if(e.chase){player=alt;eye=linkEye(alt)}
+ if(!e.lock||!net.units[e.chase]?.hp)e.chase=net.ids.filter(i=>net.units[i].hp).sort((i,j)=>{let a=net.units[i],b=net.units[j];return hypot(a.x-e.x,a.z-e.z)-hypot(b.x-e.x,b.z-e.z)})[0]
+ if(e.chase!=null){player=net.units[e.chase];eye=linkEye(player)}
  if(!player.hp){e.lock=0;continue}
  }
  e.hit=max(0,e.hit-dt);e.fire=max(0,e.fire-dt);
@@ -1959,11 +2022,11 @@ function updateBots(dt){
  }
  bots=bots.filter(e=>e.death<1.98);
  let alive=bots.filter(e=>!e.dead).length;
- if(net&&!player.hp&&!net.remote.hp){linkFinish('lost');return}
+ if(net&&net.ids.every(i=>!net.units[i].hp)){linkFinish('lost');return}
  if(remaining&&alive<min(wave+3,5)){spawnIn-=dt;if(spawnIn<=0){if(spawn())alive++;spawnIn=1.35}}
  if(!remaining&&!alive&&intermission<0){
  if(wave===waves.length){if(net)linkFinish('clear');else finish(true);return}
- intermission=4;if(net&&net.remote.hp)net.remote.hp=100;player.ammo=respawnAmmo();if(!net||player.hp)player.hp=maxHealth;player.reload=0;sound('wave')
+ intermission=4;if(net)for(let v of others4(net))if(v.hp)v.hp=100;player.ammo=respawnAmmo();if(!net||player.hp)player.hp=maxHealth;player.reload=0;sound('wave')
  }
  if(intermission>0){intermission-=dt;if(intermission<=0)beginWave(wave+1)}
 }
@@ -2110,7 +2173,7 @@ function sendResult({win,reward}){
   gameId:GAME_ID,gameName:GAME_NAME,score:round(score),wave,durationSec:max(1,round(clockTime)),
   extraFields:{dsRunId:id,地圖:field().name,關卡:mission().name,難度:['新兵','標準','精英'][net?1:settings.difficulty],結果:win?'通關':'未通關',完成波次:win?waves.length:wave-1,擊倒:kills,爆頭:heads,命中率:round(hits/max(1,shots)*100)+'%',獲得行動幣:reward,行動幣餘額:career.credits,裝備等級:loadout.join('/')}
  };
- if(net)Object.assign(record.extraFields,{模式:modeName(),關卡:net.duel?'個人對戰':mission().name,陣亡:net.local.d,另一位擊倒:net.away.k,結果:$('resultTitle').textContent,完成波次:net.duel?0:win?waves.length:wave-1})
+ if(net)Object.assign(record.extraFields,{模式:modeName(),關卡:net.duel?'個人對戰':mission().name,陣亡:net.local.d,真人數:net.count,其他玩家擊倒:net.ids.filter(i=>i!==net.id).map(i=>net.stats[i].k).join("/"),結果:$('resultTitle').textContent,完成波次:net.duel?0:win?waves.length:wave-1})
  latestId=id;pending.push(record);
  if(!putJSON(queueKey,pending))toast('無法儲存待傳紀錄，請保持本頁開啟。');
  hubCache({...record,status:'待確認'});showSync();flushScores(id)
@@ -2225,7 +2288,7 @@ function paintPad(){
  track.firstElementChild.style.transform='scaleX('+hp+')';track.dataset.value=hp;
  track.parentElement.classList.toggle('critical',p.hp<35)
  }
- valueIfChanged('waveText',net?.duel?'1 vs 1':'第 '+wave+' / '+waves.length+' 波');valueIfChanged('enemyText',net?.duel?'目標 10':'敵軍 '+pad(live));
+ valueIfChanged('waveText',net?.duel?net.ids.length+' 人對戰':'第 '+wave+' / '+waves.length+' 波');valueIfChanged('enemyText',net?.duel?'目標 10':'敵軍 '+pad(live));
  valueIfChanged('pointText',pad(score,6));valueIfChanged('weaponText',weap().name);
  valueIfChanged('countText',pad(a.n));valueIfChanged('reserveText','/ '+pad(a.r,3));
  weaponDots.forEach((el,i)=>{el.hidden=i>=gunCount();el.classList.toggle('on',p.weapon===i)});
@@ -2417,8 +2480,8 @@ function radar(){
  let sc=3.25;
  for(let [x,z] of launchTiles)rect((x-player.x)*sc-3,(z-player.z)*sc-3,6,6,'#40f9ff');
  for(let w of walls)rect((w.x1-player.x)*sc,(w.z1-player.z)*sc,w.w*sc,w.d*sc,'#b2d4de56');
- if(net?.remote?.hp){
- let x=(net.remote.x-player.x)*sc,y=(net.remote.z-player.z)*sc,d=hypot(x,y)
+ if(net?.loaded)for(let v of others4(net))if(v.hp){
+ let x=(v.x-player.x)*sc,y=(v.z-player.z)*sc,d=hypot(x,y)
  if(d>59){x*=59/d;y*=59/d}
  circle(x,y,7,'#041322');circle(x,y,5,net.duel?'#ff743d':mint);circle(x,y,5,'#ffffff',1.2)
  }
@@ -2492,7 +2555,7 @@ function hudDraw(){
  ctx.shadowBlur=5;ctx.shadowColor='#01070c';
  ctx.save();ctx.translate(CX/F,0);compass();ctx.restore();
  ctx.save();ctx.translate(W/F-34-($('fingerPause').hidden?0:72/F),38);
- txt(net?.duel?'1 vs 1':'第 '+pad(wave)+' 波  /  '+pad(waves.length),0,0,18,offwhite,'right');
+ txt(net?.duel?net.ids.length+' 人對戰':'第 '+pad(wave)+' 波  /  '+pad(waves.length),0,0,18,offwhite,'right');
  for(let j=0;j<waves.length;j++)rect(-141+j*144/waves.length,20,144/waves.length-5,3,j<wave?orangeUI:'#ffffff55');
  txt(net?.duel?'目標 10 次':'剩餘敵軍  '+pad(live),0,44,15,offwhite,'right');txt(pad(score,6),0,70,23,mint,'right');
  ctx.restore();
@@ -2694,6 +2757,7 @@ window.addEventListener('storage',e=>{
  career=readJSON(accountKey,career);refreshHome();if(modal==='shop')renderShop()
  }
 })
+window.addEventListener('pagehide',()=>{if(net)disconnect()})
 
 </script>
 </body></html>

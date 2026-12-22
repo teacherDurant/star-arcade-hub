@@ -40,6 +40,7 @@ header,.row,#tracks,.actions{display:flex;align-items:center;gap:12px}header{pos
 @media(orientation:portrait){#startRow button{font-size:clamp(13px,2vh,18px);padding:.3em}#startRow{margin-top:6px}article{font-size:14px}}
 @media(pointer:coarse),(max-width:800px){#duoHud{bottom:23%;font-size:12px;padding:8px}}
 @media(max-height:460px){article{font-size:13px;padding:10px}p{margin:6px 0;line-height:1.5}h2{font-size:22px}}
+#modal article{max-height:96dvh;overflow:auto;overscroll-behavior:contain}#modal article,#modal article *{touch-action:pan-y}@media(max-height:380px){#modal article{font-size:12px}#msg{line-height:1.32}}
 
 #player{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 header button{flex-shrink:0}
@@ -86,7 +87,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
  sync();
 })();
 </script><canvas id="view"></canvas><header><span id="player"></span><button id="musicMenu" aria-label="背景音樂音量" title="背景音樂音量" aria-expanded="false" aria-controls="mixPanel">♫</button><button id="sound" aria-label="全部靜音" title="切換所有聲音 (M)"></button><div id="mixPanel" hidden><label for="music">背景音樂 <output id="musicPct"></output></label><input id="music" type="range" min="0" max="100" value="30"></div><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
-<section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><div id="startRow"><button class="gold" id="go">單人比賽</button><button id="duo">雙人連線</button></div></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
+<section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><div id="startRow"><button class="gold" id="go">單人比賽</button><button id="duo">多人連線</button></div></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
 <section id="race" hidden><div class="glass" id="duoHud" hidden></div><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
 <div id="modal" hidden><article><h2 id="title"></h2><p id="msg"></p><div class="actions" id="buttons"></div></article></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
@@ -450,7 +451,7 @@ cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*5:-14
 beep(440)}
 $('go').onclick=start
 const key=e=>({KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}[e.code]||e.code)
-onkeydown=e=>{if(e.repeat)return;if(e.code==='KeyM'){e.preventDefault();$('sound').click();return}if(!unlockedMusic&&!e.ctrlKey&&!e.metaKey)startMusic();if(e.code==='Escape'&&!$('mixPanel').hidden){panel(false);music.blur();return}if(e.target===music&&e.code.startsWith('Arrow'))return;if(e.code==='Escape'){if(room){if(state==='run')exitDuo();else if(state==='menu')home();return}if(state==='pause')$('buttons').firstChild.click();else pause();return}if(state==='menu'&&$('modal').hidden){if(e.code==='ArrowRight'||e.code==='ArrowLeft')select((idx+(e.code==='ArrowRight'?1:4))%5);if(e.code==='Space'){e.preventDefault();start()}}keys[key(e)]=true}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='KeyM'){e.preventDefault();$('sound').click();return}if(!unlockedMusic&&!e.ctrlKey&&!e.metaKey)startMusic();if(e.code==='Escape'&&!$('mixPanel').hidden){panel(false);music.blur();return}if(e.target===music&&e.code.startsWith('Arrow'))return;if(e.code==='Escape'){if(room){if(state==='run')exitDuo();else if(state==='menu')home();return}if(state==='pause')$('buttons').firstChild.click();else pause();return}if(state==='menu'&&$('modal').hidden){if(e.code==='ArrowRight'||e.code==='ArrowLeft')select((idx+(e.code==='ArrowRight'?1:routes.length-1))%routes.length);if(e.code==='Space'){e.preventDefault();start()}}keys[key(e)]=true}
 onkeyup=e=>keys[key(e)]=false;onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>keys[b.dataset.key]=false})
 function fmt(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
@@ -460,7 +461,7 @@ if(prev<0&&Math.floor(prev)!==Math.floor(elapsed))beep(elapsed>=0?900:440,.3)
 if(elapsed<0)return;impact=max(0,impact-dt)
 for(let c of cars){
 if(room&&c.done)continue
-let other=room&&c.id===5,input=other?room.keys:keys
+let seat=room?.players[c.id],other=!!seat,input=other?(room.controls[seat]||{}):keys
 let i=other?0:c.id,s=(c.s+L)%L,d=at(c.s).dir,b=at(c.s+13).dir,bend=(d.x*b.z-d.z*b.x)/13,turn=(+!!input.ArrowRight)-(+!!input.ArrowLeft)
 c.turbo=max(0,c.turbo-dt);c.cool=max(0,c.cool-dt)
 let gate=gates.find(o=>o.s>s)
@@ -471,7 +472,7 @@ for(let o of cars)if(o.s>c.s&&o.s-c.s<9&&abs(o.x-c.x)<2.9)goal=o.x>0?-4:4
 if(gate&&gate.s-s<40+idx*2-i*1.7)goal=-gate.side*(3.45+.19*i)
 turn=max(-1,min(1,(goal-c.x)*.46))
 }
-let spec=specs[other?room.other.k:model],target=c.turbo?56:i?37+idx*.73-i*1.45+sin(i+c.s*.07)*2-min(8,abs(bend)*142):spec[2]
+let spec=specs[other?room.members[seat].k:model],target=c.turbo?56:i?37+idx*.73-i*1.45+sin(i+c.s*.07)*2-min(8,abs(bend)*142):spec[2]
 let accel=i?13-i*.77:input.ArrowDown?-33:input.ArrowUp?spec[3]:-9
 c.v=max(0,c.v+(c.v>target?min(-13,accel):accel)*dt)
 if(c.turbo&&accel>0)c.v=min(56,c.v+20*dt)
@@ -482,7 +483,7 @@ if(abs(c.x)>7.13){c.x=Math.sign(c.x)*7.12;c.vx=-Math.sign(c.x)*4.2;c.v*=.78;if(!
 let ds=c.v*dt/max(.79,1-c.x*bend)
 if(gate&&s<gate.s&&s+ds>=gate.s&&c.x*gate.side>-(gate.edge+1.12)){
 c.v*=.42;c.turbo=0;c.vx=-gate.side*7
-if(other)room.hit=.85;else if(!i){impact=.85;beep(85,.35)}
+if(other)room.hits[seat]=.85;else if(!i){impact=.85;beep(85,.35)}
 }
 c.s+=ds
 if(!c.turbo&&pads.some(p=>abs(p.s-s)<3&&abs(c.x-p.x)<2.05)){c.turbo=1.35;if(!i)beep(810,.26)}
@@ -495,17 +496,17 @@ if(room)duoTick(dt);else if(me.s>=L*3)finish()
 }
 async function finish(){
 state='end';beep(1030,.6);let score=Math.round(1000*(7-rank)+max(0,4000-40*elapsed)),saved=false,demo=sid.toUpperCase()==='GUEST'||!sid.trim()||q.get('gasUrl')!==gas
-let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:room?'duo':'solo',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,extraFields:{賽道:route.name,星級:idx+1},driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
+let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:room?(room.count===2?'duo':'multi'):'solo',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,extraFields:{賽道:route.name,星級:idx+1,真人數:room?.count||1},driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
 try{demo=demo||localStorage.getItem('starfleet_hub_demo_mode_v1')==='true';let key='starfleet_hub_history_v1',list=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([record,...list]));saved=true}catch{}
 if(parent!==window&&location.protocol!=='file:')parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},location.origin)
-dialog(rank===1?'冠軍！':'第 '+rank+' 名',route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分　·　排名 '+Math.round(score*(10+idx)/10)+' 分<br><small id="sync"></small>',[...(room?[['雙人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%routes.length);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
+dialog(rank===1?'冠軍！':'第 '+rank+' 名',route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分　·　排名 '+Math.round(score*(10+idx)/10)+' 分<br><small id="sync"></small>',[...(room?[['多人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%routes.length);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
 let node=$('sync');node.textContent=(saved?'本機已儲存':'本機儲存失敗')+(demo?' · 未上傳':' · 傳送中')
 if(!demo)try{await fetch(gas,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...record,status:'已送出至 GAS'})});node.textContent='已送出，請回平台確認成績'}catch{node.textContent=saved?'上傳失敗，已保留本機成績':'上傳及本機儲存失敗'}
 }
 function hud(){
 if(room){
-let o=cars[5],gap=me.s-o.s
-$('duoHud').textContent=me.done?'已完賽 · 等待結算':o.done?'對手已完賽 · 請衝線':('雙人　'+(gap>=0?'領先':'落後')+Math.round(abs(gap))+' m')
+for(let i=1;i<6;i++)if(cars[i].badge)cars[i].badge.visible=room.ids.includes(grid4.indexOf(kartSlot(room,i)))
+$('duoHud').textContent=me.done?'第 '+me.done.rank+' 名完賽 · 等待結算':'P'+(room.id+1)+'　'+room.ids.length+' 人連線 · '+(6-room.ids.length)+' AI'
 if(me.done)rank=me.done.rank
 }
 $('stats').innerHTML='<b>'+rank+'</b> / 6　｜　'+min(3,max(1,Math.floor(me.s/L)+1))+' / 3 圈　'+fmt(max(0,elapsed))
@@ -538,139 +539,197 @@ camera.lookAt(a.pos.clone().setY(1.22));camera.setViewOffset(innerWidth,innerHei
 }else{
 let a=at(me.s,me.x);camera.position.copy(a.pos).addScaledVector(a.dir,portrait?-9.3:-8.45);camera.position.y=4.8;camera.lookAt(at(me.s+7,me.x*.76).pos.clone().setY(.32));hud()}
 renderer.render(scene,camera);requestAnimationFrame(draw)}
-let room=null,bot=cars[5],remotes=new Map()
+let room=null,originalGrid=cars.slice(),remotes=new Map()
 function leave(){
 let r=room;room=null
-if(r){clearInterval(r.timer);r.conn?.close();r.peer?.destroy();cars[5].root.visible=false;cars[5]=bot}
+if(r){leave4(r);for(let i=1;i<6;i++){cars[i].root.visible=false;cars[i]=originalGrid[i]}}
 $('duoHud').hidden=true
 }
 function abortRoom(msg){
 if(!room)return
-leave();home();dialog('雙人連線',msg,[['重新連線',lobby],['回選單',home]])
+leave();home();dialog('多人連線',msg,[['重新連線',lobby],['回選單',home]])
 }
 function lobby(){
-dialog('雙人連線','2 位玩家 ＋ 4 位 AI　·　房主選賽道<br>先在選單選好車手與車款，再建立或加入房間。<br><small>使用 PeerJS 配對，僅與認識的同學分享房號。<br>比賽時請保持畫面開啟，離開會結束連線。</small>',[['建立房間',()=>connect(true)],['加入房間',join],['取消',home]])
+dialog('多人連線','2～4 位玩家，電腦補足 6 車　·　房主選賽道<br>先在選單選好車手與車款，再建立或加入房間。<br><small>使用 PeerJS 配對，僅與認識的同學分享房號。<br>比賽時請保持畫面開啟，房主離開會結束比賽，其他人離開由電腦接手。</small>',[['建立房間',()=>connect(true)],['加入房間',join],['取消',home]])
 }
 function join(){
 dialog('加入房間','輸入房主畫面上的六位數房號<br><input id="pin" type="text" autocomplete="off" inputmode="numeric" placeholder="000000" maxlength="6"><br><small id="hint"></small>',[['連線',()=>{let pin=$('pin').value.trim();if(/^\d{6}$/.test(pin))connect(false,pin);else{$('modal').hidden=false;$('hint').textContent='請輸入六位數字'}}],['返回',lobby]])
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('buttons').firstChild.click()};$('pin').focus()
 }
 $('duo').onclick=lobby
-function send(r,m){if(room===r&&r.conn?.open)r.conn.send(m)}
+// Four seats, one authoritative host. Seat numbers remain stable after disconnects.
+function wire4(c,m){if(c?.open)try{c.send(m)}catch{}}
+function send4(r,m){if(r.host){for(let c of r.links.values())wire4(c,m)}else wire4(r.conn,m)}
+function leave4(r){
+ r.closed=true;clearInterval(r.timer)
+ if(!r.settled&&!r.end)send4(r,{t:'bye'})
+ setTimeout(()=>r.peer?.destroy(),400)
+}
+function room4(r,h){
+ let {host,code}=r,name='laps-'+h.game+'-four-v1-'+code
+ Object.assign(r,{id:0,links:new Map(),ids:[0],members:{0:h.info()},last:performance.now(),sent:0})
+ const stopped=()=>r.closed||r.end||r.settled
+ const fail=msg=>{if(!stopped())h.fail(msg)}
+ function start4(){
+ if(stopped()||r.locked||r.ids.length<2)return
+ r.locked=true;r.count=r.ids.length
+ if(host)send4(r,{t:'go'})
+ h.start()
+ }
+ function lobby4(){
+ if(r.locked||stopped())return
+ if(host)for(let [id,c] of r.links)if(r.members[id])wire4(c,{t:'lobby',id,ids:r.ids,members:r.members,config:h.config()})
+ let names=r.ids.map(i=>(i===r.id?'◆ ':'')+'P'+(i+1)+(i===0?' 房主':'')+(i===r.id?'（你）':'')+h.label(r.members[i])).join(h.game==='kart'?'<br>':'　')
+ let html='房號 <strong style="color:#ffd555;font-size:1.36em;letter-spacing:.12em">'+code+'</strong>　'+r.ids.length+' / 4 人<br>'+h.desc()+'<br>'+names+'<br><small>'+(host?'滿 2 人即可開始，開局後無法加入。':'等待房主開始，請保持畫面開啟。')+'</small>'
+ h.panel(r.ids.length===4?'四人到齊':host?'等待玩家加入':'已加入房間',html,[...(host&&r.ids.length>=2?[['開始比賽',start4]]:[]),['離開房間',home]])
+ }
+ function bind(c){
+ let id
+ function drop(){
+ if(stopped())return
+ if(!host)return fail('房主已離開或連線中斷。')
+ if(r.links.get(id)!==c)return
+ r.links.delete(id);delete r.members[id];r.ids=r.ids.filter(i=>i!==id)
+ if(r.locked)h.drop(id);else lobby4()
+ }
+ c.on('close',drop);c.on('error',drop)
+ c.on('open',()=>{
+ if(stopped())return c.close()
+ c.seen=performance.now();c.drop=drop
+ if(!host){wire4(c,{t:'hello',info:h.info()});return}
+ id=[1,2,3].find(i=>!r.links.has(i))
+ if(r.locked||id==null){wire4(c,{t:'full'});setTimeout(()=>c.close(),400);return}
+ r.links.set(id,c)
+ })
+ c.on('data',m=>{
+ if(stopped()||!m||typeof m!=='object')return
+ c.seen=r.last=performance.now()
+ if(m.t==='bye'){drop();c.close();return}
+ if(host){
+ if(r.links.get(id)!==c)return
+ if(!r.locked&&m.t==='hello'&&!r.members[id]&&h.valid(m.info)){
+ r.members[id]=h.clean(m.info);r.ids.push(id);r.ids.sort((a,b)=>a-b);lobby4()
+ }
+ if(r.locked&&r.members[id])h.data(m,id,c)
+ }else{
+ if(m.t==='full')return fail('房間已滿或已開賽，請另開房間。')
+ if(m.t==='lobby'&&!r.locked&&Array.isArray(m.ids)&&m.ids.length<=4&&m.ids.includes(0)&&m.ids.includes(m.id)&&m.id>0&&m.members&&m.ids.every(i=>[0,1,2,3].includes(i)&&h.valid(m.members[i]))&&h.accept(m.config)){
+ r.id=m.id;r.ids=m.ids;r.members=m.members;r.ready=true;lobby4()
+ }
+ if(m.t==='go'&&r.ready)start4()
+ if(r.locked)h.data(m,0,c)
+ }
+ })
+ }
+ try{
+ let p=r.peer=new Peer(host?name:undefined,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
+ p.on('error',e=>{if(!r.ready)fail(e.type==='peer-unavailable'?'找不到房間，請確認房號。':'配對失敗，請檢查網路後重試。')})
+ p.on('open',()=>{
+ if(stopped()||r.ready||r.conn)return
+ if(host){r.ready=true;lobby4()}else bind(r.conn=p.connect(name,{reliable:true,serialization:'json'}))
+ })
+ p.on('connection',c=>{if(!host||c.serialization!=='json')c.close();else bind(c)})
+ r.timer=setInterval(()=>{
+ if(stopped())return
+ const now=performance.now()
+ if(!r.ready&&now-r.last>24000)return fail('配對逾時，請重新連線。')
+ if(host){
+ for(let c of r.links.values())if(now-c.seen>14000){c.drop();c.close()}
+ if(!r.locked&&now-r.last>300000)return fail('房間已閒置五分鐘。')
+ }else if(now-r.last>16000)return fail('房主連線逾時。')
+ if(stopped())return
+ if(now-(r.ping||0)>1300){r.ping=now;send4(r,{t:'ping'})}
+ if(r.locked)h.tick(now)
+ },h.game==='kart'?16:44)
+ }catch{fail('無法使用 WebRTC，請檢查網路及瀏覽器。')}
+}
+
+const grid4=[0,5,4,3]
+function kartSlot(r,i){let own=grid4[r.id];return i===0?own:i===own?0:i}
 function connect(host,code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)){
-let r=room={host,code,began:false,ready:false,otherReady:false,keys:{},seen:performance.now(),sent:0}
-let name='laps-kart-v1-'+code
-dialog('連線中','正在連接配對服務…',[['取消',home]])
-const fail=msg=>{if(room===r&&!r.settled)abortRoom(msg)}
-try{
-let p=r.peer=new Peer(host?name:undefined,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
-p.on('error',e=>{
-if(r.conn?.open&&['network','server-error','socket-error','socket-closed','disconnected'].includes(e.type))return
-fail(e.type==='peer-unavailable'?'找不到房間，請確認房號或請房主重新建房。':e.type==='unavailable-id'?'房號已被使用，請重新建房。':'無法連線，請確認網路允許 WebRTC 後再試。')
-})
-p.on('open',()=>{
-if(room!==r)return
-if(host){r.waiting=true;dialog('房間已建立','<small>請同學輸入房號</small><div class="digits">'+code+'</div>'+route.name+'　·　等待第 2 位玩家加入…',[['取消建房',home]])}
-else bind(p.connect(name,{reliable:true,serialization:'json'}))
-})
-p.on('connection',c=>{
-if(!host||r.conn||room!==r||c.serialization!=='json'){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}
-bind(c)
-})
-function bind(c){
-r.conn=c;r.waiting=false;r.seen=performance.now()
-c.on('close',()=>fail('對方已離開，本場連線結束。'))
-c.on('error',()=>fail('對戰連線中斷，請重新建房。'))
-c.on('open',()=>send(r,{t:'hello',d:driver,k:model,j:idx}))
-c.on('data',m=>{
-if(room!==r||!m||typeof m!=='object')return
-r.seen=performance.now()
-if(m.t==='full')return fail('房間已滿，請加入其他房間。')
-if(m.t==='hello'&&!r.other&&[m.d,m.k,m.j].every(Number.isInteger)&&drivers[m.d]&&specs[m.k]&&routes[m.j]){
-r.other={d:m.d,k:m.k}
-if(!host)select(m.j)
-readyScreen(r);return
-}
-if(!r.other)return
-if(m.t==='ready'&&!r.began){r.otherReady=true;readyScreen(r)}
-if(m.t==='go'&&!host&&r.ready&&!r.began)launch(r)
-if(m.t==='input'&&host&&r.began&&Number.isInteger(m.b))r.keys={ArrowUp:m.b&1,ArrowDown:m.b&2,ArrowLeft:m.b&4,ArrowRight:m.b&8}
-if(m.t==='frame'&&!host&&r.began)receive(r,m)
-if(m.t==='ack'&&host&&r.final)settle(r)
-})
-}
-r.timer=setInterval(()=>{
-if(room!==r)return
-let now=performance.now()
-if(now-r.seen>(r.waiting?300000:r.began?10000:28000))return fail(r.waiting?'房間已閒置五分鐘，請重新建房。':'連線逾時，請檢查網路後重新建房。')
-if(!r.conn?.open)return
-if(!r.began){if(now-r.sent>1500){send(r,{t:'ping'});r.sent=now}return}
-if(!host){
-let b=(keys.ArrowUp?1:0)|(keys.ArrowDown?2:0)|(keys.ArrowLeft?4:0)|(keys.ArrowRight?8:0)
-if(b!==r.bits||now-r.sent>240){send(r,{t:'input',b});r.bits=b;r.sent=now}
-}else if(!r.final&&now-r.sent>43){frame(r);r.sent=now}
-},16)
-}catch(e){fail('此瀏覽器無法建立 WebRTC 連線。請使用新版 Chrome 或 Edge。')}
-}
-function readyScreen(r){
-const info=route.name+'　·　3 圈　·　房號 '+r.code+'<br>你　'+drivers[driver]+' ／ '+specs[model][0]+(r.ready?'　✓':'')+'<br>對手　'+drivers[r.other.d]+' ／ '+specs[r.other.k][0]+(r.otherReady?'　✓':'')+'<br><small>雙方準備好後自動倒數起跑</small>'
-dialog(r.ready?'等待對手準備':'兩位車手已到齊',info,[...(!r.ready?[['準備好了',()=>{initSound();r.ready=true;send(r,{t:'ready'});readyScreen(r)}]]:[]),['離開房間',home]])
-if(r.ready&&r.otherReady&&r.host){send(r,{t:'go'});launch(r)}
+ const r=room={host,code,players:{},hits:{},controls:{}}
+ dialog('連線中','正在連接配對服務…',[['取消',home]])
+ room4(r,{
+ game:'kart',info:()=>({d:driver,k:model}),valid:o=>o&&Number.isInteger(o.d)&&Number.isInteger(o.k)&&!!drivers[o.d]&&!!specs[o.k],
+ clean:o=>({d:o.d,k:o.k}),label:o=>'　'+drivers[o.d]+' ／ '+specs[o.k][0],
+ config:()=>idx,accept:j=>{if(!Number.isInteger(j)||!routes[j])return false;if(j!==idx)select(j);return true},
+ panel:dialog,desc:()=>route.name+'　·　3 圈　·　'+(6-r.ids.length)+' 台電腦車',
+ fail:abortRoom,start:()=>launch(r),drop:id=>{delete r.players[grid4[id]]},
+ data:(m,id,c)=>{
+ if(host&&m.t==='input'&&Number.isInteger(m.b))r.controls[id]={ArrowUp:m.b&1,ArrowDown:m.b&2,ArrowLeft:m.b&4,ArrowRight:m.b&8}
+ if(!host&&m.t==='frame'&&r.began)receive(r,m)
+ },
+ tick:now=>{
+ if(!r.began||r.final)return
+ if(!host){
+ const b=(keys.ArrowUp?1:0)|(keys.ArrowDown?2:0)|(keys.ArrowLeft?4:0)|(keys.ArrowRight?8:0)
+ if(b!==r.bits||now-r.sent>220){send4(r,{t:'input',b});r.bits=b;r.sent=now}
+ }else if(now-r.sent>43){frame(r);r.sent=now}
+ }
+ })
 }
 function launch(r){
-r.began=true
-let {d,k}=r.other,key=d*4+k
-if(!remotes.has(key)){
-let car=kart(0,specs[k][1],d,k);car.id=5
-let flag=paint(192,64,c=>{c.fillStyle='#102653';c.fillRect(0,0,192,64);c.fillStyle='#ffe13c';c.textAlign='center';c.font='bold 44px sans-serif';c.fillText('對手',96,48)})
-let badge=new T.Sprite(new T.SpriteMaterial({map:flag.map}));badge.position.y=3.8;badge.scale.set(1.72,.58,1);car.root.add(badge)
-remotes.set(key,car)
-}
-cars[5]=remotes.get(key)
-start()
-for(let c of cars)c.done=null
-r.finishes=0;r.started=performance.now()
-me.x=r.host?-2.23:2.23;cars[5].x=-me.x;me.s=cars[5].s=-14
-$('help').textContent='退出對戰';$('duoHud').hidden=false
-if(r.host)frame(r)
+ r.began=true
+ for(const id of r.ids){
+ const slot=grid4[id],local=kartSlot(r,slot)
+ r.players[slot]=id
+ if(id===r.id)continue
+ let {d,k}=r.members[id],key=id+'-'+d+'-'+k
+ if(!remotes.has(key)){
+ let car=kart(0,specs[k][1],d,k)
+ let flag=paint(192,64,c=>{c.fillStyle='#102653';c.fillRect(0,0,192,64);c.fillStyle='#ffe13c';c.textAlign='center';c.font='bold 44px sans-serif';c.fillText('P'+(id+1),96,48)})
+ let badge=new T.Sprite(new T.SpriteMaterial({map:flag.map}));badge.position.y=3.8;badge.scale.set(1.72,.58,1);car.root.add(badge);car.badge=badge
+ remotes.set(key,car)
+ }
+ let car=cars[local]=remotes.get(key);car.id=local;car.badge.visible=true
+ }
+ start();r.finishes=0;r.started=performance.now()
+ for(let i=0;i<6;i++){
+ let c=cars[kartSlot(r,i)],place=[4,0,1,3,2,5][i]
+ c.x=(place%2?1:-1)*2.23;c.s=-4-Math.floor(place/2)*5
+ }
+ $('help').textContent='退出對戰';$('duoHud').hidden=false
+ if(r.host)frame(r)
 }
 function frame(r){
-send(r,{t:'frame',e:elapsed,a:cars.map(c=>[c.s,c.x,c.v,c.vx,c.turbo,c.done?.time||0,c.done?.rank||0]),end:!!r.final,hit:r.hit||0})
+ const a=cars.map(c=>[c.s,c.x,c.v,c.vx,c.turbo,c.done?.time||0,c.done?.rank||0])
+ for(let id of r.ids)if(id)wire4(r.links.get(id),{t:'frame',e:elapsed,a,end:!!r.final,hit:r.hits[id]||0,ids:r.ids})
 }
+
 function receive(r,m){
 if(r.final||!Number.isFinite(m.e)||m.e< -3.1||m.e>301||m.e>(performance.now()-r.started)/1000+3||!Array.isArray(m.a)||m.a.length!==6||!m.a.every(a=>Array.isArray(a)&&a.length===7&&a.every(n=>Number.isFinite(n)&&abs(n)<15000)))return
 if(elapsed<0&&Math.floor(elapsed)!==Math.floor(m.e))beep(m.e>=0?900:440)
-elapsed=m.e;impact=m.hit>0?.5:0
+elapsed=m.e;impact=m.hit>0?.5:0;if(Array.isArray(m.ids))r.ids=m.ids.filter(i=>[0,1,2,3].includes(i))
 m.a.forEach(([s,x,v,vx,turbo,time,position],i)=>{
-let c=cars[i===0?5:i===5?0:i]
+let c=cars[kartSlot(r,i)]
 Object.assign(c,{s,x,v,vx,turbo,done:time?{time,rank:position}:null})
 })
 rank=me.done?.rank||1+cars.filter(c=>c.s>me.s).length
 if(m.end){
 if(me.done&&(!Number.isInteger(me.done.rank)||me.done.rank<1||me.done.rank>6||me.done.time>elapsed+.1||me.done.time<L*3/72||me.s<L*3))return abortRoom('收到無效的比賽結果。')
-r.final=true;send(r,{t:'ack'});settle(r)}
+r.final=true;settle(r)}
 }
 function settle(r){
 if(r.settled)return
-r.settled=true;clearInterval(r.timer)
+r.settled=true;clearInterval(r.timer);setTimeout(()=>r.peer?.destroy(),2200)
 if(!me.done){setTimeout(()=>{if(room===r){leave();home();dialog('本場未完賽','超過限時，未送出成績。',[['回選單',home]])}},500);return}
 rank=me.done.rank;elapsed=me.done.time
 finish()
 }
 function duoTick(dt){
 const r=room
-r.hit=max(0,(r.hit||0)-dt)
+for(let id of r.ids)r.hits[id]=max(0,(r.hits[id]||0)-dt)
 for(let c of cars.filter(o=>!o.done&&o.s>=3*L).sort((a,b)=>b.s-a.s)){
 c.done={time:elapsed,rank:++r.finishes};c.v=c.vx=c.turbo=0
-if(c===me||c===cars[5])r.limit??=elapsed+45
+if(r.players[c.id]!=null)r.limit??=elapsed+45
 }
-if(me.done&&cars[5].done||elapsed>=min(300,r.limit||300)){r.final=true;frame(r)}
+if(r.ids.every(id=>cars[grid4[id]].done)||elapsed>=min(300,r.limit||300)){r.final=true;frame(r);settle(r)}
 }
 function exitDuo(){
 if(!room)return pause()
-if($('modal').hidden)dialog('退出對戰？','比賽仍在進行。退出會結束雙方的比賽。',[['繼續比賽',()=>{}],['確定退出',home]])
+if($('modal').hidden)dialog('退出對戰？',room.host?'房主離開會結束本場比賽。':'離開後由電腦接手。',[['繼續比賽',()=>{}],['確定退出',home]])
 }
-
+window.addEventListener('pagehide',()=>{if(room)home()})
 requestAnimationFrame(draw)
 
 
