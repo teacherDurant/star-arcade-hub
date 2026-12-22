@@ -339,9 +339,9 @@
       var PROFILE_COOKIE_KEY = 'laps_student_profile_v1';
 
       var GAME_SLOTS = [
-        { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '選擇車手與賽車，挑戰五條賽道。可與五位 AI 競速，或開房邀同學一起比賽。', href: './star-kart.html' },
+        { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '選擇車手與賽車，挑戰七條賽道。可與五位 AI 競速，或開房邀同學一起比賽。', href: './star-kart.html' },
         { id: 'basket-rush', category: '3d', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 3V3 鬥牛', desc: '帶兩名電腦隊友打半場鬥牛，運球突破、傳球助攻，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
-        { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '在三座戰區單人闖關，或與同學進行雙人對戰、合作迎擊 AI。支援鍵盤滑鼠與觸控。', href: './DeadSignal.html' },
+        { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '在五座戰區利用跳臺闖關，解鎖疾風手槍，或與同學進行雙人對戰、合作迎擊 AI。支援鍵盤滑鼠與觸控。', href: './DeadSignal.html' },
         { id: 'voxel-survivor', category: '3d', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
         { id: 'reflex-rail', category: '2d', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
         { id: 'logic-grid', category: '2d', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
@@ -851,6 +851,24 @@
         document.getElementById('gamesGrid').innerHTML=html||'<div class="arcade-panel rounded-2xl my-6 p-6 text-center">這個分類找不到符合的遊戲。<button type="button" id="resetSearch" class="text-amber-300 ml-2 font-bold">顯示全部遊戲</button></div>';
       }
 
+function ranking(row,game){
+        var raw = toSafeNumber(row.score,0), e=row.extraFields||{}, percent=100;
+        if(game==='dead-signal'){
+          var stage=['先遣巡防','陣地防衛','最後防線'].indexOf(e.關卡);
+          var difficulty=['新兵','標準','精英'].indexOf(e.難度);
+          if(e.關卡!=='個人對戰')percent+=Math.max(0,stage)*10+Math.max(0,difficulty)*15;
+        }else if(game==='star-kart'){
+          var level=['晴空海岸','櫻花山道','赤岩峽谷','極光雪境','霓虹之都','翠竹雲嶺','熔火環礁'].indexOf(e.賽道||e.track||row.track);
+          if(level<0)level=Number(e.星級||row.wave)-1;
+          if(Number.isInteger(level)&&level>=0&&level<7)percent+=level*10;
+        }else return {score:raw,label:''};
+        return {score:Math.round(raw*percent/100),label:'原分 '+raw.toLocaleString()+' × '+(percent/100).toFixed(2)};
+      }
+      function rankNote(id){
+        var note=id==='dead-signal'?'關卡依序加 0%、10%、20%，新兵、標準、精英再加 0%、15%、30%。個人對戰維持原分。':id==='star-kart'?'一星維持原分，每多一星加 10%，最高加 60%。':'';
+        return note?'<div class="mt-2 text-xs text-teal-200">加權排名 · '+note+' 缺少資料的項目不加成。</div>':'';
+      }
+
       function renderLeaderboardGrid() {
         var grid = document.getElementById('leaderboardGrid');
         if (!grid) return;
@@ -875,21 +893,21 @@
             var sid = String(row.studentId || '').trim().toLowerCase();
             var sname = String(row.studentName || '').trim().toLowerCase();
             var key = (sid && sid !== 'guest') ? ('id:' + sid) : ('name:' + (sname || 'guest'));
-            var scoreVal = toSafeNumber(row.score, 0);
+            var weighted=ranking(row,game.id),scoreVal=weighted.score;
 
             if (!bestObj[key]) {
               bestKeys.push(key);
               bestObj[key] = {
                 studentId: row.studentId,
                 studentName: row.studentName,
-                score: scoreVal,
+                score: scoreVal, detail:weighted.label,
                 timestamp: row.timestamp
               };
             } else if (scoreVal > toSafeNumber(bestObj[key].score, 0)) {
               bestObj[key] = {
                 studentId: row.studentId,
                 studentName: row.studentName,
-                score: scoreVal,
+                score: scoreVal, detail:weighted.label,
                 timestamp: row.timestamp
               };
             }
@@ -910,7 +928,7 @@
           var maxScore = top3.length > 0 ? Math.max(1, toSafeNumber(top3[0].score, 0)) : 1;
           var topScore = 0;
           for (var tIdx = 0; tIdx < rows.length; tIdx++) {
-            var s = toSafeNumber(rows[tIdx].score, 0);
+            var s = ranking(rows[tIdx],game.id).score;
             if (s > topScore) topScore = s;
           }
 
@@ -929,6 +947,7 @@
                     '<span class="font-bold text-slate-200 truncate">' + (medals[bIdx] || '') + ' ' + esc(label) + '</span>' +
                     '<span class="font-mono font-extrabold text-amber-300 shrink-0">' + eScore.toLocaleString() + '</span>' +
                   '</div>' +
+                  (entry.detail?'<div class="text-xs text-slate-400">'+esc(entry.detail)+'</div>':'') +
                   '<div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800/80">' +
                     '<div class="h-full rounded-full bg-gradient-to-r ' + (barGradients[bIdx] || barGradients[0]) + '" style="width: ' + pct + '%"></div>' +
                   '</div>' +
@@ -944,6 +963,7 @@
                   '<span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[10px] font-mono font-bold text-teal-300 shrink-0">' + rows.length + ' 筆</span>' +
                 '</div>' +
                 '<div class="text-xs text-slate-400 mt-0.5">最高 <span class="font-mono font-extrabold text-amber-300">' + topScore.toLocaleString() + '</span> 分 · ' + rows.length + ' 場</div>' +
+                rankNote(game.id) +
               '</div>' +
               '<div class="space-y-2.5">' + barsHtml + '</div>' +
             '</div>';

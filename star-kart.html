@@ -20,6 +20,7 @@ header,.row,#tracks,.actions{display:flex;align-items:center;gap:12px}header{pos
 #tune{display:block;margin:9px auto 0;text-align:center;color:white;font-size:.8em;text-shadow:0 1px 4px #000,0 0 6px #00143f;line-height:1.2}
 #go{margin:.48em auto 0;width:100%;font-size:clamp(16px,3.1vh,31px);padding:.36em 1em}
 #tracks i{font-size:clamp(10px,1vw,15px);color:#ffdf41;letter-spacing:1px}
+#tracks span{font-size:clamp(10px,1.28vw,17px);white-space:nowrap}#tracks{gap:clamp(3px,1vw,12px)}
 #warning{position:absolute;left:50%;top:13%;transform:translateX(-50%);background:#171d37e8;border:2px solid #ffda32;white-space:nowrap;padding:6px 12px;border-radius:12px;color:#ffdf41;font-size:clamp(14px,2vw,22px)}
 @media(orientation:portrait){
 #hero{top:9%;transform:translateX(-50%) skew(-6deg);font-size:min(10.5vw,5vh);width:78%;text-align:center}
@@ -283,11 +284,13 @@ const themes=[
 ['櫻花山道','#ff98ba','#fff2cf',0xa6dc72,0x66ab89,0xff8cbb,3,.19,.7],
 ['赤岩峽谷','#ff743c','#ffe198',0xe9a35b,0xba5335,0x489648,4,.148,2],
 ['極光雪境','#437adb','#bffcff',0xdcf7ff,0x7ab8e9,0x1b8899,5,.108,3],
-['霓虹之都','#241262','#ba59cd',0x382457,0x352369,0x23e4fc,6,.087,4.4]]
+['霓虹之都','#241262','#ba59cd',0x382457,0x352369,0x23e4fc,6,.087,4.4],
+['翠竹雲嶺','#20928e','#e0ffd1',0x5aab69,0x287865,0x9ded5f,5,.103,1.3],
+['熔火環礁','#531441','#ff8a39',0xea4a19,0x532038,0xffcc43,6,.081,2.8]]
 const routes=themes.map(([name,top,low,ground,hill,leaf,n,k,f],j)=>{
 let pts=[]
 for(let i=0;i<48;i++){
-let a=i*pi/24,r=(110+7*j)*(1+k*cos(n*a+f)+.066*sin(3*a+.6)+(.028+.006*j)*sin((4+j)*a+.55*j))
+let a=i*pi/24,r=(110+7*j)*(1+k*cos(n*a+f)+.066*sin(3*a+.6)+(j>4?.032:.028+.006*j)*sin((4+j)*a+.55*j))
 pts.push(new V(r*cos(a)*1.13,0,-r*sin(a)*.85))}
 let curve=new T.CatmullRomCurve3(pts,true);curve.arcLengthDivisions=1800
 let len=curve.getLength(),path=curve.getSpacedPoints(800)
@@ -309,11 +312,11 @@ g.traverse(o=>{if(o.isMesh&&o.geometry!==plane&&!o.geometry.attributes.uv?.isInt
 for(let arr of Object.values(sets)){let inst=new T.InstancedMesh(arr[0].geometry,arr[0].material,arr.length);arr.forEach((o,i)=>{inst.setMatrixAt(i,o.matrixWorld);o.removeFromParent()});g.add(inst)}}
 function select(j){
 if(stage){scene.remove(stage);stage.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(roadMats.includes(o.material))o.geometry.dispose()});roadMats.forEach(m=>{m.map?.dispose();m.dispose()});roadMats=[]}
-stage=group(scene);idx=j;route=routes[j];L=route.len;seed=100+j;let {top,low,hill,leaf,ground}=route,night=j===4
+stage=group(scene);idx=j;route=routes[j];L=route.len;seed=100+j;let {top,low,hill,leaf,ground}=route,night=j===4||j===6
 document.body.style.background='linear-gradient('+top+','+low+' 56%)'
 scene.fog=new T.FogExp2(low,.006);sun.intensity=night?.8:2.05
 box(stage,ground,0,-.43,0,900,.5,900)
-stripe(-11,11,j===3?0xeefbff:j===2?0xf9b976:night?0x532991:0x9edc56,-.08)
+stripe(-11,11,j===6?0x742b36:j===3?0xeefbff:j===2?0xf9b976:night?0x532991:0x9edc56,-.08)
 stripe(-8.3,8.3,night?0x262146:0x46536b,0)
 for(let d of [-1,1]){
 stripe(d*7.25,d*7.4,white,.017)
@@ -331,7 +334,13 @@ for(let t=0;t<8;t++){let b=group(o);b.position.set(x,h,0);b.rotation.y=t*pi/4;ba
 }else if(j===1){cyl(o,0x763344,x,2,0,.42,4);for(let t=0;t<6;t++)ball(o,t%2?leaf:0xffbedc,x+sin(t*2)*1.55,4+rand()*2,cos(t*2)*1.55,2.25,1.9,2.25)}
 else if(j===2){cyl(o,leaf,x,1.9,0,.38,4);for(let s of [-1,1]){box(o,leaf,x+s*.57,1.5+s*.37,0,1.18,.46,.47);cyl(o,leaf,x+s*1.1,2.1+s*.37,0,.24,1.5)}}
 else if(j===3){for(let t=0;t<3;t++){mesh(o,cone,leaf,x,h*(.28+t*.22),0,2.6-t*.5,h*.6,2.6-t*.5);mesh(o,cone,white,x,h*(.35+t*.22),0,2.25-t*.47,h*.51,2.25-t*.47)}}
-else{box(o,hill,x+4*d,h,0,7,2*h,8);for(let t=0;t<5;t++)box(o,t%2?leaf:0xff38c8,x+.45*d,h*.32*t+2,0,.1,.26,7)}
+else if(j===5){
+ for(let t=-1;t<=1;t++){let u=x+1.22*t,l=h+t*1.4;cyl(o,0x186148,u,l/2,0,.22,l);for(let b=1;b<l;b+=1.7)cyl(o,leaf,u,b,0,.24,.1);for(let a of [-1,1])ball(o,a>0?leaf:0x39b977,u+a*.74,l-1,0,1.65,.48,.86).rotation.z=a*.64}
+ if(i%16===0&&d>0){for(let s of [-1,1])cyl(o,red,x*s,4,0,.34,8);for(let y of [6,8])box(o,y===8?ink:red,0,y,0,2*abs(x)+3,.55,.85)}
+}else if(j===6){
+ mesh(o,cone,hill,x,h*.39,0,3,h,3);for(let b=0;b<4;b++)cyl(o,b%2?leaf:0xff571c,x,h*(.26+b*.136),0,2-b*.4,.28);
+ if(i%12===0)for(let b=0;b<5;b++)ball(o,b%2?leaf:0xff5f31,x+sin(b),h+b*.9,cos(b),.32,.51,.32)
+}else{box(o,hill,x+4*d,h,0,7,2*h,8);for(let t=0;t<5;t++)box(o,t%2?leaf:0xff38c8,x+.45*d,h*.32*t+2,0,.1,.26,7)}
 }
 if(i%8===0){cyl(o,ink,0,2.2,0,.056,4.4);box(o,i%16?0xffcc11:red,0,3.55,0,.09,1.6,1.2);box(o,white,0,3.68,0,.1,.24,1.23).rotation.x=.32}
 }}
@@ -347,8 +356,8 @@ for(let pad of pads){let {pos,yaw}=at(pad.s,pad.x),o=group(stage);o.position.cop
 box(o,0x00cdff,0,.04,0,3.8,.06,6)
 for(let k of [-2,0,2])for(let d of [-1,1])box(o,white,d*.74,.081,k,1.83,.025,.52).rotation.y=-d*.52}
 
-gates=[.165,.465,.765,.315,.615,.925,.204,.506,.806,.355,.655].slice(0,[3,4,6,8,11][j]).sort((a,b)=>a-b).map((f,i)=>{
-let side=(i%2?1:-1),edge=[-1,-.3,.2,.55,.85][j],s=L*f
+gates=[.165,.465,.765,.315,.615,.925,.204,.506,.806,.355,.655,.115,.414,.715,.865].slice(0,[3,4,6,8,11,13,15][j]).sort((a,b)=>a-b).map((f,i)=>{
+let side=(i%2?1:-1),edge=[-1,-.3,.2,.55,.85,.96,1.08][j],s=L*f
 let a=at(s),o=group(stage);o.position.copy(a.pos);o.rotation.y=a.yaw
 let width=7.75+edge,x=side*(7.75-edge)/2
 box(o,ink,x,.59,0,width,1.15,.73)
@@ -373,17 +382,17 @@ roadMats.push(banner);mesh(arch,new T.PlaneGeometry(),banner,0,6.8,-.43,16,1.82,
 for(let i=0;i<24;i++)for(let k=0;k<3;k++)box(arch,(i+k)%2?white:ink,(i-11.5)*.625,.032,k*.625,.627,.025,.63)
 batch(stage)
 Array.from($('tracks').children).forEach((b,i)=>b.classList.toggle('selected',i===j))
-$('info').textContent=Math.round(L)+' m　·　'+gates.length+' 道路障／圈　·　3 圈'
+$('info').textContent=Math.round(L)+' m　·　'+gates.length+' 道路障／圈　·　3 圈　·　排名 ×'+(1+j*.1).toFixed(1)
 cars.forEach(c=>c.root.visible=!c.id)
 }
 function trace(c,r,w,h,pad){
 let xs=r.path.map(v=>v.x),zs=r.path.map(v=>v.z),a=min(...xs),b=min(...zs),k=min((w-pad*2)/(max(...xs)-a),(h-pad*2)/(max(...zs)-b)),pt=v=>[w/2+(v.x-(a+max(...xs))/2)*k,h/2+(v.z-(b+max(...zs))/2)*k]
 c.beginPath();r.path.forEach(v=>c.lineTo(...pt(v)));c.closePath();c.lineJoin='round';c.strokeStyle='#102653dd';c.lineWidth=21;c.stroke();c.strokeStyle='white';c.lineWidth=10;c.stroke();return pt}
 routes.forEach((r,i)=>{
-let b=document.createElement('button');b.innerHTML='<canvas width="400" height="240"></canvas><i>'+('★'.repeat(i+1))+'</i><span>'+r.name+'</span>';b.onclick=()=>select(i);$('tracks').append(b)
+let b=document.createElement('button');b.innerHTML='<canvas width="400" height="240"></canvas><i>'+('★ '+(i+1))+'</i><span>'+r.name+'</span>';b.onclick=()=>select(i);$('tracks').append(b)
 let c=b.firstChild.getContext('2d'),f=c.createLinearGradient(0,0,0,155);f.addColorStop(0,r.top);f.addColorStop(1,r.low);c.fillStyle=f;c.fillRect(0,0,400,240)
 c.fillStyle='#fff9cc';c.beginPath();c.arc(321,48,31,0,7);c.fill()
-for(let t=0;t<24;t++){let x=t*18,y=75+sin(t*23)*29;c.fillStyle='#'+r.hill.toString(16).padStart(6,'0');if(i===4||i===2){c.fillRect(x,y,24,150);c.fillStyle=r.low;c.fillRect(x,y+8,24,4)}else{c.beginPath();c.moveTo(x-50,170);c.lineTo(x,y);c.lineTo(x+50,170);c.fill()}}
+for(let t=0;t<24;t++){let x=t*18,y=75+sin(t*23)*29;c.fillStyle='#'+r.hill.toString(16).padStart(6,'0');if(i===6||i===4||i===2){c.fillRect(x,y,24,150);c.fillStyle=r.low;c.fillRect(x,y+8,24,4)}else{c.beginPath();c.moveTo(x-50,170);c.lineTo(x,y);c.lineTo(x+50,170);c.fill()}}
 c.fillStyle='#'+r.ground.toString(16).padStart(6,'0');c.fillRect(0,140,400,100)
 if(i===1){c.fillStyle='#ff96be';for(let t=0;t<26;t++){c.beginPath();c.arc(t*16,126+sin(t)*20,26,0,7);c.fill()}}
 trace(c,r,400,173,21)
@@ -486,10 +495,10 @@ if(room)duoTick(dt);else if(me.s>=L*3)finish()
 }
 async function finish(){
 state='end';beep(1030,.6);let score=Math.round(1000*(7-rank)+max(0,4000-40*elapsed)),saved=false,demo=sid.toUpperCase()==='GUEST'||!sid.trim()||q.get('gasUrl')!==gas
-let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:room?'duo':'solo',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
+let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:room?'duo':'solo',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,extraFields:{賽道:route.name,星級:idx+1},driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
 try{demo=demo||localStorage.getItem('starfleet_hub_demo_mode_v1')==='true';let key='starfleet_hub_history_v1',list=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([record,...list]));saved=true}catch{}
 if(parent!==window&&location.protocol!=='file:')parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},location.origin)
-dialog(rank===1?'冠軍！':'第 '+rank+' 名',route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分<br><small id="sync"></small>',[...(room?[['雙人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%5);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
+dialog(rank===1?'冠軍！':'第 '+rank+' 名',route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分　·　排名 '+Math.round(score*(10+idx)/10)+' 分<br><small id="sync"></small>',[...(room?[['雙人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%routes.length);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
 let node=$('sync');node.textContent=(saved?'本機已儲存':'本機儲存失敗')+(demo?' · 未上傳':' · 傳送中')
 if(!demo)try{await fetch(gas,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...record,status:'已送出至 GAS'})});node.textContent='已送出，請回平台確認成績'}catch{node.textContent=saved?'上傳失敗，已保留本機成績':'上傳及本機儲存失敗'}
 }
