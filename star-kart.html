@@ -130,6 +130,816 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
     isUnifiedPlanSupported:${this.isUnifiedPlanSupported()}`}constructor(){this.isIOS="undefined"!=typeof navigator&&["iPad","iPhone","iPod"].includes(navigator.platform),this.supportedBrowsers=["firefox","chrome","safari"],this.minFirefoxVersion=59,this.minChromeVersion=72,this.minSafariVersion=605}},el=e=>!e||/^[A-Za-z0-9]+(?:[ _-][A-Za-z0-9]+)*$/.test(e),eh=()=>Math.random().toString(36).slice(2),eu={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:["turn:eu-0.turn.peerjs.com:3478","turn:us-0.turn.peerjs.com:3478"],username:"peerjs",credential:"peerjsp"}],sdpSemantics:"unified-plan"},ef=new class extends n{noop(){}blobToArrayBuffer(e,t){let n=new FileReader;return n.onload=function(e){e.target&&t(e.target.result)},n.readAsArrayBuffer(e),n}binaryStringToArrayBuffer(e){let t=new Uint8Array(e.length);for(let n=0;n<e.length;n++)t[n]=255&e.charCodeAt(n);return t.buffer}isSecure(){return"https:"===location.protocol}constructor(...e){super(...e),this.CLOUD_HOST="0.peerjs.com",this.CLOUD_PORT=443,this.chunkedBrowsers={Chrome:1,chrome:1},this.defaultConfig=eu,this.browser=ed.getBrowser(),this.browserVersion=ed.getVersion(),this.pack=s,this.unpack=i,this.supports=function(){let e,t={browser:ed.isBrowserSupported(),webRTC:ed.isWebRTCSupported(),audioVideo:!1,data:!1,binaryBlob:!1,reliable:!1};if(!t.webRTC)return t;try{let n;e=new RTCPeerConnection(eu),t.audioVideo=!0;try{n=e.createDataChannel("_PEERJSTEST",{ordered:!0}),t.data=!0,t.reliable=!!n.ordered;try{n.binaryType="blob",t.binaryBlob=!ed.isIOS}catch(e){}}catch(e){}finally{n&&n.close()}}catch(e){}finally{e&&e.close()}return t}(),this.validateId=el,this.randomToken=eh}};"use strict";var em=new class{get logLevel(){return this._logLevel}set logLevel(e){this._logLevel=e}log(...e){this._logLevel>=3&&this._print(3,...e)}warn(...e){this._logLevel>=2&&this._print(2,...e)}error(...e){this._logLevel>=1&&this._print(1,...e)}setLogFunction(e){this._print=e}_print(e,...t){let n=["PeerJS: ",...t];for(let e in n)n[e]instanceof Error&&(n[e]="("+n[e].name+") "+n[e].message);e>=3?console.log(...n):e>=2?console.warn("WARNING",...n):e>=1&&console.error("ERROR",...n)}constructor(){this._logLevel=0}},e_={},eg=Object.prototype.hasOwnProperty,ey="~";function eC(){}function ev(e,t,n){this.fn=e,this.context=t,this.once=n||!1}function eb(e,t,n,r,i){if("function"!=typeof n)throw TypeError("The listener must be a function");var s=new ev(n,r||e,i),o=ey?ey+t:t;return e._events[o]?e._events[o].fn?e._events[o]=[e._events[o],s]:e._events[o].push(s):(e._events[o]=s,e._eventsCount++),e}function eT(e,t){0==--e._eventsCount?e._events=new eC:delete e._events[t]}function eS(){this._events=new eC,this._eventsCount=0}Object.create&&(eC.prototype=Object.create(null),new eC().__proto__||(ey=!1)),eS.prototype.eventNames=function(){var e,t,n=[];if(0===this._eventsCount)return n;for(t in e=this._events)eg.call(e,t)&&n.push(ey?t.slice(1):t);return Object.getOwnPropertySymbols?n.concat(Object.getOwnPropertySymbols(e)):n},eS.prototype.listeners=function(e){var t=ey?ey+e:e,n=this._events[t];if(!n)return[];if(n.fn)return[n.fn];for(var r=0,i=n.length,s=Array(i);r<i;r++)s[r]=n[r].fn;return s},eS.prototype.listenerCount=function(e){var t=ey?ey+e:e,n=this._events[t];return n?n.fn?1:n.length:0},eS.prototype.emit=function(e,t,n,r,i,s){var o=ey?ey+e:e;if(!this._events[o])return!1;var a,c,p=this._events[o],d=arguments.length;if(p.fn){switch(p.once&&this.removeListener(e,p.fn,void 0,!0),d){case 1:return p.fn.call(p.context),!0;case 2:return p.fn.call(p.context,t),!0;case 3:return p.fn.call(p.context,t,n),!0;case 4:return p.fn.call(p.context,t,n,r),!0;case 5:return p.fn.call(p.context,t,n,r,i),!0;case 6:return p.fn.call(p.context,t,n,r,i,s),!0}for(c=1,a=Array(d-1);c<d;c++)a[c-1]=arguments[c];p.fn.apply(p.context,a)}else{var l,h=p.length;for(c=0;c<h;c++)switch(p[c].once&&this.removeListener(e,p[c].fn,void 0,!0),d){case 1:p[c].fn.call(p[c].context);break;case 2:p[c].fn.call(p[c].context,t);break;case 3:p[c].fn.call(p[c].context,t,n);break;case 4:p[c].fn.call(p[c].context,t,n,r);break;default:if(!a)for(l=1,a=Array(d-1);l<d;l++)a[l-1]=arguments[l];p[c].fn.apply(p[c].context,a)}}return!0},eS.prototype.on=function(e,t,n){return eb(this,e,t,n,!1)},eS.prototype.once=function(e,t,n){return eb(this,e,t,n,!0)},eS.prototype.removeListener=function(e,t,n,r){var i=ey?ey+e:e;if(!this._events[i])return this;if(!t)return eT(this,i),this;var s=this._events[i];if(s.fn)s.fn!==t||r&&!s.once||n&&s.context!==n||eT(this,i);else{for(var o=0,a=[],c=s.length;o<c;o++)(s[o].fn!==t||r&&!s[o].once||n&&s[o].context!==n)&&a.push(s[o]);a.length?this._events[i]=1===a.length?a[0]:a:eT(this,i)}return this},eS.prototype.removeAllListeners=function(e){var t;return e?(t=ey?ey+e:e,this._events[t]&&eT(this,t)):(this._events=new eC,this._eventsCount=0),this},eS.prototype.off=eS.prototype.removeListener,eS.prototype.addListener=eS.prototype.on,eS.prefixed=ey,eS.EventEmitter=eS,e_=eS;var ek=function(e){return e.Data="data",e.Media="media",e}({}),eR=function(e){return e.BrowserIncompatible="browser-incompatible",e.Disconnected="disconnected",e.InvalidID="invalid-id",e.InvalidKey="invalid-key",e.Network="network",e.PeerUnavailable="peer-unavailable",e.SslUnavailable="ssl-unavailable",e.ServerError="server-error",e.SocketError="socket-error",e.SocketClosed="socket-closed",e.UnavailableID="unavailable-id",e.WebRTC="webrtc",e}({}),eP=function(e){return e.NegotiationFailed="negotiation-failed",e.ConnectionClosed="connection-closed",e}({}),ew=function(e){return e.NotOpenYet="not-open-yet",e.MessageToBig="message-too-big",e}({}),eE=function(e){return e.Binary="binary",e.BinaryUTF8="binary-utf8",e.JSON="json",e.None="raw",e}({}),ex=function(e){return e.Message="message",e.Disconnected="disconnected",e.Error="error",e.Close="close",e}({}),eD=function(e){return e.Heartbeat="HEARTBEAT",e.Candidate="CANDIDATE",e.Offer="OFFER",e.Answer="ANSWER",e.Open="OPEN",e.Error="ERROR",e.IdTaken="ID-TAKEN",e.InvalidKey="INVALID-KEY",e.Leave="LEAVE",e.Expire="EXPIRE",e}({});let eI="1.5.5";class eM extends e_.EventEmitter{start(e,t){this._id=e;let n=`${this._baseUrl}&id=${e}&token=${t}`;!this._socket&&this._disconnected&&(this._socket=new WebSocket(n+"&version="+eI),this._disconnected=!1,this._socket.onmessage=e=>{let t;try{t=JSON.parse(e.data),em.log("Server message received:",t)}catch(t){em.log("Invalid server message",e.data);return}this.emit(ex.Message,t)},this._socket.onclose=e=>{this._disconnected||(em.log("Socket closed.",e),this._cleanup(),this._disconnected=!0,this.emit(ex.Disconnected))},this._socket.onopen=()=>{this._disconnected||(this._sendQueuedMessages(),em.log("Socket open"),this._scheduleHeartbeat())})}_scheduleHeartbeat(){this._wsPingTimer=setTimeout(()=>{this._sendHeartbeat()},this.pingInterval)}_sendHeartbeat(){if(!this._wsOpen())return void em.log("Cannot send heartbeat, because socket closed");let e=JSON.stringify({type:eD.Heartbeat});this._socket.send(e),this._scheduleHeartbeat()}_wsOpen(){return!!this._socket&&1===this._socket.readyState}_sendQueuedMessages(){let e=[...this._messagesQueue];for(let t of(this._messagesQueue=[],e))this.send(t)}send(e){if(this._disconnected)return;if(!this._id)return void this._messagesQueue.push(e);if(!e.type)return void this.emit(ex.Error,"Invalid message");if(!this._wsOpen())return;let t=JSON.stringify(e);this._socket.send(t)}close(){this._disconnected||(this._cleanup(),this._disconnected=!0)}_cleanup(){this._socket&&(this._socket.onopen=this._socket.onmessage=this._socket.onclose=null,this._socket.close(),this._socket=void 0),clearTimeout(this._wsPingTimer)}constructor(e,t,n,r,i,s=5e3){super(),this.pingInterval=s,this._disconnected=!0,this._messagesQueue=[],this._baseUrl=(e?"wss://":"ws://")+t+":"+n+r+"peerjs?key="+i}}class eO{startConnection(e){let t=this._startPeerConnection();if(this.connection.peerConnection=t,this.connection.type===ek.Media&&e._stream&&this._addTracksToConnection(e._stream,t),e.originator){let n=this.connection,r={ordered:!!e.reliable},i=t.createDataChannel(n.label,r);n._initializeDataChannel(i),this._makeOffer()}else this.handleSDP("OFFER",e.sdp)}_startPeerConnection(){em.log("Creating RTCPeerConnection.");let e=new RTCPeerConnection(this.connection.provider.options.config);return this._setupListeners(e),e}_setupListeners(e){let t=this.connection.peer,n=this.connection.connectionId,r=this.connection.type,i=this.connection.provider;em.log("Listening for ICE candidates."),e.onicecandidate=e=>{e.candidate&&e.candidate.candidate&&(em.log(`Received ICE candidates for ${t}:`,e.candidate),i.socket.send({type:eD.Candidate,payload:{candidate:e.candidate,type:r,connectionId:n},dst:t}))},e.oniceconnectionstatechange=()=>{switch(e.iceConnectionState){case"failed":em.log("iceConnectionState is failed, closing connections to "+t),this.connection.emitError(eP.NegotiationFailed,"Negotiation of connection to "+t+" failed."),this.connection.close();break;case"closed":em.log("iceConnectionState is closed, closing connections to "+t),this.connection.emitError(eP.ConnectionClosed,"Connection to "+t+" closed."),this.connection.close();break;case"disconnected":em.log("iceConnectionState changed to disconnected on the connection with "+t);break;case"completed":e.onicecandidate=()=>{}}this.connection.emit("iceStateChanged",e.iceConnectionState)},em.log("Listening for data channel"),e.ondatachannel=e=>{em.log("Received data channel");let r=e.channel;i.getConnection(t,n)._initializeDataChannel(r)},em.log("Listening for remote stream"),e.ontrack=e=>{em.log("Received remote stream");let r=e.streams[0],s=i.getConnection(t,n);s.type===ek.Media&&this._addStreamToMediaConnection(r,s)}}cleanup(){em.log("Cleaning up PeerConnection to "+this.connection.peer);let e=this.connection.peerConnection;if(!e)return;this.connection.peerConnection=null,e.onicecandidate=e.oniceconnectionstatechange=e.ondatachannel=e.ontrack=()=>{};let t="closed"!==e.signalingState,n=!1,r=this.connection.dataChannel;r&&(n=!!r.readyState&&"closed"!==r.readyState),(t||n)&&e.close()}async _makeOffer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createOffer(this.connection.options.constraints);em.log("Created offer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),em.log("Set localDescription:",n,`for:${this.connection.peer}`);let r={sdp:n,type:this.connection.type,connectionId:this.connection.connectionId,metadata:this.connection.metadata};if(this.connection.type===ek.Data){let e=this.connection;r={...r,label:e.label,reliable:e.reliable,serialization:e.serialization}}t.socket.send({type:eD.Offer,payload:r,dst:this.connection.peer})}catch(e){"OperationError: Failed to set local offer sdp: Called in wrong state: kHaveRemoteOffer"!=e&&(t.emitError(eR.WebRTC,e),em.log("Failed to setLocalDescription, ",e))}}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to createOffer, ",e)}}async _makeAnswer(){let e=this.connection.peerConnection,t=this.connection.provider;try{let n=await e.createAnswer();em.log("Created answer."),this.connection.options.sdpTransform&&"function"==typeof this.connection.options.sdpTransform&&(n.sdp=this.connection.options.sdpTransform(n.sdp)||n.sdp);try{await e.setLocalDescription(n),em.log("Set localDescription:",n,`for:${this.connection.peer}`),t.socket.send({type:eD.Answer,payload:{sdp:n,type:this.connection.type,connectionId:this.connection.connectionId},dst:this.connection.peer})}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to setLocalDescription, ",e)}}catch(e){t.emitError(eR.WebRTC,e),em.log("Failed to create answer, ",e)}}async handleSDP(e,t){t=new RTCSessionDescription(t);let n=this.connection.peerConnection,r=this.connection.provider;em.log("Setting remote description",t);try{await n.setRemoteDescription(t),em.log(`Set remoteDescription:${e} for:${this.connection.peer}`),"OFFER"===e&&await this._makeAnswer()}catch(e){r.emitError(eR.WebRTC,e),em.log("Failed to setRemoteDescription, ",e)}}async handleCandidate(e){em.log("handleCandidate:",e);try{await this.connection.peerConnection.addIceCandidate(e),em.log(`Added ICE candidate for:${this.connection.peer}`)}catch(e){this.connection.provider.emitError(eR.WebRTC,e),em.log("Failed to handleCandidate, ",e)}}_addTracksToConnection(e,t){if(em.log(`add tracks from stream ${e.id} to peer connection`),!t.addTrack)return em.error("Your browser does't support RTCPeerConnection#addTrack. Ignored.");e.getTracks().forEach(n=>{t.addTrack(n,e)})}_addStreamToMediaConnection(e,t){em.log(`add stream ${e.id} to media connection ${t.connectionId}`),t.addStream(e)}constructor(e){this.connection=e}}class eL extends e_.EventEmitter{emitError(e,t){em.error("Error:",t),this.emit("error",new eA(`${e}`,t))}}class eA extends Error{constructor(e,t){"string"==typeof t?super(t):(super(),Object.assign(this,t)),this.type=e}}class ej extends eL{get open(){return this._open}constructor(e,t,n){super(),this.peer=e,this.provider=t,this.options=n,this._open=!1,this.metadata=n.metadata}}class eB extends ej{get type(){return ek.Media}get localStream(){return this._localStream}get remoteStream(){return this._remoteStream}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{em.log(`DC#${this.connectionId} dc connection success`),this.emit("willCloseOnRemote")},this.dataChannel.onclose=()=>{em.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}addStream(e){em.log("Receiving stream",e),this._remoteStream=e,super.emit("stream",e)}handleMessage(e){let t=e.type,n=e.payload;switch(e.type){case eD.Answer:this._negotiator.handleSDP(t,n.sdp),this._open=!0;break;case eD.Candidate:this._negotiator.handleCandidate(n.candidate);break;default:em.warn(`Unrecognized message type:${t} from peer:${this.peer}`)}}answer(e,t={}){if(this._localStream)return void em.warn("Local stream already exists on this MediaConnection. Are you answering a call twice?");for(let n of(this._localStream=e,t&&t.sdpTransform&&(this.options.sdpTransform=t.sdpTransform),this._negotiator.startConnection({...this.options._payload,_stream:e}),this.provider._getMessages(this.connectionId)))this.handleMessage(n);this._open=!0}close(){this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this._localStream=null,this._remoteStream=null,this.provider&&(this.provider._removeConnection(this),this.provider=null),this.options&&this.options._stream&&(this.options._stream=null),this.open&&(this._open=!1,super.emit("close"))}constructor(e,t,n){super(e,t,n),this._localStream=this.options._stream,this.connectionId=this.options.connectionId||eB.ID_PREFIX+ef.randomToken(),this._negotiator=new eO(this),this._localStream&&this._negotiator.startConnection({_stream:this._localStream,originator:!0})}}eB.ID_PREFIX="mc_";class eU{_buildRequest(e){let t=this._options.secure?"https":"http",{host:n,port:r,path:i,key:s}=this._options,o=new URL(`${t}://${n}:${r}${i}${s}/${e}`);return o.searchParams.set("ts",`${Date.now()}${Math.random()}`),o.searchParams.set("version",eI),fetch(o.href,{referrerPolicy:this._options.referrerPolicy})}async retrieveId(){try{let e=await this._buildRequest("id");if(200!==e.status)throw Error(`Error. Status:${e.status}`);return e.text()}catch(t){em.error("Error retrieving ID",t);let e="";throw"/"===this._options.path&&this._options.host!==ef.CLOUD_HOST&&(e=" If you passed in a `path` to your self-hosted PeerServer, you'll also need to pass in that same path when creating a new Peer."),Error("Could not get an ID from the server."+e)}}async listAllPeers(){try{let e=await this._buildRequest("peers");if(200!==e.status){if(401===e.status){let e="";throw e=this._options.host===ef.CLOUD_HOST?"It looks like you're using the cloud server. You can email team@peerjs.com to enable peer listing for your API key.":"You need to enable `allow_discovery` on your self-hosted PeerServer to use this feature.",Error("It doesn't look like you have permission to list peers IDs. "+e)}throw Error(`Error. Status:${e.status}`)}return e.json()}catch(e){throw em.error("Error retrieving list peers",e),Error("Could not get list peers from the server."+e)}}constructor(e){this._options=e}}class eF extends ej{get type(){return ek.Data}_initializeDataChannel(e){this.dataChannel=e,this.dataChannel.onopen=()=>{em.log(`DC#${this.connectionId} dc connection success`),this._open=!0,this.emit("open")},this.dataChannel.onmessage=e=>{em.log(`DC#${this.connectionId} dc onmessage:`,e.data)},this.dataChannel.onclose=()=>{em.log(`DC#${this.connectionId} dc closed for:`,this.peer),this.close()}}close(e){if(e?.flush)return void this.send({__peerData:{type:"close"}});this._negotiator&&(this._negotiator.cleanup(),this._negotiator=null),this.provider&&(this.provider._removeConnection(this),this.provider=null),this.dataChannel&&(this.dataChannel.onopen=null,this.dataChannel.onmessage=null,this.dataChannel.onclose=null,this.dataChannel=null),this.open&&(this._open=!1,super.emit("close"))}send(e,t=!1){return this.open?this._send(e,t):void this.emitError(ew.NotOpenYet,"Connection is not open. You should listen for the `open` event before sending messages.")}async handleMessage(e){let t=e.payload;switch(e.type){case eD.Answer:await this._negotiator.handleSDP(e.type,t.sdp);break;case eD.Candidate:await this._negotiator.handleCandidate(t.candidate);break;default:em.warn("Unrecognized message type:",e.type,"from peer:",this.peer)}}constructor(e,t,n){super(e,t,n),this.connectionId=this.options.connectionId||eF.ID_PREFIX+eh(),this.label=this.options.label||this.connectionId,this.reliable=!!this.options.reliable,this._negotiator=new eO(this),this._negotiator.startConnection(this.options._payload||{originator:!0,reliable:this.reliable})}}eF.ID_PREFIX="dc_",eF.MAX_BUFFERED_AMOUNT=8388608;class eN extends eF{get bufferSize(){return this._bufferSize}_initializeDataChannel(e){super._initializeDataChannel(e),this.dataChannel.binaryType="arraybuffer",this.dataChannel.addEventListener("message",e=>this._handleDataMessage(e))}_bufferedSend(e){(this._buffering||!this._trySend(e))&&(this._buffer.push(e),this._bufferSize=this._buffer.length)}_trySend(e){if(!this.open)return!1;if(this.dataChannel.bufferedAmount>eF.MAX_BUFFERED_AMOUNT)return this._buffering=!0,setTimeout(()=>{this._buffering=!1,this._tryBuffer()},50),!1;try{this.dataChannel.send(e)}catch(e){return em.error(`DC#:${this.connectionId} Error when sending:`,e),this._buffering=!0,this.close(),!1}return!0}_tryBuffer(){if(!this.open||0===this._buffer.length)return;let e=this._buffer[0];this._trySend(e)&&(this._buffer.shift(),this._bufferSize=this._buffer.length,this._tryBuffer())}close(e){if(e?.flush)return void this.send({__peerData:{type:"close"}});this._buffer=[],this._bufferSize=0,super.close()}constructor(...e){super(...e),this._buffer=[],this._bufferSize=0,this._buffering=!1}}class ez extends eN{close(e){super.close(e),this._chunkedData={}}_handleDataMessage({data:e}){let t=i(e),n=t.__peerData;if(n)return"close"===n.type?void this.close():void this._handleChunk(t);this.emit("data",t)}_handleChunk(e){let t=e.__peerData,n=this._chunkedData[t]||{data:[],count:0,total:e.total};if(n.data[e.n]=new Uint8Array(e.data),n.count++,this._chunkedData[t]=n,n.total===n.count){delete this._chunkedData[t];let e=function(e){let t=0;for(let n of e)t+=n.byteLength;let n=new Uint8Array(t),r=0;for(let t of e)n.set(t,r),r+=t.byteLength;return n}(n.data);this._handleDataMessage({data:e})}}_send(e,t){let n=s(e);return n instanceof Promise?this._send_blob(n):!t&&n.byteLength>this.chunker.chunkedMTU?void this._sendChunks(n):void this._bufferedSend(n)}async _send_blob(e){let t=await e;if(t.byteLength>this.chunker.chunkedMTU)return void this._sendChunks(t);this._bufferedSend(t)}_sendChunks(e){let t=this.chunker.chunk(e);for(let e of(em.log(`DC#${this.connectionId} Try to send ${t.length} chunks...`),t))this.send(e,!0)}constructor(e,t,r){super(e,t,r),this.chunker=new n,this.serialization=eE.Binary,this._chunkedData={}}}class e$ extends eN{_handleDataMessage({data:e}){super.emit("data",e)}_send(e,t){this._bufferedSend(e)}constructor(...e){super(...e),this.serialization=eE.None}}class eV extends eN{_handleDataMessage({data:e}){let t=this.parse(this.decoder.decode(e)),n=t.__peerData;if(n&&"close"===n.type)return void this.close();this.emit("data",t)}_send(e,t){let n=this.encoder.encode(this.stringify(e));if(n.byteLength>=ef.chunkedMTU)return void this.emitError(ew.MessageToBig,"Message too big for JSON channel");this._bufferedSend(n)}constructor(...e){super(...e),this.serialization=eE.JSON,this.encoder=new TextEncoder,this.decoder=new TextDecoder,this.stringify=JSON.stringify,this.parse=JSON.parse}}class eG extends eL{get id(){return this._id}get options(){return this._options}get open(){return this._open}get socket(){return this._socket}get connections(){let e=Object.create(null);for(let[t,n]of this._connections)e[t]=n;return e}get destroyed(){return this._destroyed}get disconnected(){return this._disconnected}_createServerConnection(){let e=new eM(this._options.secure,this._options.host,this._options.port,this._options.path,this._options.key,this._options.pingInterval);return e.on(ex.Message,e=>{this._handleMessage(e)}),e.on(ex.Error,e=>{this._abort(eR.SocketError,e)}),e.on(ex.Disconnected,()=>{this.disconnected||(this.emitError(eR.Network,"Lost connection to server."),this.disconnect())}),e.on(ex.Close,()=>{this.disconnected||this._abort(eR.SocketClosed,"Underlying socket is already closed.")}),e}_initialize(e){this._id=e,this.socket.start(e,this._options.token)}_handleMessage(e){let t=e.type,n=e.payload,r=e.src;switch(t){case eD.Open:this._lastServerId=this.id,this._open=!0,this.emit("open",this.id);break;case eD.Error:this._abort(eR.ServerError,n.msg);break;case eD.IdTaken:this._abort(eR.UnavailableID,`ID "${this.id}" is taken`);break;case eD.InvalidKey:this._abort(eR.InvalidKey,`API KEY "${this._options.key}" is invalid`);break;case eD.Leave:em.log(`Received leave message from ${r}`),this._cleanupPeer(r),this._connections.delete(r);break;case eD.Expire:this.emitError(eR.PeerUnavailable,`Could not connect to peer ${r}`);break;case eD.Offer:{let e=n.connectionId,t=this.getConnection(r,e);if(t&&(t.close(),em.warn(`Offer received for existing Connection ID:${e}`)),n.type===ek.Media){let i=new eB(r,this,{connectionId:e,_payload:n,metadata:n.metadata});t=i,this._addConnection(r,t),this.emit("call",i)}else{if(n.type!==ek.Data)return void em.warn(`Received malformed connection type:${n.type}`);let i=new this._serializers[n.serialization](r,this,{connectionId:e,_payload:n,metadata:n.metadata,label:n.label,serialization:n.serialization,reliable:n.reliable});t=i,this._addConnection(r,t),this.emit("connection",i)}for(let n of this._getMessages(e))t.handleMessage(n);break}default:{if(!n)return void em.warn(`You received a malformed message from ${r} of type ${t}`);let i=n.connectionId,s=this.getConnection(r,i);s&&s.peerConnection?s.handleMessage(e):i?this._storeMessage(i,e):em.warn("You received an unrecognized message:",e)}}}_storeMessage(e,t){this._lostMessages.has(e)||this._lostMessages.set(e,[]),this._lostMessages.get(e).push(t)}_getMessages(e){let t=this._lostMessages.get(e);return t?(this._lostMessages.delete(e),t):[]}connect(e,t={}){if(t={serialization:"default",...t},this.disconnected){em.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect, or call reconnect on this peer if you believe its ID to still be available."),this.emitError(eR.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}let n=new this._serializers[t.serialization](e,this,t);return this._addConnection(e,n),n}call(e,t,n={}){if(this.disconnected){em.warn("You cannot connect to a new Peer because you called .disconnect() on this Peer and ended your connection with the server. You can create a new Peer to reconnect."),this.emitError(eR.Disconnected,"Cannot connect to new Peer after disconnecting from server.");return}if(!t)return void em.error("To call a peer, you must provide a stream from your browser's `getUserMedia`.");let r=new eB(e,this,{...n,_stream:t});return this._addConnection(e,r),r}_addConnection(e,t){em.log(`add connection ${t.type}:${t.connectionId} to peerId:${e}`),this._connections.has(e)||this._connections.set(e,[]),this._connections.get(e).push(t)}_removeConnection(e){let t=this._connections.get(e.peer);if(t){let n=t.indexOf(e);-1!==n&&t.splice(n,1)}this._lostMessages.delete(e.connectionId)}getConnection(e,t){let n=this._connections.get(e);if(!n)return null;for(let e of n)if(e.connectionId===t)return e;return null}_delayedAbort(e,t){setTimeout(()=>{this._abort(e,t)},0)}_abort(e,t){em.error("Aborting!"),this.emitError(e,t),this._lastServerId?this.disconnect():this.destroy()}destroy(){this.destroyed||(em.log(`Destroy peer with ID:${this.id}`),this.disconnect(),this._cleanup(),this._destroyed=!0,this.emit("close"))}_cleanup(){for(let e of this._connections.keys())this._cleanupPeer(e),this._connections.delete(e);this.socket.removeAllListeners()}_cleanupPeer(e){let t=this._connections.get(e);if(t)for(let e of t)e.close()}disconnect(){if(this.disconnected)return;let e=this.id;em.log(`Disconnect peer with ID:${e}`),this._disconnected=!0,this._open=!1,this.socket.close(),this._lastServerId=e,this._id=null,this.emit("disconnected",e)}reconnect(){if(this.disconnected&&!this.destroyed)em.log(`Attempting reconnection to server with ID ${this._lastServerId}`),this._disconnected=!1,this._initialize(this._lastServerId);else if(this.destroyed)throw Error("This peer cannot reconnect to the server. It has already been destroyed.");else if(this.disconnected||this.open)throw Error(`Peer ${this.id} cannot reconnect because it is not disconnected from the server!`);else em.error("In a hurry? We're still trying to make the initial connection!")}listAllPeers(e=e=>{}){this._api.listAllPeers().then(t=>e(t)).catch(e=>this._abort(eR.ServerError,e))}constructor(e,t){let n;if(super(),this._serializers={raw:e$,json:eV,binary:ez,"binary-utf8":ez,default:ez},this._id=null,this._lastServerId=null,this._destroyed=!1,this._disconnected=!1,this._open=!1,this._connections=new Map,this._lostMessages=new Map,e&&e.constructor==Object?t=e:e&&(n=e.toString()),t={debug:0,host:ef.CLOUD_HOST,port:ef.CLOUD_PORT,path:"/",key:eG.DEFAULT_KEY,token:ef.randomToken(),config:ef.defaultConfig,referrerPolicy:"strict-origin-when-cross-origin",serializers:{},...t},this._options=t,this._serializers={...this._serializers,...this.options.serializers},"/"===this._options.host&&(this._options.host=window.location.hostname),this._options.path&&("/"!==this._options.path[0]&&(this._options.path="/"+this._options.path),"/"!==this._options.path[this._options.path.length-1]&&(this._options.path+="/")),void 0===this._options.secure&&this._options.host!==ef.CLOUD_HOST?this._options.secure=ef.isSecure():this._options.host==ef.CLOUD_HOST&&(this._options.secure=!0),this._options.logFunction&&em.setLogFunction(this._options.logFunction),em.logLevel=this._options.debug||0,this._api=new eU(t),this._socket=this._createServerConnection(),!ef.supports.audioVideo&&!ef.supports.data)return void this._delayedAbort(eR.BrowserIncompatible,"The current browser does not support WebRTC");if(n&&!ef.validateId(n))return void this._delayedAbort(eR.InvalidID,`ID "${n}" is invalid`);n?this._initialize(n):this._api.retrieveId().then(e=>this._initialize(e)).catch(e=>this._abort(eR.ServerError,e))}}eG.DEFAULT_KEY="peerjs",window.peerjs={Peer:eG,util:ef},window.Peer=eG})();
 
 </script><script>
+// Shared procedural 3D character builder for LAPS Star Arcade Hub (BasketRush & Star Kart)
+// Characters face +Z in local coordinates (for Star Kart facing -Z, rotate root.rotation.y = Math.PI).
+// When viewing a character from the FRONT (camera at +Z looking toward -Z):
+//   viewer's LEFT  = -X  (character's RIGHT)
+//   viewer's RIGHT = +X  (character's LEFT)
+// Character IDs:
+//   0: 林知語 (Zhi-Yu)      - Navy long hair, glasses (L:blue / R:purple heterochromia), pink bow, school uniform, cat loafer
+//   1: 夏小楓 (Xiao-Feng)     - Fox ears & tail, charcoal high side ponytail (viewer right, pink tie), orange hoodie, cargo skirt-shorts
+//   2: 奶茶少女 (Milk Tea)  - Milk-tea brown low side ponytail (viewer right), ahoge, cream sweater + open beige cardigan, brown skirt, satchel
+//   3: 音樂Q妹 (Music Chibi)- Chibi proportions, ginger bob, closed smiling eyes, '3' mouth, purple headphones, yellow hoodie + denim overalls
+//   4: 青影行者 (Cyan Tech) - Ash-brown hair w/ teal streaks, teal eyes, charcoal techwear jacket + black turtleneck, harness, cargo pants, tech boots
+
+(function (global) {
+  const LAPS_CHARS = [
+    { id: 0, key: 'zhiyu',   name: '林知語',   accent: 0x66b5f8, hair: 0x0d2259, skin: 0xffe9d8, tag: '貓咪眼鏡' },
+    { id: 1, key: 'xiaofeng',  name: '夏小楓',   accent: 0xf29140, hair: 0x484a50, skin: 0xffe4ce, tag: '夕陽狐耳' },
+    { id: 2, key: 'milktea', name: '奶茶少女', accent: 0xd4ad82, hair: 0xa67e5f, skin: 0xffe7d5, tag: '溫暖開衫' },
+    { id: 3, key: 'chibi',   name: '音樂Q妹',  accent: 0x9c72c8, hair: 0xd47d40, skin: 0xffe6d3, tag: '音符吊帶' },
+    { id: 4, key: 'tech',    name: '青影行者', accent: 0x5cd0cb, hair: 0x807470, skin: 0xf5dfd2, tag: '科技機能' },
+  ];
+
+  function buildLapsChar(T, id, opts = {}) {
+    const mode = opts.mode || 'full'; // 'full' | 'bust'
+    const isBust = mode === 'bust';
+    const isChibi = id === 3;
+    const team = opts.team; // undefined | 0 (blue) | 1 (red)
+    const pi = Math.PI, sin = Math.sin, cos = Math.cos;
+
+    const mats = {};
+    const std = (color, roughness = 0.72, metalness = 0.0) => {
+      const k = color + '|' + roughness + '|' + metalness;
+      return mats[k] || (mats[k] = new T.MeshStandardMaterial({ color, roughness, metalness }));
+    };
+    const stdTex = (canvas, optsM = {}) => {
+      const tex = new T.CanvasTexture(canvas);
+      if ('colorSpace' in tex && T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return new T.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0.0, ...optsM });
+    };
+    const basic = (color, opacity = 1) =>
+      new T.MeshBasicMaterial({ color, transparent: opacity < 1, opacity });
+    const gBox = new T.BoxGeometry(1, 1, 1);
+    const gSph = new T.SphereGeometry(1, 20, 16);
+    const gCyl = new T.CylinderGeometry(1, 1, 1, 18);
+    const gCylTaper = new T.CylinderGeometry(1, 0.76, 1, 16);
+    const gCone = new T.ConeGeometry(1, 1, 12);
+
+    const add = (parent, geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) => {
+      const m = new T.Mesh(geo, typeof mat === 'number' ? std(mat) : mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, sz);
+      if (rx || ry || rz) m.rotation.set(rx, ry, rz);
+      parent.add(m);
+      return m;
+    };
+    const grp = (parent, x = 0, y = 0, z = 0) => {
+      const g = new T.Group();
+      g.position.set(x, y, z);
+      parent.add(g);
+      return g;
+    };
+    const mkCanvas = (w, h, draw) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      draw(c.getContext('2d'), w, h);
+      return c;
+    };
+    const shadeHex = (hex, k) => {
+      const r = Math.min(255, Math.round(((hex >> 16) & 255) * k));
+      const g = Math.min(255, Math.round(((hex >> 8) & 255) * k));
+      const b = Math.min(255, Math.round((hex & 255) * k));
+      return (r << 16) | (g << 8) | b;
+    };
+
+    // Crisp 512x256 anime face equirectangular texture (head sphere rotated y = -pi/2 so x=256 faces +Z)
+    // On viewer screen: left of x=256 is viewer's LEFT (-X), right of x=256 is viewer's RIGHT (+X).
+    const makeFaceMat = (skinHex, idNum) => {
+      const skinCss = '#' + skinHex.toString(16).padStart(6, '0');
+      const hairCss = '#' + LAPS_CHARS[idNum].hair.toString(16).padStart(6, '0');
+      const c = mkCanvas(512, 256, (ctx, w, h) => {
+        ctx.fillStyle = skinCss;
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = 256, cy = 140;
+        const drawBlush = (bx, by, col = 'rgba(255,140,155,0.42)') => {
+          const g = ctx.createRadialGradient(bx, by, 1, bx, by, 20);
+          g.addColorStop(0, col);
+          g.addColorStop(1, 'rgba(255,140,155,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.ellipse(bx, by, 20, 11, 0, 0, pi * 2);
+          ctx.fill();
+        };
+
+        const drawAnimeEye = (ex, ey, rw, rh, irisTop, irisBot, pupilCol, side, sharp = false) => {
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, rw, rh, 0, 0, pi * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(ex, ey, rw * 0.96, rh * 0.96, 0, 0, pi * 2);
+          ctx.clip();
+
+          const ig = ctx.createLinearGradient(ex, ey - rh * 0.78, ex, ey + rh * 0.85);
+          ig.addColorStop(0, irisTop);
+          ig.addColorStop(0.60, irisBot);
+          ig.addColorStop(1, '#ffffff');
+          ctx.fillStyle = ig;
+          ctx.beginPath();
+          ctx.ellipse(ex, ey + rh * 0.04, rw * 0.76, rh * 0.86, 0, 0, pi * 2);
+          ctx.fill();
+
+          ctx.fillStyle = pupilCol;
+          ctx.beginPath();
+          ctx.ellipse(ex, ey + rh * 0.03, rw * 0.36, rh * 0.44, 0, 0, pi * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(20,20,40,0.34)';
+          ctx.fillRect(ex - rw, ey - rh, rw * 2, rh * 0.40);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.ellipse(ex - rw * 0.28, ey - rh * 0.32, rw * 0.27, rh * 0.25, -0.3, 0, pi * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(ex + rw * 0.28, ey + rh * 0.34, rw * 0.14, 0, pi * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Upper lash line
+          ctx.strokeStyle = '#181a24';
+          ctx.lineWidth = sharp ? 5.8 : 6.4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (sharp) {
+            ctx.moveTo(ex - rw * 1.05, ey - rh * 0.12 + side * 2);
+            ctx.quadraticCurveTo(ex, ey - rh * 1.12, ex + rw * 1.12, ey - rh * 0.18 - side * 3);
+          } else {
+            ctx.moveTo(ex - rw * 1.02, ey - rh * 0.08);
+            ctx.quadraticCurveTo(ex, ey - rh * 1.16, ex + rw * 1.06, ey - rh * 0.05);
+          }
+          ctx.stroke();
+
+          ctx.lineWidth = 3.6;
+          ctx.beginPath();
+          ctx.moveTo(ex + side * rw * 0.90, ey - rh * 0.24);
+          ctx.lineTo(ex + side * rw * 1.28, ey - rh * 0.62);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = 'rgba(40,30,30,0.42)';
+          ctx.beginPath();
+          ctx.arc(ex, ey + rh * 0.10, rw * 0.72, 0.35, pi - 0.35);
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        const drawBrow = (ex, ey, side, slant = 0, col = '#2a2428') => {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3.0;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(ex - side * 14, ey + slant);
+          ctx.quadraticCurveTo(ex, ey - 5, ex + side * 14, ey - slant);
+          ctx.stroke();
+        };
+
+        if (idNum === 0) {
+          // 林知語: heterochromia eyes (viewer left = sky blue, viewer right = lavender purple), wavy cat smirk
+          drawBlush(cx - 52, cy + 16, 'rgba(255,150,180,0.34)');
+          drawBlush(cx + 52, cy + 16, 'rgba(255,150,180,0.34)');
+          drawAnimeEye(cx - 32, cy - 2, 18.5, 19.5, '#1946a3', '#66c2ff', '#0d1b45', -1, false);
+          drawAnimeEye(cx + 32, cy - 2, 18.5, 19.5, '#352696', '#9282ff', '#161142', 1, false);
+          drawBrow(cx - 32, cy - 30, -1, 1, '#0d2259');
+          drawBrow(cx + 32, cy - 30, 1, 1, '#0d2259');
+          ctx.strokeStyle = '#332028';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - 16, cy + 28);
+          ctx.quadraticCurveTo(cx - 8, cy + 35, cx, cy + 28);
+          ctx.quadraticCurveTo(cx + 8, cy + 35, cx + 16, cy + 27);
+          ctx.stroke();
+        } else if (idNum === 1) {
+          // 夏小楓: warm dark amber eyes, small mole under her left eye (viewer right)
+          drawBlush(cx - 50, cy + 16, 'rgba(255,145,140,0.42)');
+          drawBlush(cx + 50, cy + 16, 'rgba(255,145,140,0.42)');
+          drawAnimeEye(cx - 30, cy, 17.5, 18.5, '#381e0e', '#945622', '#201007', -1, false);
+          drawAnimeEye(cx + 30, cy, 17.5, 18.5, '#381e0e', '#945622', '#201007', 1, false);
+          drawBrow(cx - 30, cy - 27, -1, 1, '#3b3d42');
+          drawBrow(cx + 30, cy - 27, 1, 1, '#3b3d42');
+          // Signature mole under viewer-right eye
+          ctx.fillStyle = '#2d1c16';
+          ctx.beginPath();
+          ctx.arc(cx + 31, cy + 23, 2.8, 0, pi * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#523026';
+          ctx.lineWidth = 3.0;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - 9, cy + 27);
+          ctx.quadraticCurveTo(cx, cy + 34, cx + 9, cy + 27);
+          ctx.stroke();
+        } else if (idNum === 2) {
+          // 奶茶少女: bright golden-brown eyes, cheerful open smile
+          drawBlush(cx - 50, cy + 16, 'rgba(255,140,140,0.48)');
+          drawBlush(cx + 50, cy + 16, 'rgba(255,140,140,0.48)');
+          drawAnimeEye(cx - 31, cy - 3, 18.5, 20.5, '#4e3522', '#c29765', '#2b1b10', -1, false);
+          drawAnimeEye(cx + 31, cy - 3, 18.5, 20.5, '#4e3522', '#c29765', '#2b1b10', 1, false);
+          drawBrow(cx - 31, cy - 31, -1, -2, '#7d5a40');
+          drawBrow(cx + 31, cy - 31, 1, -2, '#7d5a40');
+          ctx.fillStyle = '#c85a62';
+          ctx.beginPath();
+          ctx.moveTo(cx - 13, cy + 24);
+          ctx.quadraticCurveTo(cx, cy + 20, cx + 13, cy + 24);
+          ctx.quadraticCurveTo(cx, cy + 43, cx - 13, cy + 24);
+          ctx.fill();
+          ctx.fillStyle = '#f29097';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 34, 7.5, 5, 0, 0, pi * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#683034';
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(cx - 13, cy + 24);
+          ctx.quadraticCurveTo(cx, cy + 20, cx + 13, cy + 24);
+          ctx.quadraticCurveTo(cx, cy + 43, cx - 13, cy + 24);
+          ctx.stroke();
+        } else if (idNum === 3) {
+          // 音樂Q妹 (Chibi): bold closed happy eyes, cute hatch blush, whistling '3' mouth
+          drawBlush(cx - 50, cy + 16, 'rgba(255,115,138,0.58)');
+          drawBlush(cx + 50, cy + 16, 'rgba(255,115,138,0.58)');
+          ctx.strokeStyle = 'rgba(230,85,108,0.72)';
+          ctx.lineWidth = 2.4;
+          for (const bx of [cx - 54, cx + 43]) {
+            for (let j = 0; j < 3; j++) {
+              ctx.beginPath();
+              ctx.moveTo(bx + j * 6, cy + 13);
+              ctx.lineTo(bx + j * 6 - 3, cy + 22);
+              ctx.stroke();
+            }
+          }
+          ctx.strokeStyle = '#472a18';
+          ctx.lineWidth = 6.6;
+          ctx.lineCap = 'round';
+          for (const ex of [cx - 32, cx + 32]) {
+            ctx.beginPath();
+            ctx.moveTo(ex - 19, cy - 2);
+            ctx.quadraticCurveTo(ex, cy + 6, ex + 19, cy - 2);
+            ctx.stroke();
+          }
+          drawBrow(cx - 32, cy - 25, -1, -2, '#9a5425');
+          drawBrow(cx + 32, cy - 25, 1, -2, '#9a5425');
+          // Whistling '3' / pouting mouth
+          ctx.strokeStyle = '#5a2d1c';
+          ctx.lineWidth = 4.0;
+          ctx.beginPath();
+          ctx.moveTo(cx - 3, cy + 20);
+          ctx.quadraticCurveTo(cx + 12, cy + 22, cx + 4, cy + 30);
+          ctx.quadraticCurveTo(cx + 12, cy + 38, cx - 3, cy + 40);
+          ctx.stroke();
+        } else {
+          // 青影行者: cool sharp teal-cyan eyes, calm straight mouth
+          drawAnimeEye(cx - 31, cy - 2, 18, 14.5, '#175a63', '#66e6de', '#0d262c', -1, true);
+          drawAnimeEye(cx + 31, cy - 2, 18, 14.5, '#175a63', '#66e6de', '#0d262c', 1, true);
+          drawBrow(cx - 31, cy - 24, -1, 4.5, '#4e4644');
+          drawBrow(cx + 31, cy - 24, 1, 4.5, '#4e4644');
+          ctx.fillStyle = 'rgba(130,90,80,0.28)';
+          ctx.beginPath();
+          ctx.ellipse(cx, cy + 14, 2.5, 4.0, 0, 0, pi * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#503936';
+          ctx.lineWidth = 3.0;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cx - 10, cy + 29);
+          ctx.lineTo(cx + 10, cy + 29);
+          ctx.stroke();
+        }
+
+        if (idNum < 3) {
+          ctx.fillStyle = 'rgba(160,110,90,0.32)';
+          ctx.beginPath();
+          ctx.arc(cx, cy + 14, 2.2, 0, pi * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = hairCss;
+        ctx.fillRect(0, 0, w, 70);
+      });
+      return stdTex(c, { roughness: 0.78 });
+    };
+
+    const makeYellowHoodieMat = () => {
+      const c = mkCanvas(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#fff3b8';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(230,198,118,0.20)';
+        for (let y = 8; y < h; y += 16) for (let x = 8; x < w; x += 16) ctx.fillRect(x, y, 3, 3);
+        const notes = [[55, 110, '#9d72c8'], [190, 95, '#6fa8dc'], [120, 185, '#ff8eb3'], [210, 195, '#a882dd']];
+        for (const [nx, ny, col] of notes) {
+          ctx.fillStyle = col; ctx.strokeStyle = col; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.ellipse(nx, ny, 9, 6.5, -0.3, 0, pi * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(nx + 7, ny); ctx.lineTo(nx + 7, ny - 26); ctx.lineTo(nx + 19, ny - 21); ctx.stroke();
+        }
+      });
+      return stdTex(c);
+    };
+    const makeDenimMat = () => {
+      const c = mkCanvas(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = '#5a82a6';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        for (let i = -h; i < w + h; i += 6) {
+          ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + h, h); ctx.stroke();
+        }
+        ctx.fillStyle = '#4e7394';
+        ctx.fillRect(84, 62, 88, 66);
+        ctx.strokeStyle = '#ffd580'; ctx.lineWidth = 3;
+        ctx.strokeRect(84, 62, 88, 66);
+        ctx.fillStyle = '#fff5bd'; ctx.strokeStyle = '#fff5bd'; ctx.lineWidth = 5.5;
+        ctx.beginPath(); ctx.ellipse(122, 105, 10, 7, -0.3, 0, pi * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(130, 105); ctx.lineTo(130, 76); ctx.lineTo(146, 83); ctx.stroke();
+        ctx.fillStyle = '#ff98b9'; ctx.beginPath(); ctx.arc(58, 178, 13, 0, pi * 2); ctx.fill();
+        ctx.fillStyle = '#80e5ff'; ctx.beginPath(); ctx.arc(86, 200, 11, 0, pi * 2); ctx.fill();
+        ctx.fillStyle = '#ffe169'; ctx.beginPath(); ctx.arc(196, 182, 13, 0, pi * 2); ctx.fill();
+      });
+      return stdTex(c);
+    };
+    const makeCatLoaferMat = () => {
+      const c = mkCanvas(128, 128, (ctx) => {
+        ctx.fillStyle = '#463a36'; ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = '#f2a43c';
+        ctx.beginPath(); ctx.arc(64, 70, 28, 0, pi * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(40, 54); ctx.lineTo(42, 28); ctx.lineTo(58, 46); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(88, 54); ctx.lineTo(86, 28); ctx.lineTo(70, 46); ctx.fill();
+        ctx.fillStyle = '#1f1614';
+        ctx.beginPath(); ctx.arc(54, 68, 5, 0, pi * 2); ctx.arc(74, 68, 5, 0, pi * 2); ctx.fill();
+        ctx.strokeStyle = '#1f1614'; ctx.lineWidth = 3.2;
+        ctx.beginPath(); ctx.moveTo(57, 80); ctx.quadraticCurveTo(64, 74, 71, 80); ctx.stroke();
+      });
+      return stdTex(c);
+    };
+    const makeKnitMat = (baseHex, stripeHex) => {
+      const c = mkCanvas(128, 128, (ctx) => {
+        ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = stripeHex;
+        for (let x = 0; x < 128; x += 8) ctx.fillRect(x, 0, 2, 128);
+      });
+      return stdTex(c, { roughness: 0.90 });
+    };
+
+    const meta = LAPS_CHARS[id];
+    const root = new T.Group();
+    const hipY = isBust ? 0 : (isChibi ? 0.70 : 0.90);
+    const torso = grp(root, 0, hipY, 0);
+
+    const headScale = isChibi ? 1.24 : 1.03;
+    const torsoH = isChibi ? 0.42 : 0.55;
+    const torsoW = isChibi ? 0.24 : 0.22;
+    const torsoD = isChibi ? 0.165 : 0.145;
+    const shoulderY = torsoH - 0.055;
+    const neckY = torsoH + 0.04;
+    const headY = neckY + (isChibi ? 0.305 : 0.262);
+
+    const skin = meta.skin;
+    const hair = meta.hair;
+    const hairMat = std(hair, 0.52, 0.04);
+
+    const addPleatedSkirt = (parent, yTop, h, rTop, rBot, color, trimColor = null) => {
+      const sg = grp(parent, 0, yTop, 0);
+      add(sg, new T.CylinderGeometry(rTop * 0.96, rBot * 0.92, h * 0.94, 18), color, 0, -h * 0.48, 0, 1, 1, 0.85);
+      const count = 12;
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * pi * 2;
+        const r = (rTop + rBot) * 0.49;
+        const panel = grp(sg, sin(a) * r, -h * 0.5, cos(a) * r * 0.84);
+        panel.rotation.order = 'YXZ';
+        panel.rotation.y = a;
+        panel.rotation.x = -0.23;
+        add(panel, gBox, i % 2 ? color : shadeHex(color, 0.90), 0, 0, 0, (2 * pi * rBot) / count * 0.93, h, 0.036);
+        if (trimColor) add(panel, gBox, trimColor, 0, -h * 0.45, 0.02, (2 * pi * rBot) / count * 0.95, 0.028, 0.014);
+      }
+      add(sg, gCyl, shadeHex(color, 0.84), 0, 0.012, 0, rTop * 1.02, 0.052, rTop * 0.88);
+      return sg;
+    };
+
+    const addStrand = (parent, matOrCol, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) => {
+      const g = grp(parent, x, y, z);
+      g.rotation.set(rx, ry, rz);
+      add(g, gSph, matOrCol, 0, -h * 0.42, 0, w * 0.56, h * 0.44, d * 0.50);
+      add(g, gCone, matOrCol, 0, -h * 0.78, 0, w * 0.48, h * 0.50, d * 0.42, pi, 0, 0);
+      return g;
+    };
+
+    let sleeveCol = 0xffffff;
+    let cuffCol = null;
+    let gloveCol = null;
+    let legUpperCol = skin;
+    let sockCol = 0xf6f7fc;
+    let sockStripe = null;
+    let shoeCol = 0x483d39;
+    let shoeTrim = 0xffffff;
+    let tail = null;
+    let hairBack = null;
+
+    if (id === 0) {
+      // 林知語: White collared shirt, pink bow tie, navy pleated skirt, black shoulder bag
+      sleeveCol = 0xf8f9fc;
+      add(torso, gCyl, 0xf8f9fc, 0, torsoH * 0.5, 0, torsoW * 0.93, torsoH, torsoD * 0.92);
+      add(torso, gSph, 0xf8f9fc, 0, torsoH * 0.86, 0, torsoW * 0.96, 0.11, torsoD * 0.90);
+      add(torso, gCyl, 0xbfe2ff, 0, torsoH - 0.005, 0, 0.12, 0.072, 0.108);
+      for (const s of [-1, 1]) {
+        add(torso, gBox, 0xf8f9fc, s * 0.062, torsoH + 0.01, torsoD * 0.68, 0.088, 0.056, 0.022, 0.25, s * 0.25, -s * 0.28);
+      }
+      // Sculpted pink bow tie
+      const bow = grp(torso, 0, torsoH - 0.068, torsoD * 0.90);
+      add(bow, gSph, 0xff9ec7, 0, 0, 0.01, 0.036, 0.032, 0.026);
+      for (const s of [-1, 1]) {
+        add(bow, gSph, 0xff9ec7, s * 0.068, 0.008, 0, 0.062, 0.048, 0.024, 0, 0, s * 0.24);
+        add(bow, gBox, 0xff8fbd, s * 0.040, -0.078, -0.004, 0.034, 0.105, 0.014, 0.06, 0, s * 0.28);
+      }
+      // Black school shoulder bag (on viewer left = -X when facing +Z)
+      add(torso, gBox, 0x262933, -torsoW * 0.78, torsoH * 0.56, 0, 0.04, torsoH * 0.92, torsoD * 1.18, 0, 0, 0.04);
+      if (!isBust) {
+        add(torso, gBox, 0x2c303b, -torsoW * 1.06, -0.04, -0.02, 0.115, 0.28, 0.26, 0, 0, -0.08);
+        add(torso, gBox, 0x454a58, -torsoW * 1.06, 0.08, -0.02, 0.122, 0.04, 0.27);
+        addPleatedSkirt(torso, 0.04, 0.34, 0.20, 0.31, 0x283c6b);
+      }
+      sockCol = 0xf5f7fc;
+      shoeCol = 0x483d39;
+      shoeTrim = 0xf2a43c;
+    } else if (id === 1) {
+      // 夏小楓: Orange hoodie, dark charcoal pocket, white drawstrings, folded hood, cargo skirt-shorts, fox tail
+      sleeveCol = 0xf29140;
+      cuffCol = 0xd9792a;
+      add(torso, gCyl, 0xf29140, 0, torsoH * 0.48, 0, torsoW * 1.04, torsoH * 0.96, torsoD * 1.02);
+      add(torso, gSph, 0xf29140, 0, torsoH * 0.85, 0, torsoW * 1.02, 0.11, torsoD * 0.96);
+      add(torso, gCyl, 0x3b3d42, 0, torsoH - 0.005, 0, 0.105, 0.064, 0.098);
+      add(torso, gCyl, 0xde7e2c, 0, 0.04, 0, torsoW * 1.02, 0.08, torsoD * 1.0);
+      add(torso, gBox, 0x464950, 0, 0.18, torsoD * 1.02, 0.27, 0.17, 0.06);
+      for (const s of [-1, 1]) {
+        add(torso, gCyl, 0xfafafa, s * 0.056, torsoH - 0.13, torsoD * 1.06, 0.015, 0.19, 0.015, 0.06, 0, s * 0.06);
+      }
+      const hood = grp(torso, 0, torsoH - 0.03, -torsoD * 0.66);
+      add(hood, gSph, 0xe88332, 0, 0.01, -0.05, 0.22, 0.14, 0.17, 0.35, 0, 0);
+      add(hood, gSph, 0xf29140, 0, 0.03, -0.01, 0.23, 0.085, 0.12, 0.3, 0, 0);
+      if (!isBust) {
+        addPleatedSkirt(torso, 0.05, 0.30, 0.21, 0.29, 0x464950);
+        for (const s of [-1, 1]) {
+          add(torso, gBox, 0x3b3e44, s * 0.245, -0.11, 0, 0.068, 0.14, 0.14);
+        }
+        // Bigger fluffier fox tail curving gracefully up/back!
+        tail = grp(torso, 0.02, -0.04, -0.17);
+        const t1 = grp(tail, 0, 0, 0);
+        t1.rotation.set(0.55, 0.18, 0);
+        add(t1, gSph, 0xe67c32, 0, 0, -0.16, 0.12, 0.115, 0.22);
+        add(t1, gSph, 0xd96622, 0, 0.04, -0.32, 0.155, 0.145, 0.22);
+        add(t1, gCone, 0xffdcb0, 0, 0.08, -0.50, 0.135, 0.26, 0.13, -pi * 0.46, 0, 0);
+      }
+      sockCol = 0xf8f8f8;
+      sockStripe = 0xf29140;
+      shoeCol = 0x464950;
+      shoeTrim = 0xf29140;
+    } else if (id === 2) {
+      // 奶茶少女: Cream ribbed sweater showing cleanly between open beige cardigan panels, brown skirt, satchel
+      sleeveCol = 0xd6b085;
+      cuffCol = 0xc59b6d;
+      const knitCream = makeKnitMat('#fbf2de', '#ede1c7');
+      // Inner cream sweater (slightly forward in front center!)
+      add(torso, gCyl, knitCream, 0, torsoH * 0.50, 0.024, torsoW * 0.86, torsoH * 0.98, torsoD * 0.86);
+      // Back & sides of cardigan
+      add(torso, gCyl, 0xd6b085, 0, torsoH * 0.48, -0.042, torsoW * 1.04, torsoH * 0.98, torsoD * 0.86);
+      add(torso, gSph, 0xd6b085, 0, torsoH * 0.85, -0.015, torsoW * 1.02, 0.10, torsoD * 0.88);
+      // Distinct wide-open front cardigan panels so cream sweater shows cleanly!
+      for (const s of [-1, 1]) {
+        add(torso, gBox, 0xd6b085, s * 0.145, torsoH * 0.47, torsoD * 0.56, 0.115, torsoH * 0.98, 0.14, 0, -s * 0.12, 0);
+        add(torso, gBox, 0xc39a6d, s * 0.15, 0.12, torsoD * 1.03, 0.088, 0.11, 0.024);
+      }
+      // Small brown buttons down inner left panel (viewer right = +X)
+      for (let b = 0; b < 3; b++) {
+        add(torso, gSph, 0x6b4b35, 0.095, 0.14 + b * 0.13, torsoD * 1.04, 0.018, 0.018, 0.014);
+      }
+      // Crossbody leather strap (viewer left shoulder -X across chest to viewer right hip +X)
+      const strap = grp(torso, 0, torsoH * 0.48, torsoD * 1.09);
+      strap.rotation.z = 0.65;
+      add(strap, gBox, 0x6b4b35, 0, 0, 0, 0.032, torsoH * 1.18, 0.016);
+      const strapB = grp(torso, 0, torsoH * 0.48, -torsoD * 0.98);
+      strapB.rotation.z = -0.65;
+      add(strapB, gBox, 0x6b4b35, 0, 0, 0, 0.032, torsoH * 1.18, 0.016);
+      if (!isBust) {
+        const bag = grp(torso, 0.255, -0.05, -0.02);
+        add(bag, gBox, 0x866146, 0, 0, 0, 0.095, 0.21, 0.22);
+        add(bag, gBox, 0x6a4932, 0, 0.05, 0, 0.105, 0.10, 0.23);
+        add(bag, gSph, 0xd8b977, 0.055, 0.01, 0, 0.016, 0.016, 0.016);
+        addPleatedSkirt(torso, 0.04, 0.34, 0.20, 0.31, 0x5d4637);
+      }
+      sockCol = 0xf7f5ef;
+      shoeCol = 0x8d6649;
+      shoeTrim = 0xf7f5ef;
+    } else if (id === 3) {
+      // 音樂Q妹 (Chibi): Pale yellow hoodie, blue denim overalls w/ music note & pins, purple headphones, pastel backpack
+      sleeveCol = 0xfff3b8;
+      const hoodieTex = makeYellowHoodieMat();
+      const denimTex = makeDenimMat();
+      add(torso, gCyl, hoodieTex, 0, torsoH * 0.56, 0, torsoW * 1.0, torsoH * 0.88, torsoD * 0.98);
+      add(torso, gSph, 0xfff3b8, 0, torsoH * 0.86, 0, torsoW * 0.98, 0.10, torsoD * 0.92);
+      // Push denim bib slightly forward so zero clipping
+      add(torso, gBox, denimTex, 0, torsoH * 0.44, torsoD * 0.94, torsoW * 1.32, torsoH * 0.62, 0.052);
+      add(torso, gCyl, 0x5a82a6, 0, 0.14, 0, torsoW * 1.03, 0.28, torsoD * 1.0);
+      for (const s of [-1, 1]) {
+        add(torso, gBox, 0x5a82a6, s * 0.105, torsoH * 0.68, 0, 0.048, torsoH * 0.54, torsoD * 1.72);
+        add(torso, gSph, 0xffd56a, s * 0.105, torsoH * 0.69, torsoD * 1.08, 0.026, 0.026, 0.02);
+      }
+      add(torso, gSph, 0xffe8a0, 0, torsoH - 0.02, -torsoD * 0.78, 0.21, 0.11, 0.14, 0.25, 0, 0);
+      // Big cute purple over-ear headphones resting around neck!
+      const hp = grp(torso, 0, torsoH + 0.02, 0.025);
+      add(hp, new T.TorusGeometry(0.155, 0.024, 10, 22, pi * 1.25), 0x8f66bc, 0, 0.01, -0.02, 1, 1, 1, pi * 0.46, 0, -pi * 0.125);
+      for (const s of [-1, 1]) {
+        add(hp, gCyl, 0x8f66bc, s * 0.14, -0.015, 0.092, 0.078, 0.062, 0.078, 0, s * 0.4, pi * 0.45);
+        add(hp, gCyl, 0xc9a8ee, s * 0.148, -0.015, 0.116, 0.056, 0.028, 0.056, 0, s * 0.4, pi * 0.45);
+      }
+      // Cute pastel mini backpack on back
+      const bp = grp(torso, 0, torsoH * 0.42, -torsoD * 1.18);
+      add(bp, gBox, 0xcfa4f0, 0, 0, 0, 0.28, 0.30, 0.14);
+      add(bp, gBox, 0xffd5e5, 0, -0.06, -0.075, 0.21, 0.14, 0.04);
+      add(bp, gBox, 0xfff0a3, 0, 0.12, 0, 0.26, 0.05, 0.13);
+      if (!isBust) {
+        for (const s of [-1, 1]) {
+          add(torso, gCyl, 0x52789a, s * 0.105, -0.06, 0, 0.115, 0.20, 0.118);
+          add(torso, gCyl, 0x6f96b8, s * 0.105, -0.15, 0, 0.12, 0.04, 0.122);
+        }
+        const cstrap = grp(torso, 0, torsoH * 0.42, torsoD * 1.09);
+        cstrap.rotation.z = -0.68;
+        add(cstrap, gBox, 0xffdfea, 0, 0, 0, 0.024, 0.56, 0.014);
+        add(torso, gBox, 0xe8d0ff, -0.23, -0.02, 0.04, 0.08, 0.15, 0.15);
+      }
+      sockCol = 0xfaf7ff;
+      sockStripe = 0xa989dc;
+      shoeCol = 0xa085d8;
+      shoeTrim = 0xffe48c;
+    } else {
+      // 青影行者: Charcoal techwear jacket, black turtleneck, crisp teal trim, X-harness straps, pouches, cargo pants
+      sleeveCol = 0x4b4f56;
+      cuffCol = 0x67d4ce;
+      gloveCol = 0x22252c;
+      // Inner matte black turtleneck (pushed slightly forward so it reads clearly!)
+      add(torso, gCyl, 0x1e2128, 0, torsoH * 0.52, 0.026, torsoW * 0.85, torsoH * 1.0, torsoD * 0.84);
+      add(torso, gCyl, 0x1e2128, 0, torsoH + 0.025, 0, 0.092, 0.09, 0.09);
+      // Back & sides of charcoal jacket
+      add(torso, gCyl, 0x4b4f56, 0, torsoH * 0.50, -0.042, torsoW * 1.06, torsoH * 0.98, torsoD * 0.88);
+      add(torso, gSph, 0x4b4f56, 0, torsoH * 0.86, -0.015, torsoW * 1.04, 0.11, torsoD * 0.92);
+      // Left & right open front jacket panels with teal edge trim right on inner seam
+      for (const s of [-1, 1]) {
+        add(torso, gBox, 0x4b4f56, s * 0.152, torsoH * 0.48, torsoD * 0.56, 0.115, torsoH * 0.96, 0.145, 0, -s * 0.12, 0);
+        add(torso, gBox, 0x67d4ce, s * 0.096, torsoH * 0.48, torsoD * 1.04, 0.018, torsoH * 0.94, 0.018);
+        add(torso, gBox, 0x35383f, s * 0.165, torsoH * 0.68, torsoD * 1.04, 0.068, 0.10, 0.024);
+      }
+      // High collar with teal inner lining + back hood
+      add(torso, gCyl, 0x4b4f56, 0, torsoH + 0.032, -0.025, 0.135, 0.11, 0.125);
+      add(torso, gCyl, 0x67d4ce, 0, torsoH + 0.038, -0.015, 0.125, 0.09, 0.115);
+      add(torso, gSph, 0x41454c, 0, torsoH - 0.01, -torsoD * 0.82, 0.215, 0.125, 0.145, 0.3, 0, 0);
+      // Tactical shoulder/back harness straps
+      for (const s of [-1, 1]) {
+        add(torso, gBox, 0x262930, s * 0.135, torsoH * 0.52, -torsoD * 1.05, 0.036, torsoH * 0.86, 0.028);
+        add(torso, gBox, 0x262930, s * 0.15, torsoH * 0.52, torsoD * 1.06, 0.03, 0.44, 0.02);
+      }
+      add(torso, gBox, 0x262930, 0, torsoH * 0.58, -torsoD * 1.08, 0.31, 0.034, 0.026);
+      // Waist belt & side utility pouches
+      add(torso, gBox, 0x262930, 0, 0.05, 0, torsoW * 2.18, 0.072, torsoD * 2.18);
+      add(torso, gBox, 0x8d959e, 0, 0.05, torsoD * 1.10, 0.072, 0.058, 0.028);
+      if (!isBust) {
+        for (const s of [-1, 1]) {
+          add(torso, gBox, 0x353942, s * 0.245, -0.02, 0, 0.088, 0.15, 0.135);
+          // Hip cap connecting cargo pants seamlessly
+          add(torso, gSph, 0x363d48, s * 0.105, -0.02, 0, 0.085, 0.08, 0.085);
+        }
+        add(torso, gBox, 0x363d48, 0, -0.02, 0, 0.34, 0.16, 0.20);
+        add(torso, gBox, 0x2a2e36, -0.195, -0.22, 0.09, 0.026, 0.26, 0.016, 0.05, 0, 0.08);
+        legUpperCol = 0x363d48;
+      }
+      sockCol = 0x262930;
+      shoeCol = 0x22252d;
+      shoeTrim = 0x67d4ce;
+    }
+
+    if (team !== undefined && !isBust) {
+      const teamCol = team === 0 ? 0x1e88ff : 0xff424f;
+      const ring = new T.Mesh(new T.TorusGeometry(0.46, 0.028, 8, 32), basic(teamCol, 0.85));
+      ring.rotation.x = pi / 2;
+      ring.position.y = 0.025;
+      root.add(ring);
+    }
+
+    // ─── Neck & Head ───
+    add(torso, gCyl, skin, 0, neckY, 0, 0.066, 0.14, 0.064);
+    const head = grp(torso, 0, headY, 0.01);
+    head.scale.setScalar(headScale);
+
+    const headMat = makeFaceMat(skin, id);
+    add(head, gSph, headMat, 0, 0, 0, 0.215, 0.218, 0.205, 0, -pi / 2, 0);
+    for (const s of [-1, 1]) {
+      add(head, gSph, skin, s * 0.21, -0.01, -0.01, 0.036, 0.048, 0.026);
+    }
+    // Smooth hair crown dome
+    add(head, gSph, hairMat, 0, 0.048, -0.030, 0.232, 0.218, 0.228);
+
+    const addBangs = (count, yBase, len, spread) => {
+      for (let i = 0; i < count; i++) {
+        const t = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+        const angle = t * spread;
+        const bx = sin(angle) * 0.184;
+        const bz = cos(angle) * 0.194;
+        const blen = len * (1 - 0.12 * Math.abs(t));
+        addStrand(head, hairMat, bx, yBase, bz + 0.016, 0.068, blen, 0.052, -0.22, angle * 0.4, -t * 0.08);
+      }
+    };
+
+    if (id === 0) {
+      // 林知語: Navy blue straight bangs, ahoge, glasses matching heterochromia eyes (viewer left -X = blue, right +X = purple)
+      addBangs(7, 0.195, 0.155, 0.88);
+      addStrand(head, hairMat, 0.01, 0.295, -0.01, 0.042, 0.115, 0.032, 0.2, 0, 0.42);
+      for (const s of [-1, 1]) {
+        addStrand(head, hairMat, s * 0.188, 0.15, 0.068, 0.082, 0.42, 0.09, 0.04, 0, s * 0.06);
+      }
+      // 3D black rectangular glasses + matched heterochromia tinted lenses
+      const glasses = grp(head, 0, -0.008, 0.206);
+      for (const s of [-1, 1]) {
+        const frame = grp(glasses, s * 0.074, 0, 0);
+        add(frame, gBox, 0x161926, 0, 0.050, 0, 0.112, 0.016, 0.018);
+        add(frame, gBox, 0x161926, 0, -0.048, 0, 0.108, 0.014, 0.016);
+        add(frame, gBox, 0x161926, -0.051, 0, 0, 0.015, 0.102, 0.016);
+        add(frame, gBox, 0x161926, 0.051, 0, 0, 0.015, 0.102, 0.016);
+        // Viewer left (-X) = sky blue, viewer right (+X) = lavender purple!
+        const lensCol = s < 0 ? 0x66b8ff : 0x8d82ff;
+        add(frame, gBox, basic(lensCol, 0.16), 0, 0, -0.004, 0.094, 0.086, 0.004);
+      }
+      add(glasses, gBox, 0x161926, 0, 0.015, 0, 0.042, 0.014, 0.016);
+      for (const s of [-1, 1]) {
+        add(glasses, gBox, 0x161926, s * 0.140, 0.02, -0.11, 0.014, 0.014, 0.22);
+      }
+      hairBack = grp(head, 0, 0.08, -0.12);
+      add(hairBack, gSph, hairMat, 0, -0.16, -0.04, 0.258, 0.295, 0.13);
+      for (let i = -2; i <= 2; i++) {
+        addStrand(hairBack, hairMat, i * 0.085, -0.22, -0.045, 0.12, 0.34, 0.11, -0.08, 0, i * 0.04);
+      }
+    } else if (id === 1) {
+      // 夏小楓: Blunt charcoal bangs, bigger fluffy fox ears, high side ponytail on viewer RIGHT (+X)!
+      addBangs(7, 0.19, 0.145, 0.85);
+      for (const s of [-1, 1]) {
+        const ear = grp(head, s * 0.13, 0.20, 0);
+        ear.rotation.z = -s * 0.25;
+        add(ear, gCone, 0xe3702d, 0, 0.105, 0, 0.102, 0.24, 0.064);
+        add(ear, gCone, 0x4f200e, 0, 0.176, 0, 0.056, 0.095, 0.040);
+        add(ear, gCone, 0xfff0df, 0, 0.085, 0.026, 0.062, 0.155, 0.030);
+      }
+      // Side ponytail on her LEFT side (viewer's RIGHT = +X when facing +Z!)
+      hairBack = grp(head, 0.21, 0.14, -0.07);
+      add(hairBack, new T.TorusGeometry(0.046, 0.024, 8, 16), 0xff9ec2, 0, 0, 0, 1, 1, 1, 0, pi / 2, 0);
+      add(hairBack, gSph, hairMat, 0.06, -0.06, -0.04, 0.08, 0.115, 0.072, 0.15, 0, 0.32);
+      addStrand(hairBack, hairMat, 0.088, -0.08, -0.04, 0.115, 0.32, 0.098, 0.12, 0, 0.22);
+      add(head, gSph, hairMat, 0, -0.02, -0.09, 0.222, 0.175, 0.172);
+    } else if (id === 2) {
+      // 奶茶少女: Warm brown ahoge, soft bangs, cheek tendrils, low side ponytail on viewer RIGHT (+X)!
+      addBangs(6, 0.195, 0.15, 0.88);
+      addStrand(head, hairMat, 0.015, 0.295, 0, 0.042, 0.118, 0.032, 0.15, 0, 0.5);
+      for (const s of [-1, 1]) {
+        addStrand(head, hairMat, s * 0.188, 0.13, 0.084, 0.062, 0.29, 0.058, 0.06, 0, s * 0.06);
+      }
+      add(head, gSph, hairMat, 0, 0, -0.09, 0.226, 0.188, 0.178);
+      // Low side ponytail on her LEFT side (viewer's RIGHT = +X when facing +Z!)
+      hairBack = grp(head, 0.165, -0.02, -0.11);
+      add(hairBack, new T.TorusGeometry(0.040, 0.018, 8, 16), 0x7d5a40, 0, 0, 0, 1, 1, 1, 0, pi / 2, 0);
+      addStrand(hairBack, hairMat, 0.075, 0.03, -0.02, 0.112, 0.36, 0.098, 0.16, 0, 0.38);
+    } else if (id === 3) {
+      // 音樂Q妹: Fluffy ginger-brown bob flaring out at tips
+      addBangs(7, 0.19, 0.142, 0.88);
+      hairBack = grp(head, 0, 0.02, -0.08);
+      add(hairBack, gSph, hairMat, 0, -0.02, -0.02, 0.252, 0.202, 0.202);
+      for (let i = -3; i <= 3; i++) {
+        const a = i * 0.36;
+        addStrand(hairBack, hairMat, sin(a) * 0.21, -0.03, -cos(a) * 0.09, 0.108, 0.24, 0.098, -0.12, 0, -sin(a) * 0.22);
+      }
+      for (const s of [-1, 1]) {
+        addStrand(head, hairMat, s * 0.194, 0.11, 0.066, 0.088, 0.24, 0.088, 0.04, 0, -s * 0.10);
+      }
+    } else {
+      // 青影行者: Ash-brown layered medium hair with signature teal inner streaks
+      addBangs(7, 0.195, 0.155, 0.92);
+      for (const s of [-1, 1]) {
+        addStrand(head, 0x67d4ce, s * 0.165, 0.15, 0.106, 0.048, 0.26, 0.048, 0.05, 0, s * 0.05);
+        addStrand(head, hairMat, s * 0.194, 0.15, 0.066, 0.078, 0.31, 0.085, 0.05, 0, s * 0.06);
+      }
+      hairBack = grp(head, 0, 0.04, -0.09);
+      add(hairBack, gSph, hairMat, 0, -0.02, -0.02, 0.236, 0.206, 0.186);
+      for (let i = -2; i <= 2; i++) {
+        addStrand(hairBack, hairMat, i * 0.08, -0.06, -0.04, 0.095, 0.26, 0.095, -0.15, 0, i * 0.08);
+      }
+    }
+
+    // ─── Arms & Hands ───
+    const armLenU = isChibi ? 0.19 : 0.245;
+    const armLenL = isChibi ? 0.185 : 0.235;
+    const armRad = isChibi ? 0.058 : 0.052;
+    const makeArm = (s) => {
+      const sh = grp(torso, s * (torsoW + 0.032), shoulderY, 0);
+      add(sh, gSph, sleeveCol, 0, 0, 0, armRad * 1.18, armRad * 1.18, armRad * 1.18);
+      add(sh, gCyl, sleeveCol, 0, -armLenU * 0.5, 0, armRad * 0.96, armLenU, armRad * 0.96);
+      if (id === 4) {
+        add(sh, gCyl, 0x67d4ce, 0, -armLenU * 0.52, 0, armRad * 1.03, 0.034, armRad * 1.03);
+      }
+      const el = grp(sh, 0, -armLenU, 0);
+      add(el, gSph, sleeveCol, 0, 0, 0, armRad * 0.92, armRad * 0.92, armRad * 0.92);
+      add(el, gCyl, sleeveCol, 0, -armLenL * 0.45, 0, armRad * 0.88, armLenL * 0.88, armRad * 0.88);
+      if (cuffCol) add(el, gCyl, cuffCol, 0, -armLenL * 0.86, 0, armRad * 0.98, 0.042, armRad * 0.98);
+      if (id === 3) add(el, gCyl, 0xffdf99, 0, -armLenL * 0.85, 0, armRad * 0.99, 0.036, armRad * 0.99);
+      const hand = grp(el, 0, -armLenL * 0.98, 0);
+      add(hand, gSph, gloveCol || skin, 0, 0, 0, 0.052, 0.058, 0.048);
+      if (gloveCol) add(hand, gSph, skin, 0, -0.028, 0.015, 0.036, 0.032, 0.03);
+      return { sh, el, hand };
+    };
+    const armL = makeArm(1);
+    const armR = makeArm(-1);
+
+    if (isBust) {
+      armL.sh.rotation.set(-0.95, 0, 0.14);
+      armL.el.rotation.set(-0.35, 0, 0);
+      armR.sh.rotation.set(-0.95, 0, -0.14);
+      armR.el.rotation.set(-0.35, 0, 0);
+    } else {
+      armL.sh.rotation.set(0, 0, 0.18);
+      armR.sh.rotation.set(0, 0, -0.18);
+    }
+
+    // ─── Legs & Shoes (graceful tapered cylinders!) ───
+    let legL = null, legR = null;
+    if (!isBust) {
+      const thighLen = isChibi ? 0.30 : 0.42;
+      const shinLen = isChibi ? 0.29 : 0.40;
+      const legR0 = isChibi ? 0.072 : 0.068;
+      const catMat = id === 0 ? makeCatLoaferMat() : null;
+
+      const makeLeg = (s) => {
+        const hip = grp(torso, s * 0.105, -0.02, 0);
+        add(hip, gCylTaper, legUpperCol, 0, -thighLen * 0.5, 0, legR0, thighLen, legR0);
+        if (id === 4) {
+          add(hip, gBox, 0x2c323c, s * 0.072, -thighLen * 0.56, 0, 0.042, 0.145, 0.115);
+          add(hip, gBox, 0x67d4ce, s * 0.094, -thighLen * 0.5, 0, 0.012, thighLen * 0.86, 0.025);
+          add(hip, gCyl, 0x22252c, 0, -thighLen * 0.36, 0, legR0 * 1.08, 0.036, legR0 * 1.08);
+        }
+        const shin = grp(hip, 0, -thighLen, 0);
+        add(shin, gSph, legUpperCol, 0, 0, 0, legR0 * 0.78, legR0 * 0.78, legR0 * 0.78);
+        const sockStart = id === 0 ? 0.12 : (id === 4 ? 0.0 : 0.48);
+        if (sockStart > 0) {
+          add(shin, gCyl, legUpperCol, 0, -shinLen * sockStart * 0.5, 0, legR0 * 0.74, shinLen * sockStart, legR0 * 0.74);
+        }
+        const sockH = shinLen * (1 - sockStart);
+        add(shin, gCyl, id === 4 ? 0x363d48 : sockCol, 0, -shinLen * sockStart - sockH * 0.5, 0, legR0 * 0.76, sockH, legR0 * 0.76);
+        if (sockStripe) {
+          add(shin, gCyl, sockStripe, 0, -shinLen * (sockStart + 0.12), 0, legR0 * 0.82, 0.034, legR0 * 0.82);
+        }
+        if (id === 4) {
+          add(shin, gBox, 0x67d4ce, s * 0.056, -shinLen * 0.42, 0, 0.012, shinLen * 0.74, 0.022);
+        }
+        const shoe = grp(shin, 0, -shinLen - 0.025, 0.045);
+        if (id === 0) {
+          add(shoe, gBox, shoeCol, 0, 0.01, 0, 0.125, 0.092, 0.235);
+          add(shoe, gBox, 0x2a2220, 0, -0.042, 0, 0.132, 0.028, 0.242);
+          add(shoe, gBox, catMat, s * 0.066, 0.015, -0.045, 0.008, 0.058, 0.058);
+        } else if (id === 4) {
+          add(shoe, gBox, shoeCol, 0, 0.035, -0.01, 0.136, 0.155, 0.255);
+          add(shoe, gBox, shoeTrim, 0, -0.048, -0.01, 0.145, 0.034, 0.268);
+          add(shoe, gBox, shoeTrim, s * 0.072, 0.03, 0.01, 0.012, 0.032, 0.12);
+        } else {
+          add(shoe, gBox, shoeCol, 0, 0.015, 0, 0.128, 0.098, 0.245);
+          add(shoe, gSph, shoeCol, 0, 0.012, 0.095, 0.064, 0.048, 0.065);
+          add(shoe, gBox, 0xfafafa, 0, -0.04, 0, 0.136, 0.032, 0.255);
+          add(shoe, gBox, shoeTrim, 0, 0.02, 0.01, 0.134, 0.026, 0.14);
+        }
+        return { hip, shin, shoe };
+      };
+      legL = makeLeg(1);
+      legR = makeLeg(-1);
+    }
+
+    return {
+      id,
+      meta,
+      root,
+      torso,
+      head,
+      armL,
+      armR,
+      legL,
+      legR,
+      tail,
+      hairBack,
+      isChibi,
+    };
+  }
+
+  global.LAPS_CHARS = LAPS_CHARS;
+  global.buildLapsChar = buildLapsChar;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script><script>
 const $=id=>document.getElementById(id), T=THREE, V=T.Vector3, pi=Math.PI, {sin,cos,abs,min,max}=Math
 const renderer=new T.WebGLRenderer({canvas:$('view'),antialias:true,alpha:true}),camera=new T.PerspectiveCamera(49,1,.1,650),scene=new T.Scene()
 let portrait
@@ -146,8 +956,8 @@ function group(g){let o=new T.Group;g.add(o);return o}
 function paint(w,h,draw){let a=document.createElement('canvas');a.width=w;a.height=h;draw(a.getContext('2d'));let t=new T.CanvasTexture(a);t.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:t,transparent:true})}
 const shadow=paint(128,128,c=>{let f=c.createRadialGradient(64,64,0,64,64,64);f.addColorStop(0,'#04091cef');f.addColorStop(.65,'#0711269a');f.addColorStop(1,'#09102300');c.fillStyle=f;c.fillRect(0,0,128,128)})
 const plane=new T.PlaneGeometry()
-let driver=0,model=0
-const drivers=['藍耳喵','蜜桃兔','竹竹熊','夕陽狐']
+let driver=4,model=0
+const drivers=['藍耳喵','蜜桃兔','竹竹熊','夕陽狐','林知語','夏小楓','奶茶少女','音樂Q妹','青影行者']
 const specs=[
 ['赤焰 F1',red,44,16,13,1,'均衡型'],
 ['閃電 GT',0x1761f8,49,14,12,1.08,'極速型'],
@@ -187,8 +997,8 @@ let number=mesh(nose,plane,decal,0,.309,-.29,.43,.32,1);number.rotation.set(-1.4
 mesh(g,new T.TorusGeometry(.345,.052,8,28),ink,0,1.125,-.55,1,1,1).rotation.x=.5
 box(g,ink,0,1.12,-.55,.7,.1,.1)
 box(g,gold,0,1.12,-.61,.15,.14,.06)
-ball(g,white,0,1.21,0,.52,.58,.46)
-for(let s of [-1,1])ball(g,white,.44*s,1.17,-.44,.158,.16,.31).rotation.x=.2
+const isCustomDriver=!id&&skin>=4
+if(!isCustomDriver){ball(g,white,0,1.21,0,.52,.58,.46);for(let s of [-1,1])ball(g,white,.44*s,1.17,-.44,.158,.16,.31).rotation.x=.2}
 
 if(body===1){
 box(g,color,0,.61,-1.43,2.12,.34,.86)
@@ -216,8 +1026,12 @@ cyl(g,0x54ffff,s*.84,.93,1.96,.212,.1).rotation.x=pi/2
 box(g,color,s*1.04,1.39,1.27,.12,.78,.42).rotation.x=.56
 box(g,ink,s*.38,.33,-1.57,.13,.12,1.54)}
 }
-let h=group(g);h.position.set(0,1.98,.03)
-if(!id&&skin){
+let h=group(g),rig=null,baseHy=1.98;h.position.set(0,1.98,.03)
+if(isCustomDriver){
+rig=buildLapsChar(T,skin-4,{mode:'bust'});
+const sc=rig.isChibi?1.58:1.68;rig.root.scale.setScalar(sc);rig.root.rotation.y=pi;rig.root.position.set(0,rig.isChibi?.68:.58,.14);rig.armL.sh.rotation.set(-0.78,0,-0.16);rig.armL.el.rotation.set(-0.36,0,0);rig.armR.sh.rotation.set(-0.78,0,0.16);rig.armR.el.rotation.set(-0.36,0,0);g.add(rig.root);
+h=rig.head;baseHy=h.position.y;
+}else if(!id&&skin){
 let fur=skin===1?0xffe6ed:skin===2?white:0xff8026,trim=skin===1?0xff93b9:skin===2?ink:0x9f3619
 ball(h,fur,0,0,0,.865,.72,.73)
 for(let s of [-1,1]){
@@ -262,13 +1076,13 @@ ball(h,color,0,0,0,.75,.64,.68);ball(h,ink,0,0,-.32,.72,.43,.44)
 for(let s of [-1,1]){ball(h,0x38ffff,s*.26,0,-.73,.067,.18,.03);cyl(h,ink,s*.72,0,0,.24,.15).rotation.z=pi/2}
 cyl(h,ink,0,.72,0,.035,.35);ball(h,gold,0,.94,0,.115,.115,.115)
 }
-return {root,g,h,tyres,flame,id,color}}
+return {root,g,h,rig,baseHy,tyres,flame,id,color}}
 const cars=[red,0xffa000,0x995aff,0x26da99,0x3281ff,0xff57aa].map((c,i)=>kart(i,c))
 let me=cars[0],garage=new Map([[0,me]])
 const pref='star-kart-choice-'+(new URLSearchParams(location.search).get('studentId')||'guest')
 try{let p=JSON.parse(localStorage.getItem(pref));if(p&&Number.isInteger(p[0])&&drivers[p[0]]&&Number.isInteger(p[1])&&specs[p[1]])[driver,model]=p}catch{}
 function choose(d,k){
-driver=(driver+d+4)%4;model=(model+k+4)%4
+driver=(driver+d+drivers.length)%drivers.length;model=(model+k+4)%4
 me.root.visible=false
 let key=driver*4+model,spec=specs[model]
 if(!garage.has(key))garage.set(key,kart(0,spec[1],driver,model))
@@ -527,7 +1341,7 @@ let menu=state==='menu'
 if(engine){engine.frequency.value=48+me.v*2||48;volume.gain.value=!muted&&state==='run'?.045:0}
 for(let c of cars)if(c.root.visible){
 let a=at(menu?36:c.s,menu?0:c.x)
-c.root.position.copy(a.pos);c.root.rotation.y=a.yaw;c.g.rotation.y=menu?0:-c.vx*.022;c.h.rotation.y=menu?-.44+sin(t*.001)*.08:-c.vx*.02;c.h.position.y=1.98+.019*sin(t*.004)
+c.root.position.copy(a.pos);c.root.rotation.y=a.yaw;c.g.rotation.y=menu?0:-c.vx*.022;c.h.rotation.y=menu?-.44+sin(t*.001)*.08:-c.vx*.02;c.h.position.y=(c.baseHy??1.98)+.014*sin(t*.004);if(c.rig?.hairBack)c.rig.hairBack.rotation.x=menu?.03*sin(t*.002):.14+min(.24,c.v*.004)+.04*sin(t*.014)
 c.flame.visible=!menu&&c.turbo>0;c.flame.scale.z=.68+.26*sin(t*.041)
 for(let w of c.tyres)if(!menu&&state==='run')w.rotation.x=-c.s*2
 }
