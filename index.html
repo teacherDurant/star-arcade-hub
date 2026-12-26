@@ -340,6 +340,7 @@
 
       var GAME_SLOTS = [
         { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '七條賽道任選競速賽或道具賽，搶彩箱、開護盾、用雷雲逆轉！可與五位 AI 競速，或開房讓 2～4 人同場競速，電腦補足六車。', href: './star-kart.html' },
+        { id: 'feather', category: '3d', title: '羽球旋風 Feather Rush', tag: '3D 羽球 · 2～4 人連線', desc: '在龍安國小選角上場！練習高遠球、放小球和跳殺，挑戰單打或雙打。', href: './Feather.html' },
         { id: 'basket-rush', category: '3d', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 2–6 人連線', desc: '用房號邀朋友打 3V3，空位由電腦補上。突破、傳球、跨步上籃，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
         { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '在六座戰區利用跳臺闖關，執行爆破任務、解鎖疾風手槍，或開房讓 2～4 人自由對戰、合作迎擊 AI。支援鍵盤滑鼠與觸控。', href: './DeadSignal.html' },
         { id: 'voxel-survivor', category: '3d', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
@@ -530,6 +531,7 @@
           if (rawId.indexOf('voxel') >= 0) return 'voxel-survivor';
           return rawId;
         }
+        if (rawName.indexOf('羽球旋風')>=0) return 'feather';
         if (rawName.indexOf('決勝一投') >= 0 || /Basket Rush/i.test(rawName)) return 'basket-rush';
         if (rawName.indexOf('斷訊行動') >= 0 || /Dead Signal/i.test(rawName)) return 'dead-signal';
         if (rawName.indexOf('教師題庫') >= 0 || rawName.indexOf('Custom Quest') >= 0) return 'custom-quest';
