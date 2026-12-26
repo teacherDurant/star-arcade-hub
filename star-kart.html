@@ -41,6 +41,13 @@ header,.row,#tracks,.actions{display:flex;align-items:center;gap:12px}header{pos
 @media(pointer:coarse),(max-width:800px){#duoHud{bottom:23%;font-size:12px;padding:8px}}
 @media(max-height:460px){article{font-size:13px;padding:10px}p{margin:6px 0;line-height:1.5}h2{font-size:22px}}
 #modal article{max-height:96dvh;overflow:auto;overscroll-behavior:contain}#modal article,#modal article *{touch-action:pan-y}@media(max-height:380px){#modal article{font-size:12px}#msg{line-height:1.32}}
+#itemRace{background:linear-gradient(#da75ff,#822de7);color:white;border:3px solid #22234e;box-shadow:0 5px #172451}
+#power,#lootMsg{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(13px,2.5vh,19px)}
+#power{bottom:6%;pointer-events:auto;background:#101e47de;border:2px solid #b5e8ff;color:#daeaff;min-height:46px;padding:8px 14px;box-shadow:0 4px #0b1838}
+#power.charged{background:linear-gradient(125deg,#6039d8,#a331dd);border-color:#fff390;color:#fff}
+#lootMsg{bottom:calc(6% + 58px);color:#fff291;text-shadow:0 2px 3px #071139,0 0 6px #071139}
+@media(max-width:650px){#power{padding:6px;min-height:40px}#touch button{padding:10px}}
+
 
 #player{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 header button{flex-shrink:0}
@@ -87,8 +94,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
  sync();
 })();
 </script><canvas id="view"></canvas><header><span id="player"></span><button id="musicMenu" aria-label="背景音樂音量" title="背景音樂音量" aria-expanded="false" aria-controls="mixPanel">♫</button><button id="sound" aria-label="全部靜音" title="切換所有聲音 (M)"></button><div id="mixPanel" hidden><label for="music">背景音樂 <output id="musicPct"></output></label><input id="music" type="range" min="0" max="100" value="30"></div><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
-<section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><div id="startRow"><button class="gold" id="go">單人比賽</button><button id="duo">多人連線</button></div></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
-<section id="race" hidden><div class="glass" id="duoHud" hidden></div><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
+<section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><div id="startRow"><button class="gold" id="go">競速賽</button><button id="itemRace">道具賽</button><button id="duo">多人連線</button></div></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
+<section id="race" hidden><div class="glass" id="duoHud" hidden></div><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="lootMsg" hidden></div><button id="power" hidden></button><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
 <div id="modal" hidden><article><h2 id="title"></h2><p id="msg"></p><div class="actions" id="buttons"></div></article></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -1256,23 +1263,97 @@ function beep(f,d=.12){if(muted||!audio)return;let a=audio.createOscillator(),v=
 $('sound').onclick=()=>{muted=!muted;icon();saveSound();startMusic();beep(660)}
 function dialog(title,msg,btns){$('modal').hidden=false;$('title').textContent=title;$('msg').innerHTML=msg;$('buttons').replaceChildren()
 btns.forEach(([s,fn],i)=>{let b=document.createElement('button');b.textContent=s;if(!i)b.className='gold';b.onclick=()=>{$('modal').hidden=true;fn()};$('buttons').append(b)})}
+let items=false,requestUse=false
+const loot=['','疾風推進','光能護盾','脈衝追擊','雷雲干擾'],glyph=['?','➤','⬡','◎','ϟ']
+const pool=group(scene),drops=[],bubbles=[]
+const tile=paint(128,128,c=>{
+ let g=c.createLinearGradient(0,0,110,128);g.addColorStop(0,'#52ffff');g.addColorStop(.45,'#3760ff');g.addColorStop(1,'#bc27fa')
+ c.fillStyle=g;c.fillRect(0,0,128,128);c.strokeStyle='#ecffff';c.lineWidth=7;c.strokeRect(5,5,118,118)
+ c.textAlign='center';c.font='1000 110px Arial';c.shadowColor='#101075';c.shadowBlur=9;c.fillStyle='#fff';c.fillText('?',64,104)
+})
+for(let i=0;i<15;i++){
+ const m=new T.Mesh(cube,tile);m.scale.setScalar(1.6);pool.add(m);drops.push({m,ready:0})
+}
+const shieldMat=new T.MeshBasicMaterial({color:0x43faff,transparent:true,opacity:.27,depthWrite:false})
+const slowMat=new T.MeshBasicMaterial({color:0xc235ff,transparent:true,opacity:.29,depthWrite:false})
+for(let i=0;i<6;i++){let m=new T.Mesh(sphere,shieldMat);m.scale.set(2,1.8,2.35);pool.add(m);bubbles.push(m)}
+function resetLoot(){
+ requestUse=false
+ cars.forEach(c=>Object.assign(c,{held:0,shield:0,slow:0,autoAt:0,notice:'',until:0}))
+ drops.forEach((d,i)=>{
+ d.s=(.093+.198*Math.floor(i/3))*L;d.x=(i%3-1)*4.55;d.ready=0
+ let a=at(d.s,d.x);d.m.position.copy(a.pos);d.y=a.pos.y+1.42;d.yaw=a.yaw
+ })
+}
+function notifyCar(c,msg){c.notice=msg;c.until=elapsed+1.4}
+function absorb(c){if(c.shield<=0)return false;c.shield=0;notifyCar(c,'護盾抵擋！');return true}
+function trigger(c){
+ if(!items||!c.held||c.done||elapsed<0)return
+ let ahead=cars.filter(o=>o!==c&&!o.done&&o.s>c.s).sort((a,b)=>a.s-b.s)
+ let k=c.held
+ if(k>=3&&!ahead.length){notifyCar(c,'前方沒有目標');return}
+ c.held=0;notifyCar(c,loot[k]+'！')
+ if(k===1){c.slow=0;c.turbo=2.35;c.v=max(c.v,47)}
+ if(k===2){c.shield=7;c.slow=0}
+ if(k>=3)for(let victim of k===3?[ahead[0]]:ahead){
+ if(absorb(victim))continue
+ victim.slow=k===3?1.55:.93;victim.turbo=0;victim.v*=k===3?.42:.72
+ notifyCar(victim,k===3?'遭脈衝擊中':'雷雲減速')
+ }
+}
+function lootStep(dt){
+ if(requestUse)trigger(me)
+ requestUse=false
+ for(let c of cars){
+ if(c.done)continue
+ c.shield=max(0,c.shield-dt);c.slow=max(0,c.slow-dt)
+ if(c.held&&c.id&&room?.players[c.id]==null&&elapsed>c.autoAt){trigger(c);c.autoAt=elapsed+1}
+ if(c.held)continue
+ for(let d of drops){
+ if(d.ready>elapsed||abs(c.s%L-d.s)>1.65||abs(c.x-d.x)>2.18)continue
+ let behind=cars.filter(o=>o.s>c.s).length
+ let bag=behind>=3?[1,1,1,2,3,4,4]:behind?[1,2,2,3,3,1]:[2,2,1]
+ c.held=bag[Math.floor(Math.random()*bag.length)];c.autoAt=elapsed+.55+Math.random()*1.3;d.ready=elapsed+1.8
+ notifyCar(c,'取得 '+loot[c.held]);break
+ }
+ }
+}
+function drawLoot(t){
+ pool.visible=items&&state==='run'
+ $('power').hidden=$('lootMsg').hidden=!pool.visible
+ if(!pool.visible)return
+ for(let d of drops){d.m.visible=d.ready<=elapsed;d.m.position.y=d.y+.16*sin(t*.004);d.m.rotation.set(.12,d.yaw+.5*sin(t*.002),.13)}
+ cars.forEach((c,i)=>{let m=bubbles[i];m.visible=c.shield>0||c.slow>0;if(m.visible){m.position.copy(c.root.position);m.position.y+=1.2;m.rotation.y=c.root.rotation.y;m.material=c.shield?shieldMat:slowMat}})
+ let label=glyph[me.held]+' '+(loot[me.held]||'道具格')
+ if($('power').textContent!==label)$('power').textContent=label
+ $('power').classList.toggle('charged',!!me.held)
+ $('lootMsg').textContent=me.until>elapsed?me.notice:me.shield?'護盾 '+Math.ceil(me.shield)+' 秒':elapsed<5?'撞彩箱取得道具 · 點擊或按空白鍵':'' 
+}
+function useLoot(){
+ if(!items||state!=='run'||!me.held||me.done)return
+ if(room&&!room.host)send4(room,{t:'cast'})
+ else requestUse=true
+}
+$('power').onpointerdown=e=>{e.preventDefault();useLoot()}
+$('itemRace').onclick=()=>{items=true;start()}
+
 function home(){leave();$("modal").hidden=true;run++;state='menu';$('menu').hidden=false;$('race').hidden=true;$('help').textContent='操作說明';$('hub').hidden=!q.has('returnUrl');cars.forEach(c=>c.root.visible=!c.id);keys={}}
 function pause(){if(room){keys={};return}if(state!=='run')return;state='pause';keys={};dialog('比賽暫停','按住 ↑ 加速，← → 轉向，↓ 煞車<br>依黃色箭頭閃避路障，藍色箭頭可加速。',[['繼續比賽',()=>state='run'],['重新開始',start],['選擇賽道',home]])}
-$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>星數越多，彎道與路障越難。<br>跟著黃色箭頭避開路障，藍色箭頭可加速。<br>雪地較滑，進彎前提早煞車。',[['知道了',()=>{}]]):exitDuo()
+$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>星數越多，彎道與路障越難。<br>跟著黃色箭頭避開路障，藍色箭頭可加速。<br>道具賽撞彩箱，按空白鍵或點道具格使用。<br>疾風推進加速，光能護盾擋一次攻擊或路障。<br>脈衝追擊前一車，雷雲干擾所有領先車手。',[['知道了',()=>{}]]):exitDuo()
 function start(){
 $("modal").hidden=true;run++;panel(false);startMusic();state='run';impact=0;elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
-cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*5:-14,x:(i%2?-1:1)*2.23,v:0,vx:0,turbo:0,cool:0,target:0});c.root.visible=true})
+cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*5:-14,x:(i%2?-1:1)*2.23,v:0,vx:0,turbo:0,cool:0,target:0});c.root.visible=true});resetLoot()
 beep(440)}
-$('go').onclick=start
+$('go').onclick=()=>{items=false;start()}
 const key=e=>({KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}[e.code]||e.code)
-onkeydown=e=>{if(e.repeat)return;if(e.code==='KeyM'){e.preventDefault();$('sound').click();return}if(!unlockedMusic&&!e.ctrlKey&&!e.metaKey)startMusic();if(e.code==='Escape'&&!$('mixPanel').hidden){panel(false);music.blur();return}if(e.target===music&&e.code.startsWith('Arrow'))return;if(e.code==='Escape'){if(room){if(state==='run')exitDuo();else if(state==='menu')home();return}if(state==='pause')$('buttons').firstChild.click();else pause();return}if(state==='menu'&&$('modal').hidden){if(e.code==='ArrowRight'||e.code==='ArrowLeft')select((idx+(e.code==='ArrowRight'?1:routes.length-1))%routes.length);if(e.code==='Space'){e.preventDefault();start()}}keys[key(e)]=true}
+onkeydown=e=>{if(e.repeat)return;if(e.code==='Space'&&state==='run'&&items){e.preventDefault();useLoot();return}if(e.code==='KeyM'){e.preventDefault();$('sound').click();return}if(!unlockedMusic&&!e.ctrlKey&&!e.metaKey)startMusic();if(e.code==='Escape'&&!$('mixPanel').hidden){panel(false);music.blur();return}if(e.target===music&&e.code.startsWith('Arrow'))return;if(e.code==='Escape'){if(room){if(state==='run')exitDuo();else if(state==='menu')home();return}if(state==='pause')$('buttons').firstChild.click();else pause();return}if(state==='menu'&&$('modal').hidden){if(e.code==='ArrowRight'||e.code==='ArrowLeft')select((idx+(e.code==='ArrowRight'?1:routes.length-1))%routes.length);if(e.code==='Space'){e.preventDefault();items=false;start()}}keys[key(e)]=true}
 onkeyup=e=>keys[key(e)]=false;onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>keys[b.dataset.key]=false})
 function fmt(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
 function tick(dt){
 let prev=elapsed;elapsed+=dt
 if(prev<0&&Math.floor(prev)!==Math.floor(elapsed))beep(elapsed>=0?900:440,.3)
-if(elapsed<0)return;impact=max(0,impact-dt)
+if(elapsed<0)return;impact=max(0,impact-dt);if(items)lootStep(dt)
 for(let c of cars){
 if(room&&c.done)continue
 let seat=room?.players[c.id],other=!!seat,input=other?(room.controls[seat]||{}):keys
@@ -1289,13 +1370,13 @@ turn=max(-1,min(1,(goal-c.x)*.46))
 let spec=specs[other?room.members[seat].k:model],target=c.turbo?56:i?37+idx*.73-i*1.45+sin(i+c.s*.07)*2-min(8,abs(bend)*142):spec[2]
 let accel=i?13-i*.77:input.ArrowDown?-33:input.ArrowUp?spec[3]:-9
 c.v=max(0,c.v+(c.v>target?min(-13,accel):accel)*dt)
-if(c.turbo&&accel>0)c.v=min(56,c.v+20*dt)
+if(c.turbo&&accel>0)c.v=min(56,c.v+20*dt);if(c.slow>0)c.v=min(c.v,21)
 let drift=-bend*c.v*c.v*(i?.055:(.135+.014*idx)*spec[5])
 c.vx+=((turn*(i?13:spec[4])+drift)*min(1,c.v/8)-c.vx)*min(1,dt*(idx===3?3.75:6))
 c.x+=c.vx*dt
 if(abs(c.x)>7.13){c.x=Math.sign(c.x)*7.12;c.vx=-Math.sign(c.x)*4.2;c.v*=.78;if(!i)beep(98)}
 let ds=c.v*dt/max(.79,1-c.x*bend)
-if(gate&&s<gate.s&&s+ds>=gate.s&&c.x*gate.side>-(gate.edge+1.12)){
+if(gate&&s<gate.s&&s+ds>=gate.s&&c.x*gate.side>-(gate.edge+1.12)&&!absorb(c)){
 c.v*=.42;c.turbo=0;c.vx=-gate.side*7
 if(other)room.hits[seat]=.85;else if(!i){impact=.85;beep(85,.35)}
 }
@@ -1310,10 +1391,10 @@ if(room)duoTick(dt);else if(me.s>=L*3)finish()
 }
 async function finish(){
 state='end';beep(1030,.6);let score=Math.round(1000*(7-rank)+max(0,4000-40*elapsed)),saved=false,demo=sid.toUpperCase()==='GUEST'||!sid.trim()||q.get('gasUrl')!==gas
-let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:room?(room.count===2?'duo':'multi'):'solo',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,extraFields:{賽道:route.name,星級:idx+1,真人數:room?.count||1},driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
+let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:items?'items':room?(room.count===2?'duo':'multi'):'solo',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,extraFields:{賽道:route.name,星級:idx+1,賽制:items?'道具賽':'競速賽',真人數:room?.count||1},driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
 try{demo=demo||localStorage.getItem('starfleet_hub_demo_mode_v1')==='true';let key='starfleet_hub_history_v1',list=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([record,...list]));saved=true}catch{}
 if(parent!==window&&location.protocol!=='file:')parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},location.origin)
-dialog(rank===1?'冠軍！':'第 '+rank+' 名',route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分　·　排名 '+Math.round(score*(10+idx)/10)+' 分<br><small id="sync"></small>',[...(room?[['多人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%routes.length);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
+dialog(rank===1?'冠軍！':'第 '+rank+' 名',(items?'道具賽 · ':'競速賽 · ')+route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分　·　排名 '+Math.round(score*(10+idx)/10)+' 分<br><small id="sync"></small>',[...(room?[['多人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%routes.length);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
 let node=$('sync');node.textContent=(saved?'本機已儲存':'本機儲存失敗')+(demo?' · 未上傳':' · 傳送中')
 if(!demo)try{await fetch(gas,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...record,status:'已送出至 GAS'})});node.textContent='已送出，請回平台確認成績'}catch{node.textContent=saved?'上傳失敗，已保留本機成績':'上傳及本機儲存失敗'}
 }
@@ -1352,7 +1433,7 @@ camera.position.copy(a.pos).addScaledVector(a.dir,dist*.8).addScaledVector(a.sid
 camera.lookAt(a.pos.clone().setY(1.22));camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.182,innerHeight*(portrait?-.042:.094),innerWidth,innerHeight)
 }else{
 let a=at(me.s,me.x);camera.position.copy(a.pos).addScaledVector(a.dir,portrait?-9.3:-8.45);camera.position.y=4.8;camera.lookAt(at(me.s+7,me.x*.76).pos.clone().setY(.32));hud()}
-renderer.render(scene,camera);requestAnimationFrame(draw)}
+drawLoot(t);renderer.render(scene,camera);requestAnimationFrame(draw)}
 let room=null,originalGrid=cars.slice(),remotes=new Map()
 function leave(){
 let r=room;room=null
@@ -1364,7 +1445,7 @@ if(!room)return
 leave();home();dialog('多人連線',msg,[['重新連線',lobby],['回選單',home]])
 }
 function lobby(){
-dialog('多人連線','2～4 位玩家，電腦補足 6 車　·　房主選賽道<br>先在選單選好車手與車款，再建立或加入房間。<br><small>使用 PeerJS 配對，僅與認識的同學分享房號。<br>比賽時請保持畫面開啟，房主離開會結束比賽，其他人離開由電腦接手。</small>',[['建立房間',()=>connect(true)],['加入房間',join],['取消',home]])
+dialog('多人連線','2～4 位玩家，電腦補足 6 車　·　房主選賽道<br>先在選單選好車手與車款，再建立或加入房間。<br><small>使用 PeerJS 配對，僅與認識的同學分享房號。<br>比賽時請保持畫面開啟，房主離開會結束比賽，其他人離開由電腦接手。</small>',[['建立競速房',()=>{items=false;connect(true)}],['建立道具房',()=>{items=true;connect(true)}],['加入房間',join],['取消',home]])
 }
 function join(){
 dialog('加入房間','輸入房主畫面上的六位數房號<br><input id="pin" type="text" autocomplete="off" inputmode="numeric" placeholder="000000" maxlength="6"><br><small id="hint"></small>',[['連線',()=>{let pin=$('pin').value.trim();if(/^\d{6}$/.test(pin))connect(false,pin);else{$('modal').hidden=false;$('hint').textContent='請輸入六位數字'}}],['返回',lobby]])
@@ -1466,11 +1547,12 @@ function connect(host,code=String(100000+crypto.getRandomValues(new Uint32Array(
  room4(r,{
  game:'kart',info:()=>({d:driver,k:model}),valid:o=>o&&Number.isInteger(o.d)&&Number.isInteger(o.k)&&!!drivers[o.d]&&!!specs[o.k],
  clean:o=>({d:o.d,k:o.k}),label:o=>'　'+drivers[o.d]+' ／ '+specs[o.k][0],
- config:()=>idx,accept:j=>{if(!Number.isInteger(j)||!routes[j])return false;if(j!==idx)select(j);return true},
- panel:dialog,desc:()=>route.name+'　·　3 圈　·　'+(6-r.ids.length)+' 台電腦車',
+ config:()=>[idx,items],accept:cfg=>{if(!Array.isArray(cfg))return false;let [j,mode]=cfg;items=!!mode;if(!Number.isInteger(j)||!routes[j])return false;if(j!==idx)select(j);return true},
+ panel:dialog,desc:()=>(items?'道具賽 · ':'競速賽 · ')+route.name+'　·　3 圈　·　'+(6-r.ids.length)+' 台電腦車',
  fail:abortRoom,start:()=>launch(r),drop:id=>{delete r.players[grid4[id]]},
  data:(m,id,c)=>{
  if(host&&m.t==='input'&&Number.isInteger(m.b))r.controls[id]={ArrowUp:m.b&1,ArrowDown:m.b&2,ArrowLeft:m.b&4,ArrowRight:m.b&8}
+ if(host&&m.t==='cast'&&r.began&&!r.final&&items)trigger(cars[grid4[id]])
  if(!host&&m.t==='frame'&&r.began)receive(r,m)
  },
  tick:now=>{
@@ -1507,16 +1589,20 @@ function launch(r){
 }
 function frame(r){
  const a=cars.map(c=>[c.s,c.x,c.v,c.vx,c.turbo,c.done?.time||0,c.done?.rank||0])
- for(let id of r.ids)if(id)wire4(r.links.get(id),{t:'frame',e:elapsed,a,end:!!r.final,hit:r.hits[id]||0,ids:r.ids})
+ for(let id of r.ids)if(id)wire4(r.links.get(id),{t:'frame',e:elapsed,a,loot:items?cars.map(c=>[c.held,c.shield,c.slow,c.notice,c.until]):null,boxes:items?drops.map(d=>d.ready):null,end:!!r.final,hit:r.hits[id]||0,ids:r.ids})
 }
 
 function receive(r,m){
 if(r.final||!Number.isFinite(m.e)||m.e< -3.1||m.e>301||m.e>(performance.now()-r.started)/1000+3||!Array.isArray(m.a)||m.a.length!==6||!m.a.every(a=>Array.isArray(a)&&a.length===7&&a.every(n=>Number.isFinite(n)&&abs(n)<15000)))return
 if(elapsed<0&&Math.floor(elapsed)!==Math.floor(m.e))beep(m.e>=0?900:440)
-elapsed=m.e;impact=m.hit>0?.5:0;if(Array.isArray(m.ids))r.ids=m.ids.filter(i=>[0,1,2,3].includes(i))
+elapsed=m.e;impact=m.hit>0?.5:0;if(Array.isArray(m.ids))r.ids=m.ids.filter(i=>[0,1,2,3].includes(i));if(items&&Array.isArray(m.boxes))drops.forEach((d,i)=>{if(Number.isFinite(m.boxes[i]))d.ready=m.boxes[i]})
 m.a.forEach(([s,x,v,vx,turbo,time,position],i)=>{
 let c=cars[kartSlot(r,i)]
 Object.assign(c,{s,x,v,vx,turbo,done:time?{time,rank:position}:null})
+if(items&&Array.isArray(m.loot?.[i])){
+ let [held,shield,slow,notice,until]=m.loot[i]
+ if(Number.isInteger(held)&&held>=0&&held<=4&&[shield,slow,until].every(Number.isFinite)&&typeof notice==='string')Object.assign(c,{held,shield,slow,notice:notice.slice(0,24),until})
+}
 })
 rank=me.done?.rank||1+cars.filter(c=>c.s>me.s).length
 if(m.end){
