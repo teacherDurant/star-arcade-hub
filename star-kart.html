@@ -46,6 +46,10 @@ header,.row,#tracks,.actions{display:flex;align-items:center;gap:12px}header{pos
 #power{bottom:6%;pointer-events:auto;background:#101e47de;border:2px solid #b5e8ff;color:#daeaff;min-height:46px;padding:8px 14px;box-shadow:0 4px #0b1838}
 #power.charged{background:linear-gradient(125deg,#6039d8,#a331dd);border-color:#fff390;color:#fff}
 #lootMsg{bottom:calc(6% + 58px);color:#fff291;text-shadow:0 2px 3px #071139,0 0 6px #071139}
+#incoming{position:absolute;top:23%;left:50%;transform:translateX(-50%);font:bold clamp(13px,2.4vh,20px) system-ui;background:#57112df5;color:#fff6da;padding:7px 13px 10px;border:2px solid #ff866a;border-radius:9px;box-shadow:0 3px 10px #30102980;white-space:nowrap;overflow:hidden;z-index:2}
+#incoming:after{content:'';position:absolute;left:0;bottom:0;width:var(--width);height:5px;background:#ffdf56}
+#modal article{max-height:95dvh;overflow:auto;touch-action:pan-y}#modal p{touch-action:pan-y}
+
 @media(max-width:650px){#power{padding:6px;min-height:40px}#touch button{padding:10px}}
 
 
@@ -95,7 +99,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 })();
 </script><canvas id="view"></canvas><header><span id="player"></span><button id="musicMenu" aria-label="背景音樂音量" title="背景音樂音量" aria-expanded="false" aria-controls="mixPanel">♫</button><button id="sound" aria-label="全部靜音" title="切換所有聲音 (M)"></button><div id="mixPanel" hidden><label for="music">背景音樂 <output id="musicPct"></output></label><input id="music" type="range" min="0" max="100" value="30"></div><button id="help">操作說明</button><button id="hub" hidden>回平台</button></header>
 <section id="menu"><div id="hero"><b>STAR KART</b><strong>星速卡丁</strong><div id="garage"><div class="choice"><button aria-label="上一位車手" id="dPrev">‹</button><label>車手</label><output id="driver"></output><button aria-label="下一位車手" id="dNext">›</button></div><div class="choice"><button aria-label="上一款車" id="kPrev">‹</button><label>車款</label><output id="car"></output><button aria-label="下一款車" id="kNext">›</button></div><span id="tune"></span></div><div id="startRow"><button class="gold" id="go">競速賽</button><button id="itemRace">道具賽</button><button id="duo">多人連線</button></div></div><div id="picker"><div class="row"><div>選擇賽道 <small>TRACK SELECT</small></div><div id="info"></div></div><div id="tracks"></div></div></section>
-<section id="race" hidden><div class="glass" id="duoHud" hidden></div><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="lootMsg" hidden></div><button id="power" hidden></button><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
+<section id="race" hidden><div id="incoming" hidden></div><div class="glass" id="duoHud" hidden></div><div class="glass" id="stats"></div><canvas width="320" height="280" id="map"></canvas><div id="count"></div><div id="warning" hidden></div><div id="boost"></div><div class="glass" id="speed"></div><div id="lootMsg" hidden></div><button id="power" hidden></button><div id="touch"><div><button data-key="ArrowLeft">◀</button> <button data-key="ArrowRight">▶</button></div><div><button data-key="ArrowDown">煞</button> <button data-key="ArrowUp">油</button></div></div></section>
 <div id="modal" hidden><article><h2 id="title"></h2><p id="msg"></p><div class="actions" id="buttons"></div></article></div>
 <script>console.warn('Scripts "build/three.js" and "build/three.min.js" are deprecated with r150+, and will be removed with r160. Please use ES Modules or alternatives: https://threejs.org/docs/index.html#manual/en/introduction/Installation'),
 /**
@@ -1264,7 +1268,7 @@ $('sound').onclick=()=>{muted=!muted;icon();saveSound();startMusic();beep(660)}
 function dialog(title,msg,btns){$('modal').hidden=false;$('title').textContent=title;$('msg').innerHTML=msg;$('buttons').replaceChildren()
 btns.forEach(([s,fn],i)=>{let b=document.createElement('button');b.textContent=s;if(!i)b.className='gold';b.onclick=()=>{$('modal').hidden=true;fn()};$('buttons').append(b)})}
 let items=false,requestUse=false
-const loot=['','疾風推進','光能護盾','脈衝追擊','雷雲干擾'],glyph=['?','➤','⬡','◎','ϟ']
+const loot=['','疾風推進','光能護盾','脈衝追擊','雷雲干擾','尾流震波','極凍鎖定','引力吸速'],glyph=['?','➤','⬡','◎','ϟ','◀','❄','↯']
 const pool=group(scene),drops=[],bubbles=[]
 const tile=paint(128,128,c=>{
  let g=c.createLinearGradient(0,0,110,128);g.addColorStop(0,'#52ffff');g.addColorStop(.45,'#3760ff');g.addColorStop(1,'#bc27fa')
@@ -1278,7 +1282,7 @@ const shieldMat=new T.MeshBasicMaterial({color:0x43faff,transparent:true,opacity
 const slowMat=new T.MeshBasicMaterial({color:0xc235ff,transparent:true,opacity:.29,depthWrite:false})
 for(let i=0;i<6;i++){let m=new T.Mesh(sphere,shieldMat);m.scale.set(2,1.8,2.35);pool.add(m);bubbles.push(m)}
 function resetLoot(){
- requestUse=false
+ requestUse=false;heard=cueClock=0;lastAlarm='';cars.forEach(c=>Object.assign(c,{threat:0,due:0,immune:0,cue:0,kind:0}))
  cars.forEach(c=>Object.assign(c,{held:0,shield:0,slow:0,autoAt:0,notice:'',until:0}))
  drops.forEach((d,i)=>{
  d.s=(.093+.198*Math.floor(i/3))*L;d.x=(i%3-1)*4.55;d.ready=0
@@ -1286,23 +1290,83 @@ function resetLoot(){
  })
 }
 function notifyCar(c,msg){c.notice=msg;c.until=elapsed+1.4}
-function absorb(c){if(c.shield<=0)return false;c.shield=0;notifyCar(c,'護盾抵擋！');return true}
+// Sound cues are local to the driver's seat. The host owns deadlines and collisions.
+let cueClock=0,heard=0,lastAlarm=''
+function chirp(from,to,seconds,type='sine',level=.1){
+ if(!audio||muted||state!=='run')return
+ const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime
+ o.type=type;o.frequency.setValueAtTime(from,now);o.frequency.exponentialRampToValueAtTime(to,now+seconds)
+ g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(level,now+.009);g.gain.exponentialRampToValueAtTime(.0001,now+seconds)
+ o.connect(g).connect(audio.destination);o.start(now);o.stop(now+seconds+.01)
+}
+function soundEvent(c,kind){c.cue=++cueClock;c.kind=kind}
+function playCues(){
+ if(me.cue!==heard){
+ heard=me.cue
+ if(me.kind===9){chirp(215,40,.42,'triangle',.26);chirp(112,54,.24,'sawtooth',.065)}
+ else if(me.kind===8){chirp(630,1440,.26);chirp(955,1960,.23,'triangle')}
+ else if(me.kind===1)chirp(105,780,.44,'triangle',.16)
+ else if(me.kind===2)chirp(420,1130,.32)
+ else if(me.kind>=3&&me.kind<=7){
+ let pitch=[0,0,0,1340,460,770,1800,940][me.kind]
+ chirp(pitch,pitch*.18,.39,'triangle',.19);chirp(125,460,.18,'sawtooth',.045)
+ }
+ }
+ const warn=$('incoming'),k=me.threat,remaining=me.due-elapsed
+ warn.hidden=!k||me.done!=null||remaining<=0
+ if(warn.hidden){lastAlarm='';return}
+ const phase=remaining>.78?3:remaining>.45?2:remaining>.2?1:0
+ const stamp=me.due+'-'+phase
+ if(lastAlarm!==stamp){lastAlarm=stamp;chirp(840-phase*85,1250-phase*90,.135,'sine',.135)}
+ warn.textContent='⚠ '+loot[k]+'　'+remaining.toFixed(1)+' 秒　'+(me.shield>remaining?'護盾防護中':me.held===2?'快開護盾！':'即將命中')
+ warn.style.setProperty('--width',min(100,remaining/delayFor(k)*100)+'%')
+}
+function absorb(c){if(c.shield<=0)return false;c.shield=0;notifyCar(c,'護盾抵擋！');soundEvent(c,8);return true}
+const delayFor=k=>k===6?1.85:k===4?1.65:1.4
 function trigger(c){
  if(!items||!c.held||c.done||elapsed<0)return
- let ahead=cars.filter(o=>o!==c&&!o.done&&o.s>c.s).sort((a,b)=>a.s-b.s)
- let k=c.held
- if(k>=3&&!ahead.length){notifyCar(c,'前方沒有目標');return}
- c.held=0;notifyCar(c,loot[k]+'！')
+ const k=c.held
+ if(k>=3){
+ const rivals=cars.filter(o=>o!==c&&!o.done).sort((a,b)=>a.s-b.s)
+ const ahead=rivals.filter(o=>o.s>c.s),rear=rivals.filter(o=>o.s<=c.s)
+ const targets=k===4?ahead:k===5?rear.slice(-1):k===6?ahead.slice(-1):ahead.slice(0,1)
+ if(!targets.length){if(rivals.length){c.held=k===5?3:5;notifyCar(c,'無目標，改為'+loot[c.held])}else c.held=1;return}
+ const free=targets.filter(o=>!o.threat&&elapsed>=o.immune)
+ if(!free.length){notifyCar(c,'目標受保護，稍後再試');return}
+ for(const o of free){o.threat=k;o.due=elapsed+delayFor(k);o.sender=c.id}
+ }
+ c.held=0;notifyCar(c,loot[k]+'！');soundEvent(c,k)
  if(k===1){c.slow=0;c.turbo=2.35;c.v=max(c.v,47)}
  if(k===2){c.shield=7;c.slow=0}
- if(k>=3)for(let victim of k===3?[ahead[0]]:ahead){
- if(absorb(victim))continue
- victim.slow=k===3?1.55:.93;victim.turbo=0;victim.v*=k===3?.42:.72
- notifyCar(victim,k===3?'遭脈衝擊中':'雷雲減速')
- }
 }
+function resolveHit(c){
+ const k=c.threat;c.threat=0;c.immune=elapsed+2.1
+ const sender=cars[c.sender]
+ if(absorb(c)){notifyCar(sender,'對手擋下攻擊');return}
+ c.slow=[0,0,0,1.45,.85,1.15,1.55,.95][k]
+ c.turbo=0;c.v*=[0,0,0,.42,.72,.52,.34,.65][k]
+ if(k===7&&!sender.done){sender.turbo=1.6;sender.slow=0;sender.v=max(42,sender.v)}
+ notifyCar(c,'遭'+loot[k]+'擊中');soundEvent(c,9)
+ notifyCar(sender,k===7?'吸速成功，推進！':'命中車手！')
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function lootStep(dt){
  if(requestUse)trigger(me)
+ for(let c of cars)if(!c.done&&c.threat&&elapsed>=c.due)resolveHit(c)
  requestUse=false
  for(let c of cars){
  if(c.done)continue
@@ -1312,7 +1376,7 @@ function lootStep(dt){
  for(let d of drops){
  if(d.ready>elapsed||abs(c.s%L-d.s)>1.65||abs(c.x-d.x)>2.18)continue
  let behind=cars.filter(o=>o.s>c.s).length
- let bag=behind>=3?[1,1,1,2,3,4,4]:behind?[1,2,2,3,3,1]:[2,2,1]
+ let bag=behind>=3?[1,1,2,2,3,4,4,6,7,7]:behind?[1,2,2,3,3,4,5,6,7,7]:[1,2,2,5,5]
  c.held=bag[Math.floor(Math.random()*bag.length)];c.autoAt=elapsed+.55+Math.random()*1.3;d.ready=elapsed+1.8
  notifyCar(c,'取得 '+loot[c.held]);break
  }
@@ -1321,7 +1385,7 @@ function lootStep(dt){
 function drawLoot(t){
  pool.visible=items&&state==='run'
  $('power').hidden=$('lootMsg').hidden=!pool.visible
- if(!pool.visible)return
+ if(!pool.visible){$('incoming').hidden=true;return}playCues()
  for(let d of drops){d.m.visible=d.ready<=elapsed;d.m.position.y=d.y+.16*sin(t*.004);d.m.rotation.set(.12,d.yaw+.5*sin(t*.002),.13)}
  cars.forEach((c,i)=>{let m=bubbles[i];m.visible=c.shield>0||c.slow>0;if(m.visible){m.position.copy(c.root.position);m.position.y+=1.2;m.rotation.y=c.root.rotation.y;m.material=c.shield?shieldMat:slowMat}})
  let label=glyph[me.held]+' '+(loot[me.held]||'道具格')
@@ -1339,7 +1403,7 @@ $('itemRace').onclick=()=>{items=true;start()}
 
 function home(){leave();$("modal").hidden=true;run++;state='menu';$('menu').hidden=false;$('race').hidden=true;$('help').textContent='操作說明';$('hub').hidden=!q.has('returnUrl');cars.forEach(c=>c.root.visible=!c.id);keys={}}
 function pause(){if(room){keys={};return}if(state!=='run')return;state='pause';keys={};dialog('比賽暫停','按住 ↑ 加速，← → 轉向，↓ 煞車<br>依黃色箭頭閃避路障，藍色箭頭可加速。',[['繼續比賽',()=>state='run'],['重新開始',start],['選擇賽道',home]])}
-$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>星數越多，彎道與路障越難。<br>跟著黃色箭頭避開路障，藍色箭頭可加速。<br>道具賽撞彩箱，按空白鍵或點道具格使用。<br>疾風推進加速，光能護盾擋一次攻擊或路障。<br>脈衝追擊前一車，雷雲干擾所有領先車手。',[['知道了',()=>{}]]):exitDuo()
+$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>星數越多，彎道與路障越難。<br>跟著黃色箭頭避開路障，藍色箭頭可加速。<br>道具賽撞彩箱，按空白鍵或點道具格使用。<br>疾風推進加速，光能護盾擋一次攻擊或路障。<br>脈衝攻擊前車，雷雲干擾所有領先車手。<br>尾流攻擊後車，極凍鎖定領先者，引力吸取前車速度。<br>警報響起時可開護盾，抵擋成功會聽到提示音。',[['知道了',()=>{}]]):exitDuo()
 function start(){
 $("modal").hidden=true;run++;panel(false);startMusic();state='run';impact=0;elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
 cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*5:-14,x:(i%2?-1:1)*2.23,v:0,vx:0,turbo:0,cool:0,target:0});c.root.visible=true});resetLoot()
@@ -1589,7 +1653,7 @@ function launch(r){
 }
 function frame(r){
  const a=cars.map(c=>[c.s,c.x,c.v,c.vx,c.turbo,c.done?.time||0,c.done?.rank||0])
- for(let id of r.ids)if(id)wire4(r.links.get(id),{t:'frame',e:elapsed,a,loot:items?cars.map(c=>[c.held,c.shield,c.slow,c.notice,c.until]):null,boxes:items?drops.map(d=>d.ready):null,end:!!r.final,hit:r.hits[id]||0,ids:r.ids})
+ for(let id of r.ids)if(id)wire4(r.links.get(id),{t:'frame',e:elapsed,a,loot:items?cars.map(c=>[c.held,c.shield,c.slow,c.notice,c.until,c.threat,c.due,c.cue,c.kind]):null,boxes:items?drops.map(d=>d.ready):null,end:!!r.final,hit:r.hits[id]||0,ids:r.ids})
 }
 
 function receive(r,m){
@@ -1600,8 +1664,8 @@ m.a.forEach(([s,x,v,vx,turbo,time,position],i)=>{
 let c=cars[kartSlot(r,i)]
 Object.assign(c,{s,x,v,vx,turbo,done:time?{time,rank:position}:null})
 if(items&&Array.isArray(m.loot?.[i])){
- let [held,shield,slow,notice,until]=m.loot[i]
- if(Number.isInteger(held)&&held>=0&&held<=4&&[shield,slow,until].every(Number.isFinite)&&typeof notice==='string')Object.assign(c,{held,shield,slow,notice:notice.slice(0,24),until})
+ let [held,shield,slow,notice,until,threat,due,cue,kind]=m.loot[i]
+ if(Number.isInteger(held)&&held>=0&&held<=7&&Number.isInteger(threat)&&threat>=0&&threat<=7&&[due,cue,kind].every(Number.isFinite)&&[shield,slow,until].every(Number.isFinite)&&typeof notice==='string')Object.assign(c,{held,shield,slow,threat,due,cue,kind,notice:notice.slice(0,24),until})
 }
 })
 rank=me.done?.rank||1+cars.filter(c=>c.s>me.s).length
