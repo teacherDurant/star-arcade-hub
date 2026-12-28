@@ -340,6 +340,7 @@
 
       var GAME_SLOTS = [
         { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '七條賽道任選競速賽或道具賽，搶彩箱、開護盾、用雷雲逆轉！可與五位 AI 競速，或開房讓 2～4 人同場競速，電腦補足六車。', href: './star-kart.html' },
+        { id: 'heroes-jungle', category: '3d', title: '龍安英雄 星冕獵境', tag: '3D 推塔 · 單人 3v3', desc: '與兩位 AI 隊友分路推塔，插眼探草、獵取雙增益，在北河搶下星冕龍皇！支援手機平板橫式。', href: './LonganJungle.html' },
         { id: 'heroes', category: '3d', title: '龍安英雄 決戰校園', tag: '3D 推塔 · 1～6 人', desc: '選擇英雄，帶領小兵攻破主堡，或與夥伴挑戰遠古龍王！', href: './LonganHeroes.html' },
         { id: 'feather', category: '3d', title: '羽球旋風 Feather Rush', tag: '3D 羽球 · 2～4 人連線', desc: '在龍安國小選角上場！練習高遠球、放小球和跳殺，挑戰單打或雙打。', href: './Feather.html' },
         { id: 'basket-rush', category: '3d', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 2–6 人連線', desc: '用房號邀朋友打 3V3，空位由電腦補上。突破、傳球、跨步上籃，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
@@ -532,6 +533,7 @@
           if (rawId.indexOf('voxel') >= 0) return 'voxel-survivor';
           return rawId;
         }
+        if (rawName.indexOf('星冕獵境')>=0) return 'heroes-jungle';
         if (rawName.indexOf('龍安英雄')>=0) return 'heroes';
         if (rawName.indexOf('羽球旋風')>=0) return 'feather';
         if (rawName.indexOf('決勝一投') >= 0 || /Basket Rush/i.test(rawName)) return 'basket-rush';
@@ -554,6 +556,7 @@
       }
 
       function buildGameHref(baseHref) {
+        if (baseHref === './LonganJungle.html') return baseHref + '?from=laps';
         if (baseHref === './StarWish.html' || baseHref === './DeadSignal.html' || baseHref === './BasketRush.html') {
           // The game shares the existing same-origin LAPS profile. A local file uses a fragment.
           var launch = baseHref + '?from=laps';
