@@ -691,6 +691,9 @@ main h1{letter-spacing:-.033em;-webkit-text-stroke:.012em}
 @media(max-height:490px){#start-screen #modes button{padding:.4em .2em}}
 @media(max-width:590px){#partyBars{top:98px}#objective{top:124px}#controls:has(#teamHUD:not([hidden])) #boss{top:151px}header button{padding:.6em .42em}}
 @media(max-width:660px) and (orientation:landscape){#partyBars{display:grid;grid-template-columns:1fr 1fr;gap:0 6px;top:4px}#objective{top:42px}#controls:has(#teamHUD:not([hidden])) #boss{top:68px}}
+</style><style>
+#tip.shield{color:#98ffec;border:1px solid #67fce688;box-shadow:0 0 16px #3fffdb35; font-variant-numeric:tabular-nums}
+.upgrade-card{touch-action:none;user-select:none;-webkit-user-select:none}
 </style></head>
 <body>
     <div id="game-container"></div>
@@ -1134,6 +1137,52 @@ async function toggleScreen(){
  else await (root.requestFullscreen||root.webkitRequestFullscreen).call(root)
  }catch{alert('此瀏覽器未開放全螢幕。可試用瀏覽器選單的「加入主畫面」，再從主畫面啟動遊戲。')}
 }
+// Only live, still-held inputs survive a card choice. A real pause, blur or reset clears them.
+let protectedUntil=0
+function choosing(){
+ return STATE.isPlaying && STATE.isPaused && !pauseOpen && el('overlay-container').style.display==='flex'
+}
+function protectedFrames(){
+ return Math.max(0,protectedUntil-STATE.frames)
+}
+function resumeAfterUpgrade(){
+ el('overlay-container').style.display='none'
+ STATE.isPaused=false
+ protectedUntil=STATE.frames+120
+ frameAccumulator=0
+ previousFrameTime=performance.now()
+ updateUI()
+ hud()
+}
+function bindUpgrade(card,choose){
+ card.setAttribute('role','button')
+ card.tabIndex=0
+ function commit(){
+  if(!choosing()||!card.isConnected||el('cards-box').style.display==='none')return
+  choose()
+ }
+ card.onclick=commit
+ card.onkeydown=e=>{
+  if(e.key==='Enter'||e.code==='Space'){
+   e.preventDefault();e.stopPropagation()
+   if(!e.repeat)commit()
+  }
+ }
+ // A second finger can select while the first one keeps a joystick captured.
+ let finger=null
+ card.onpointerdown=e=>{
+  if(e.pointerType==='touch'&&finger===null){
+   finger=e.pointerId
+   e.preventDefault()
+  }
+ }
+ card.onpointercancel=e=>{if(e.pointerId===finger)finger=null}
+ card.onpointerup=e=>{
+  if(e.pointerId!==finger)return
+  finger=null
+  if(card.contains(document.elementFromPoint(e.clientX,e.clientY)))commit()
+ }
+}
 function releaseStick(id){
  const s=stickState[id];s.id=null;s.x=s.y=0;el(id).firstElementChild.style.transform=''
 }
@@ -1165,7 +1214,10 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Escape'){if(!el('popup').hidden)closePage();else pauseRun();return}
  if(!STATE.isPlaying)return
  if(STATE.isPaused){
- if(!pauseOpen&&/^Digit[123]$/.test(e.code)&&el('cards-box').style.display!=='none')el('cards-box').children[Number(e.code.slice(-1))-1]?.click()
+ if(choosing()&&/^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(e.code)){
+  e.preventDefault();keys[e.code]=true
+ }
+ if(choosing()&&/^Digit[123]$/.test(e.code)&&el('cards-box').style.display!=='none')el('cards-box').children[Number(e.code.slice(-1))-1]?.click()
  return
  }
  keys[e.code]=true
@@ -1173,7 +1225,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>keys[e.code]=false)
 window.addEventListener('blur',()=>{clearInput();{if(!netActive())pauseRun()}})
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!netActive())pauseRun()}})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();if(!netActive())pauseRun()}})
 window.addEventListener('pointermove',e=>{
  if(e.pointerType!=='mouse')return
  mouse.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)
@@ -1206,7 +1258,9 @@ function hud(){
  const ready=STATE.frames>=dashReady
  el('dash').textContent=ready?'衝刺':((dashReady-STATE.frames)/60).toFixed(1)
  el('dash').classList.toggle('cool',!ready)
- el('tip').textContent=STATE.frames<tipUntil?(touchMode?'左移動 · 右瞄準'+(auto?' · 放開自動鎖敵':''):'WASD 移動 · 空白鍵衝刺 · Esc 選單'):''
+ const left=protectedFrames()
+ el('tip').classList.toggle('shield',left>0)
+ el('tip').textContent=left?'升級護盾 · 免傷 '+(Math.ceil(left/6)/10).toFixed(1)+' 秒':STATE.frames<tipUntil?(touchMode?'左移動 · 右瞄準'+(auto?' · 放開自動鎖敵':''):'WASD 移動 · 空白鍵衝刺 · Esc 選單'):''
  document.querySelector('.stat-text').textContent='HP '+Math.ceil(Math.max(0,STATE.hp))
  if(STATE.hp<lastHp){el('hurt').animate([{opacity:.8},{opacity:0}],240)}
  lastHp=STATE.hp
@@ -1843,7 +1897,7 @@ if(opt.type==="speed")CONFIG.baseMoveSpeed=Math.min(.38,CONFIG.baseMoveSpeed*opt
 if(opt.type==="laser")STATS.laserLevel=Math.min(6,STATS.laserLevel+opt.val);
             document.getElementById('overlay-container').style.display = 'none';
             if (STATE.level >= CONFIG.maxLevel && !STATE.isEndless) showEndgameChoice();
-            else STATE.isPaused = false;
+            else resumeAfterUpgrade();
             if (STATE.pendingBoss) {
                 spawnBoss();
                 STATE.pendingBoss = false;
@@ -1851,7 +1905,7 @@ if(opt.type==="laser")STATS.laserLevel=Math.min(6,STATS.laserLevel+opt.val);
         }
 
         function triggerLevelUp() {
-clearInput();            checkHeroEvolution();
+            checkHeroEvolution();
             if (STATE.isEndless) return;
             if ([10, 20, 30, 40].includes(STATE.level)) {
                 STATE.isPaused = true;
@@ -1870,19 +1924,18 @@ clearInput();            checkHeroEvolution();
                 else if (STATE.level === 40) evo = { name: '神聖光圈 (Halo)', desc: '防禦力 +10', type: 'h' };
 
                 const div = document.createElement('div');
-                div.className = 'upgrade-card';div.setAttribute('role','button');div.tabIndex=0;div.onkeydown=e=>{if(e.key==='Enter')div.click()};
+                div.className = 'upgrade-card';
                 div.style.borderColor = '#ffd700';
                 div.style.boxShadow = '0 0 30px #ffd700';
                 div.innerHTML = `<div class="rarity-tag" style="color:#ffd700">EVOLUTION</div><h3>${evo.name}</h3><p>${evo.desc}</p>`;
-                div.onclick = () => {
+                bindUpgrade(div, () => {
                     if (evo.type === 'w') STATS.damage += 10;
                     if (evo.type === 'm') CONFIG.baseMoveSpeed = Math.min(.45,CONFIG.baseMoveSpeed*1.5);
                     if (evo.type === 'a') STATS.magnetRange += 50;
                     if (evo.type === 'h') STATS.defense += 10;
                     checkHeroEvolution();
-                    overlay.style.display = 'none';
-                    STATE.isPaused = false;
-                };
+                    resumeAfterUpgrade();
+                });
                 container.appendChild(div);
                 return;
             }
@@ -1920,9 +1973,9 @@ for(let i=0;i<3;i++){picks.push(upgrades.splice(Math.floor(Math.random()*upgrade
             container.innerHTML = '';
             picks.forEach((opt) => {
                 const div = document.createElement('div');
-                div.className = 'upgrade-card';div.setAttribute('role','button');div.tabIndex=0;div.onkeydown=e=>{if(e.key==='Enter')div.click()};
+                div.className = 'upgrade-card';
                 div.innerHTML = `<div class="rarity-tag">${opt.rare}</div><h3>${opt.name}</h3><p>${opt.desc}</p>`;
-                div.onclick = () => applyUpgrade(opt);
+                bindUpgrade(div, () => applyUpgrade(opt));
                 container.appendChild(div);
             });
         }
@@ -1939,8 +1992,7 @@ for(let i=0;i<3;i++){picks.push(upgrades.splice(Math.floor(Math.random()*upgrade
         function startEndlessMode() {
             STATE.isEndless = true;
             STATE.killsAtLevel50 = STATE.kills;
-            STATE.isPaused = false;
-            document.getElementById('overlay-container').style.display = 'none';
+            resumeAfterUpgrade();
             speak('Nightmare Mode Activated.');
             document.getElementById('level-num').style.color = '#ff0000';
             document.getElementById('level-num').innerText = 'NIGHTMARE';
@@ -2050,7 +2102,7 @@ const mesh=token(0xffef78,.17,.17,.69);
         }
 
         function resetGame() {
-clearInterval(bgmInterval);clearInput();boost=dashReady=0;lastHp=100;tipUntil=280;el('controls').hidden=true;el('ui-layer').style.display='none';el('endgame-options').style.display='none';playerGroup.rotation.set(0,0,0);floor.position.set(0,0,0);resolution=1;slow=0;
+clearInterval(bgmInterval);clearInput();protectedUntil=boost=dashReady=0;lastHp=100;tipUntil=280;el('controls').hidden=true;el('ui-layer').style.display='none';el('endgame-options').style.display='none';playerGroup.rotation.set(0,0,0);floor.position.set(0,0,0);resolution=1;slow=0;
             enemies.forEach((e) => retire(e.mesh));
             enemyProjectiles.forEach((p) => retire(p.mesh));
             projectiles.forEach((p) => retire(p.mesh));
@@ -2164,6 +2216,7 @@ teamResult=false;el('result-confirm-btn').textContent='再玩一次'
         function updateGameFrame() {
             if (!STATE.isPlaying || STATE.isPaused) return;
 const coop=netActive();if(coop&&!squad.host)return
+const guarded=!coop&&protectedFrames()>0;
 if(!coop&&!STATE.isEndless&&STATE.level<50&&STATE.xp>=STATE.xpNeeded){addXP(0);return}            STATE.frames++;
             STATE.timeElapsed += 1 / 60;
             if (STATE.timeElapsed >= CONFIG.maxTime && !STATE.isEndless) {
@@ -2241,7 +2294,7 @@ if(!e.isBoss&&dest.distanceToSquared(e.mesh.position)>3025){retire(e.mesh);enemi
 e.mesh.rotation.y=Math.atan2(dir.x,dir.z);
                 }
 
-                if ((coop||!boost)&&e.mesh.position.distanceToSquared(dest) < (e.hitRadius + 0.5) ** 2) {
+                if ((coop||(!boost&&!guarded))&&e.mesh.position.distanceToSquared(dest) < (e.hitRadius + 0.5) ** 2) {
                     let dmg = e.isBoss ? 5 : 1;
                     dmg = Math.max(0.1, dmg - (STATS.defense * 0.05));
 if(coop){harm(victim,dmg);continue}
@@ -2264,7 +2317,7 @@ const victim=coop?nearestPilot(ep.mesh.position):null,dest=coop?victim.pos:playe
                 if ((coop||!boost)&&dx * dx + dz * dz < 1.0) {
                     let dmg = ep.dmg;
                     dmg = Math.max(1, dmg - STATS.defense);
-if(coop)harm(victim,dmg);else{
+if(coop)harm(victim,dmg);else if(!guarded){
                     STATE.hp -= dmg;
                     showDamage(playerGroup.position, dmg, false);
 }
@@ -2398,7 +2451,7 @@ if(coop){
 STATE.hp=myPilot().hp
 if(STATE.bossKills>=3||!crew.some(u=>u.hp>0)){teamEnd(STATE.bossKills>=3,'');return}
 }
-if(STATE.frames%4===0){updateUI();hud()}if(STATE.frames%6===0)drawMinimap()
+if(STATE.frames%4===0||STATE.frames===protectedUntil){updateUI();hud()}if(STATE.frames%6===0)drawMinimap()
 
         }
 
