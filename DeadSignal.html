@@ -688,8 +688,9 @@ let gl,prog,shadowProg,screen,shad,reflection,world,skybox,deck,sunVP,groundMap,
 const U={},colCache=new Map();
 function color(c){if(typeof c!=='number')return c;if(!colCache.has(c))colCache.set(c,[(c>>16)/255,((c>>8)&255)/255,(c&255)/255]);return colCache.get(c)}
 let data=[],local=I;
+let boneSlot=0
 function group(m,fn){let old=local;local=mul(local,m);fn();local=old}
-function vertex(p,n,c,k,uv){data.push(...p,...n,...c,k,...uv)}
+function vertex(p,n,c,k,uv){data.push(...p,...n,...c,k+32*boneSlot,...uv)}
 function face(points,c,k=0,uv,normal){
  let p=points.map(v=>at(local,...v)),n=normal?unit(at(local,...normal,0)):unit(cross(sub(p[1],p[0]),sub(p[2],p[0]))),cc=color(c);
  for(let j=1;j<p.length-1;j++)for(let ix of [0,j,j+1])vertex(p[ix],n,cc,k,uv?uv[ix]:[0,0])
@@ -746,13 +747,17 @@ layout(location=2) in vec3 color;
 layout(location=3) in float kind;
 layout(location=4) in vec2 uv;
 uniform mat4 model, vp, sunVP;
+uniform mat4 joints[9];
 out vec3 world,n,c,coord,shadow;
 flat out int tag;
 out vec2 st;
 void main(){
- vec4 w=model*vec4(pos,1.);world=w.xyz;
+ int slot=int(kind+.5)/32;
+ vec4 p=vec4(pos,1.);vec3 norm=normal;
+ if(slot>0){mat4 bone=joints[slot-1];p=bone*p;norm=mat3(bone)*norm;}
+ vec4 w=model*p;world=w.xyz;
  gl_Position=vp*w;shadow=(sunVP*w).xyz*.5+.5;
- n=mat3(model)*normal;c=color;tag=int(kind+.5);st=uv;coord=pos;
+ n=mat3(model)*norm;c=color;tag=int(kind+.5)-slot*32;st=uv;coord=pos;
 }`;
 const fs=`
 in vec3 world,n,c,coord,shadow;
@@ -1060,6 +1065,7 @@ function initGL(){
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.clearColor(.16,.24,.29,1);
  prog=program(vs,fs);gl.useProgram(prog);
  for(let s of ['model','vp','sunVP','eye','resolution','flash','fire','damage','texel','pass','soldiers'])U[s]=gl.getUniformLocation(prog,s);
+ U.joints=gl.getUniformLocation(prog,'joints[0]');
  ['sky','noiseTex','atlas','ground','sunShadow','mirror','finishMap'].forEach((s,i)=>gl.uniform1i(gl.getUniformLocation(prog,s),i));
  shadowProg=program('layout(location=0) in vec3 pos;uniform mat4 light;void main(){gl_Position=light*vec4(pos,1.);}','void main(){}');
  let direction=unit([.37,.47,-.802]),x=unit(cross([0,1,0],direction)),y=cross(direction,x);
@@ -1088,6 +1094,7 @@ function resizeGL(){
  if(state==='pause'&&player){render();hudDraw()}
 }
 function render(){
+ guardFrame++
  const portrait=touchMode?clamp(1-innerWidth/innerHeight)*33:0;
  const fov=(settings.fov+portrait+player.run*5-player.ads*weap().zoom)*PI/180;
  projection=perspective(fov,innerWidth/innerHeight);
@@ -1095,7 +1102,7 @@ function render(){
  gl.uniform3fv(U.flash,add(eye,scale(look(player.yaw,player.pitch),.85)));gl.uniform1f(U.fire,player.flash);
  gl.uniform1i(U.pass,0);
  let contacts=new Float32Array(21);
- bots.filter(b=>b.death<.65).slice(-7).forEach((b,i)=>contacts.set([b.x,b.z,1-b.death/.65],i*3));
+ bots.filter(b=>b.death<1.75).slice(-7).forEach((b,i)=>contacts.set([b.x,b.z,1-easeTime(.15,1.75,b.death)],i*3));
  gl.uniform3fv(U.soldiers,contacts);
  bindTexture(5,null);begin(reflection);gl.uniformMatrix4fv(U.vp,false,mul(vp,S(1,-1,1)));gl.uniform3f(U.eye,eye[0],-eye[1],eye[2]);
  drawMirror();if(quality>0)drawBots(true);draw(skybox);
@@ -1755,7 +1762,7 @@ const altStarts=[
 ];
 
 
-let weapons=[],torso=[],leg,shin,magazines=[],bulletMesh,sparkMesh;
+let weapons=[],torso=[],magazines=[],bulletMesh,sparkMesh;
 const carbon=0x1b242d,gunmetal=0x465461,ceramic=0xb8c3c2,coal=0x0d141a;
 // All surfaces are baked once in local weapon space. No renderer per card.
 let rightGlove,pistolHand,boltSlide,showStocks=[],detailTroops=[],partLibrary=[],maskBlue,ammoDigits=[]
@@ -2286,6 +2293,7 @@ function ranger(heavy,detail,ally=false){
  const n=detail?12:7,cloth=0x252e34,belt=0x201e1d,soft=0x423d32
  const plate=ally?0x81c5ed:heavy?0xe28451:0xeee8d8,emit=ally?0x5affff:0xff5009
  const scaleX=heavy?1.115:1
+ boneSlot=1
  group(S(scaleX,1,1),()=>{
   wrapped([[.831,.164,.134,-.029,1],[.953,.195,.153,-.012,.921],[1.064,.209,.165,.003,.74],[1.208,.216,.16,.014,.56],[1.355,.243,.171,.026,.326],[1.439,.214,.151,.04,.157],[1.521,.128,.111,.054,0]],n,1,plate,cloth)
   // Hydration pack and webbing behind the shoulders
@@ -2316,6 +2324,7 @@ function ranger(heavy,detail,ally=false){
    }
   }
  })
+ boneSlot=2
  group(mat(T(.008,1.685,.116),Rx(.032),Ry(-.055)),()=>{
   wrapped([[-.175,.044,.067,.052,.964],[-.149,.086,.117,.047,.89],[-.086,.137,.153,.032,.731],[-.01,.158,.163,.018,.525],[.048,.156,.164,.005,.338],[.11,.135,.134,0,.161],[.155,.088,.101,0,.052],[.17,.028,.034,0,.01],[.172,.002,.002,0,0]],n,0,ally?0x80eaff:0xfff7f4,0x242a2f)
   for(let s of [-1,1]){
@@ -2331,6 +2340,7 @@ function ranger(heavy,detail,ally=false){
   if(detail)tube([.158,.006,-.043],[.187,.216,-.072],.006,carbon,1,5,.004)
  })
  // Elbows are staggered along the gun, with the support hand further forward.
+ boneSlot=3
  for(let s of [-1,1]){
   const a=[s*.258,1.35,.034],el=[s*(s<0?.259:.327),s<0?1.124:1.17,.204]
   const wrist=s<0?[-.043,1.286,.507]:[.086,1.286,.302]
@@ -2367,6 +2377,9 @@ function ranger(heavy,detail,ally=false){
    tube([0,0,.416],[0,0,.451],.03,black,1,8)
   }
  })
+ boneSlot=4;trousers();boneSlot=5;greaves()
+ boneSlot=6;trousers();boneSlot=7;greaves()
+ boneSlot=0
 }
 function trousers(){
  wrapped([[-.424,.068,.076,.018,1],[-.35,.084,.097,.017,.92],[-.263,.104,.106,0,.71],[-.118,.118,.126,0,.24],[-.057,.124,.133,0,.12],[.021,.102,.107,0,0]],6,2,0x8b9499)
@@ -2376,7 +2389,9 @@ function trousers(){
 function greaves(){
  shell([[-.373,.068,.085,0],[-.283,.065,.067,0],[-.157,.086,.101,-.014],[-.094,.089,.105,-.009],[0,.074,.077,0]],[0x322b26,carbon,0x373938,coal],9)
  skin([[-.28,.044,.024,.073,1],[-.146,.064,.045,.063,.54],[-.078,.065,.033,.069,.01]],5,3,0x837e73,-1.37,1.37)
+ boneSlot+=3
  shell([[-.465,.091,.144,.06],[-.439,.095,.154,.056],[-.398,.089,.148,.052],[-.371,.082,.115,.03],[-.328,.078,.084,.002]],[0x0d1216,0x242526,0x37322b,0x302c28],9)
+ boneSlot-=3
  tube([0,-.32,0],[0,-.298,0],.081,black,1,8)
 }
 
@@ -2485,7 +2500,7 @@ function fitGlass(k,m){
 function buildModels(){
  rigInit()
 
- leg=mesh(trousers);shin=mesh(greaves)
+
 
 
 
@@ -2516,12 +2531,63 @@ function reflectionShape(){
  }
  tube([.078,1.33,.06],[.07,1.33,.765],.062,coal,1,6,.033)
 }
+// Rigid skin palette. All nine bones share a VAO and one draw per pass.
+const KNEEL=.59,guardPalettes=[]
+let guardFrame=0
+function poseGuard(e,reflect,index){
+ const buf=guardPalettes[index]??=new Float32Array(144)
+ if(e.poseFrame===guardFrame&&e.poseIndex===index){
+  gl.uniformMatrix4fv(U.joints,false,buf)
+  return e.poseRoot
+ }
+ e.poseFrame=guardFrame;e.poseIndex=index
+ const age=e.dead?e.death:0,kneel=e.stance||0,fall=easeTime(.15,.73,age),sink=easeTime(1.48,1.97,age)
+ const buckle=easeTime(.04,.49,age),impact=sin(clamp((age-.66)/.23)*PI)
+ const side=e.side||1,speed=clamp(e.walk)*(1-buckle),wave=sin(e.phase),step=wave*speed
+ const recoil=clamp((e.fire||0)/.13),ready=e.dead?0:e.fire?1:max(e.raise||0,e.lock?easeTime(0,.21,e.lockTime-e.lock):0)
+ const run=speed*(1-ready)*(1-kneel),breath=sin(clockTime*3+e.phase*.17)*.011
+ const hipY=mix(.842-kneel*.452+speed*(.024-.058*wave*wave),.205,buckle)+impact*.034
+ const lean=mix(.055+run*.17+kneel*.196+breath-e.hit*.86-recoil*.051-.21*sin(PI*clamp(age/.27)),-1.54,fall)
+ const roll=-step*.063+side*fall*.28+e.hit*.36*side
+ const twist=.134*step*(1-ready*.8)+side*.3*fall
+ const pitch=e.target?clamp(atan2(e.target[1]-(1.35-kneel*KNEEL)*e.size,hypot(e.target[0]-e.x,e.target[2]-e.z)),-.55,.73):0
+ const root=e.poseRoot=mat(T(e.x,(e.y||0)-sink*.63*e.size,e.z),Ry(e.angle),S(e.size,e.size-(e.duck||0)*.35,e.size))
+ const body=mat(T(-step*.034,hipY,-.153*kneel-.065*run-.13*buckle),Rz(roll),Ry(twist),Rx(lean),T(0,-.86-.103*kneel*(1-buckle),0))
+ const head=mat(body,T(0,1.52,.052),Ry(-twist*.73),Rx(-lean*.63*(1-fall)-pitch*.72*ready+ready*.065+.37*fall),T(0,-1.52,-.052))
+ const barrelDrop=(.19+run*.41+step*.08)*(1-ready)+fall*.53
+ const arms=mat(body,T(0,1.35,.034-.064*recoil),Rx(barrelDrop-(lean+pitch*ready)*(1-fall)-recoil*.106),Ry(-.24*run+.12*step+.34*side*fall),Rz(-.21*run),T(0,-1.35,-.034))
+ buf.set(body);buf.set(head,16);buf.set(arms,32)
+ if(!e.dead){
+  e.visor=at(mul(root,head),0,1.69,.26)
+  e.barrel=at(mul(root,arms),.012,1.35,.79)
+ }
+ // Two-link legs lift only on the advancing half of each stride.
+ const travel=e.travel||0
+ for(let i=0;i<2;i++){
+  const s=2*i-1,swing=max(0,s*cos(e.phase))*speed
+  const reach=step*s*(.32-.16*kneel)
+  const forward=mix(reach*cos(travel)+s*(.079+.194*kneel)+.088*kneel,.72+s*.06,fall)
+  const lateral=reach*sin(travel)+s*(.067+.038*kneel+.12*fall)
+  const drop=hipY-.086-.162*swing*swing*(1-kneel*.8)-.068*sin(buckle*PI)
+  const span=hypot(drop,lateral),bend=Math.acos(clamp(hypot(span,forward)/.79))
+  const angle=-atan2(forward,span)-bend,bank=atan2(lateral,max(.21,drop))
+  const thigh=mat(T(s*.117-step*.034,hipY,-.153*kneel-.065*run-.13*buckle),Rz(bank),Rx(angle))
+  const shin=mat(thigh,T(0,-.409,0),Rx(2*bend))
+  const boot=mat(shin,T(0,-.38,0),Rx(-angle-2*bend+.51*swing-1.19*fall),Rz(-bank),Ry(s*.12),T(0,.38,0))
+  buf.set(thigh,48+i*32);buf.set(shin,64+i*32);buf.set(boot,112+i*16)
+ }
+ gl.uniformMatrix4fv(U.joints,false,buf)
+ return root
+}
+
 function drawBots(reflect){
  if(charge){let m=T(charge.x,0,charge.z);draw(siteMesh,m);if(charge.armed)draw(deviceMesh,m)}
+ let poseIndex=0
  for(let e of net?.loaded?[...bots,...others4(net).filter(p=>p.hp).map(partnerMesh)]:bots){
- let d=e.dead?clamp(e.death/.53):0;
- let root=mat(T(e.x,(e.y||0)-max(0,e.death-.51)*1.46,e.z),Ry(e.angle),S(e.size,e.size-(e.duck||0)*.35,e.size),Rx(-d*1.57));
- let stride=sin(e.phase)*e.walk*(1-d);
+ poseIndex++
+
+
+
   const dx=e.x-eye[0],dz=e.z-eye[2],dist2=dx*dx+dz*dz
   if(dist2>36&&dx*sin(player.yaw)-dz*cos(player.yaw)<-3&&abs(player.pitch)<.7)continue
   if(dist2>12){
@@ -2530,16 +2596,20 @@ function drawBots(reflect){
    const Z=cam[2]*e.x+cam[6]*(reflect?-Y:Y)+cam[10]*e.z+cam[14]
    if(abs(X)*projection[0]+Z>1.65*e.size*(1+projection[0]))continue
   }
-  if(reflect&&touchMode){draw(reflectedGuard,root);continue}
-  const push=(e.fire||0)*.28
-  const body=mat(root,T(0,abs(stride)*.045,-push),T(0,1.21,0),Ry(-stride*.083),Rx(-e.hit*.63-(e.lock?.042:0)-push),Rz(-stride*.046),T(0,-1.21,0))
+  if(reflect&&touchMode){
+   if(!e.dead)draw(reflectedGuard,mat(T(e.x,e.y||0,e.z),Ry(e.angle),S(e.size,e.size*(1-.26*(e.stance||0))-.35*(e.duck||0),e.size)))
+   continue
+  }
+  const root=poseGuard(e,reflect,poseIndex)
+
+
  if(e.hit)gl.uniform1f(U.damage,e.hit*5);
- draw(e.friend?maskBlue:(!reflect&&dist2<(touchMode&&!isScope(player.weapon)?248:945)?detailTroops:torso)[+e.heavy],body)
- for(let s of [-1,1]){
- let hip=mat(root,T(.117*s,.888,0),Rz(s*.129),Rx(-stride*s*.71-.165+s*.126));
- draw(leg,hip);
- draw(shin,mat(hip,T(0,-.409,0),Rx(.285+max(0,stride*s)*.66)))
- }
+ draw(e.friend?maskBlue:(!reflect&&dist2<(touchMode&&!isScope(player.weapon)?248:945)?detailTroops:torso)[+e.heavy],root)
+
+
+
+
+
  if(e.hit)gl.uniform1f(U.damage,0)
  }}
 let muzzle=[0,0],gunProj;
@@ -2969,9 +3039,9 @@ function aimRay(p,j){
 function zones(o,d,loc,size,angle){
  const s=sin(angle),c=cos(angle),x=o[0]-loc.x,z=o[2]-loc.z
  const start=[x*c-z*s,o[1]-(loc.y||0),x*s+z*c],dir=[d[0]*c-d[2]*s,d[1],d[0]*s+d[2]*c]
- const h=size-.35*(loc.crouch||0)
+ const h=size-.35*(loc.crouch||0),drop=KNEEL*(loc.stance||0)
  function test(cx,w,low,high,depth){
-  return rayBox(start,dir,(cx-w)*size,(cx+w)*size,low*h,high*h,-depth*size,depth*size)
+  return rayBox(start,dir,(cx-w)*size,(cx+w)*size,max(.01,low-drop)*h,(high-drop)*h,-depth*size,depth*size)
  }
  const head=test(0,.226,1.52,1.92,.22),chest=test(0,.269,.835,1.52,.285)
  const limbs=min(test(-.147,.137,.01,.835,.245),test(.147,.137,.01,.835,.245),test(-.343,.076,.91,1.47,.26),test(.343,.076,.91,1.47,.26))
@@ -2994,7 +3064,7 @@ function resolveShot(p,origin,targets,online,history,away){
   for(const e of targets){
    if(e.dead||e.hp<=0||online&&e.safe>online.sec)continue
    const duel=online?.duel,loc=duel?(history?.units[e.id]?.life===e.life?history.units[e.id]:e):(history?.bots.find(b=>b.b===e)||e)
-   const hit=zones(origin,d,loc,e.size||1,duel?PI-loc.yaw:e.angle)
+   const hit=zones(origin,d,loc,e.size||1,duel?PI-loc.yaw:(loc.angle??e.angle))
    if(hit.t<t){t=hit.t;target=e;part=hit.part}
   }
   const pt=add(origin,scale(d,min(72,t)))
@@ -3003,6 +3073,7 @@ function resolveShot(p,origin,targets,online,history,away){
   const type=deal(target,w.dmg*(k===1?clamp(13/max(t,1),.43,1):1),part)
   if(!result||type==='head'||type==='plate'&&result!=='head')result=type
   target.hit=.131;target.regen=4;strikeFX(pt,d,true,j)
+  if(!online?.duel)alertSquad(target,p)
   if(online?.duel){
    target.source=p.id;target.hitDir=atan2(p.x-target.x,target.z-p.z)
    if(target===player){injury=.65;indicatorDir=target.hitDir;sound(type==='plate'?'plate':'hurt')}
@@ -3293,8 +3364,8 @@ function publish(n,result){
  if(!n.loaded)return
  let seq=++n.seq
  const units=n.units.map(p=>p?bodyOf(p):null)
- n.cache.push({seq,time:n.sec,units,bots:bots.map(b=>({b,x:b.x,z:b.z}))});if(n.cache.length>9)n.cache.shift()
- const data={t:'world',seq,time:n.sec,delay:n.delay,ids:n.ids,units,stats:n.stats,wave,remaining,intermission,bots,result,charge}
+ n.cache.push({seq,time:n.sec,units,bots:bots.map(b=>({b,x:b.x,z:b.z,angle:b.angle,stance:b.stance}))});if(n.cache.length>9)n.cache.shift()
+ const data={t:'world',seq,time:n.sec,delay:n.delay,ids:n.ids,units,stats:n.stats,wave,remaining,intermission,bots:bots.map(wireGuard),result,charge}
  for(let i of n.ids)if(i){let c=n.links.get(i);if(result||!c.bufferSize)wire4(c,data)}
 }
 function takeWorld(n,m){
@@ -3303,7 +3374,7 @@ function takeWorld(n,m){
  for(let a of m.stats)if(!a||!['k','d','h','shots','hits'].every(k=>Number.isInteger(a[k])&&a[k]>=0&&a[k]<1e6)||a.k>(n.duel?12:50))return
  for(let i of m.ids){let p=m.units[i];if(!p||!['x','y','z','hp','armor','safe','until','yaw','phase','crouch','motion','life','flash','pitch'].every(k=>Number.isFinite(p[k])&&abs(p[k])<1e6)||p.hp<0||p.hp>100)return;p.id=i}
  let self=m.units[n.id],stat=m.stats[n.id]
- if(m.bots.some(b=>!b||typeof b.heavy!=='boolean'||!Number.isFinite(b.x)||!Number.isFinite(b.z)||b.lock>0&&!Array.isArray(b.target)))return
+ if(m.bots.some(b=>!b||typeof b.heavy!=='boolean'||!Number.isFinite(b.x)||!Number.isFinite(b.z)||!validGuard(b)))return
  n.rx=m.seq;n.sec=clockTime=m.time;n.delay=m.delay
  if(charge&&m.charge){
  const {armed,left,progress,disarm,planter,reason}=m.charge
@@ -3442,7 +3513,8 @@ function spawn(){
  .filter(([x,z])=>hypot(x-player.x,z-player.z)>9&&!bots.some(e=>hypot(e.x-x,e.z-z)<2.3)).sort((a,b)=>b[2]-a[2]);
  if(!options.length)return false;
  let [x,z]=options[0],size=heavy?1.2:1,hp=(heavy?216:98)*[.82,1,1.09][net?1:settings.difficulty];
- bots.push({x,z,size,hp,armor:heavy?32:0,maxhp:hp,heavy,angle:atan2(player.x-x,player.z-z),phase:rand()*6,walk:0,dead:false,death:0,hit:0,fire:0,wait:range(1.65,3.5)*(levelId===0?1.35:1),lock:0,target:null,side:rand()>.5?1:-1,turn:range(1.4,3),lastSeen:0});
+ bots.push({x,z,size,hp,armor:heavy?32:0,maxhp:hp,heavy,angle:atan2(player.x-x,player.z-z),phase:rand()*6,walk:0,dead:false,death:0,hit:0,fire:0,wait:range(1.65,3.5)*(levelId===0?1.35:1),lock:0,target:null,side:rand()>.5?1:-1,turn:range(1.4,3)});
+ initGuard(bots[bots.length-1],i)
  remaining--;return true
 }
 function inside(x,z,r,h=0){
@@ -3714,6 +3786,221 @@ function enemyShot(e,from){
  indicatorDir=p.hitDir=atan2(e.x-p.x,p.z-e.z);if(!net||p.id===net.id)sound(zone==='plate'?'plate':'hurt');
  if(!p.hp){if(net)downPlayer(p);else finish(false)}
  }}
+// Host and solo tactics only. Never replicate navigation goals or decision timers.
+const orders=new WeakMap()
+function initGuard(e,index){
+ e.stance=e.raise=e.travel=0
+ const plan={slot:index,role:index%4,wing:index%2?1:-1,mode:'advance',goal:null,left:0,scan:index*.065,
+  cooldown:0,distress:0,ally:null,alarm:0,choose:0,stuck:0,flanked:false}
+ orders.set(e,plan)
+ return plan
+}
+function guardOrigin(e){return [e.x,(1.355-KNEEL*(e.stance||0))*e.size,e.z]}
+function wireGuard(e){
+ const {x,z,size,hp,maxhp,heavy,angle,phase,dead,side}=e
+ const q=v=>round((v||0)*100)/100
+ return {x,z,size,hp,maxhp,heavy,angle,phase,dead,side,walk:q(e.walk),death:q(e.death),hit:q(e.hit),fire:q(e.fire),
+  lock:q(e.lock),lockTime:q(e.lockTime),target:e.lock||e.raise>.1?e.target:null,stance:q(e.stance),travel:q(e.travel),raise:q(e.raise)}
+}
+function validGuard(b){
+ return ['angle','phase','walk','hp','maxhp','size','fire','hit','death','lock'].every(k=>Number.isFinite(b[k]))&&
+  [b.stance,b.raise].every(x=>x==null||Number.isFinite(x)&&x>=0&&x<=1)&&
+  (b.travel==null||Number.isFinite(b.travel))&&(!b.lock||Number.isFinite(b.lockTime)&&b.lockTime>0)&&
+  (!b.lock&&!b.target||Array.isArray(b.target)&&b.target.length===3&&b.target.every(Number.isFinite))
+}
+function selectThreat(e,dt){
+ const o=orders.get(e)||initGuard(e,0)
+ o.choose-=dt
+ if(net.units[e.chase]?.hp&&(e.lock||o.choose>0))return
+ e.lock=0;o.choose=.3+o.role*.037
+ let best=Infinity,chosen
+ for(const id of net.ids){
+  const p=net.units[id];if(!p.hp)continue
+  const d=hypot(p.x-e.x,p.z-e.z)+(id===e.chase?-2:0)+(o.alarm>0&&id===o.threat?-7:0)
+   +(visible([e.x,1.355*e.size,e.z],linkEye(p))?0:12)
+  if(d<best){best=d;chosen=id}
+ }
+ if(chosen!==e.chase){o.scan=0;o.mode='advance';o.goal=null}
+ e.chase=chosen
+}
+function alertSquad(victim,attacker){
+ const hurt=orders.get(victim)
+ if(!hurt||hurt.distress>1.45)return
+ hurt.distress=2;hurt.scan=0;hurt.threat=attacker.id;hurt.alarm=2;hurt.choose=0
+ let nearest=19,helper
+ for(const b of bots){
+  const o=orders.get(b)
+  if(b===victim||b.dead||!o||o.alarm>0||o.mode==='hide'||o.mode==='cover')continue
+  const d=hypot(b.x-victim.x,b.z-victim.z)-(o.role===3?4:0)
+  if(d<nearest){nearest=d;helper=o}
+ }
+ if(helper){
+  helper.ally=victim;helper.alarm=4;helper.threat=attacker.id;helper.choose=helper.scan=0
+ }
+}
+function orderGuard(o,mode,goal,seconds){
+ o.mode=mode;o.goal=goal;o.left=seconds;o.stuck=0
+}
+function openPath(e,g){
+ const n=Math.ceil(hypot(g.x-e.x,g.z-e.z)/.45)
+ for(let i=1;i<n;i++)if(inside(mix(e.x,g.x,i/n),mix(e.z,g.z,i/n),.425))return false
+ return true
+}
+// Look for a sheltered post and a nearby firing lane on the same wall face.
+function findPost(e){
+ let best=9,result=null
+ for(const w of walls){
+  if(w.h<1.29||abs(w.x-e.x)>w.w/2+8||abs(w.z-e.z)>w.d/2+8)continue
+  for(let axis=0;axis<2;axis++){
+   const a=axis?'z':'x',b=axis?'x':'z',sign=w[a]>player[a]?1:-1
+   const back=w[a]+sign*((axis?w.d:w.w)*.5+.69),edge=(axis?w.w:w.d)*.5
+   for(const side of [-1,1]){
+    const post={[a]:back,[b]:w[b]+side*max(0,edge-.56)}
+    const score=hypot(post.x-e.x,post.z-e.z)
+    if(score>=best||inside(post.x,post.z,.47)||bots.some(v=>v!==e&&!v.dead&&hypot(v.x-post.x,v.z-post.z)<1.12))continue
+    if(visible([post.x,1.29*e.size,post.z],eye))continue
+    for(const off of [0,.76,1.62,2.5]){
+     const peek=off?{[a]:back,[b]:w[b]+side*(edge+off)}:post
+     if(inside(peek.x,peek.z,.45)||!visible([peek.x,1.34*e.size,peek.z],eye)||!openPath(post,peek))continue
+     const cost=score+off*.29+(openPath(e,post)?0:2.5)
+     if(cost<best){best=cost;result={post,peek}}
+     break
+    }
+   }
+  }
+ }
+ return result
+}
+function flankPoint(e,o,ally){
+ const center=ally||e,theta=atan2(center.z-player.z,center.x-player.x)
+ const radius=hypot(center.x-player.x,center.z-player.z)
+ let best=Infinity,choice
+ for(const offset of (ally?[.34,-.34,.58,-.58]:[.76,1.02,.56])){
+  for(const r of (ally?[max(4,radius-1.5),radius+1]:[clamp(radius*.7,6,13),9,5])){
+   const rad=theta+o.wing*offset,x=round(player.x+cos(rad)*r),z=round(player.z+sin(rad)*r)
+   if(inside(x,z,.54)||hypot(x-center.x,z-center.z)<2.3)continue
+   const cost=hypot(x-e.x,z-e.z)+(visible([x,1.35*e.size,z],eye)?0:9)
+   if(cost<best){best=cost;choice={x,z}}
+  }
+ }
+ return choice
+}
+function decideGuard(e,o,d,can){
+ o.scan=range(.31,.47)
+ const support=o.ally&&o.alarm>0&&o.mode!=='support'
+ if(support){
+  const goal=flankPoint(e,o,o.ally);o.ally=null
+  if(goal){orderGuard(o,'support',goal,4);return}
+ }
+ if(o.mode==='hide'&&o.left<=0){orderGuard(o,'peek',o.peek,2.55);return}
+ if(o.mode!=='advance'&&o.left>0&&o.stuck<.65)return
+ if(o.mode!=='advance'){
+  o.cooldown=range(2.2,3.7);orderGuard(o,'advance',null,0)
+ }
+ if(o.cooldown>0||d<4||d>32)return
+ if(o.distress<=0&&!e.heavy&&(o.role===1||o.role===2)&&!o.flanked&&d>7&&
+    bots.some(b=>b!==e&&!b.dead&&(b.lock||b.fire||hypot(b.x-player.x,b.z-player.z)<14))){
+  o.flanked=true
+  const goal=flankPoint(e,o)
+  if(goal){orderGuard(o,'flank',goal,5.6);return}
+ }
+ if((can||o.distress>0)&&(o.distress>0||e.wait>.6||e.heavy)){
+  const place=findPost(e)
+  if(place){
+   o.post=place.post;o.peek=place.peek;o.cycles=0
+   orderGuard(o,'cover',o.post,4.4);return
+  }
+ }
+ o.cooldown=.8
+}
+function steerGuard(e,o){
+ const g=o.goal,dx=g.x-e.x,dz=g.z-e.z,d=hypot(dx,dz)
+ if(d<.16)return [0,0]
+ if(d<2.9&&openPath(e,g))return [dx/d,dz/d]
+ // Use the shared player field until a legal cell near a post is available.
+ if(!g.node){
+  let best=Infinity
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+   const x=round(g.x)+i,z=round(g.z)+j,cost=hypot(x-g.x,z-g.z)
+   if(cost<best&&!inside(x,z,.54)&&openPath(g,{x,z})){best=cost;g.node={x,z,id:'guard'+o.slot}}
+  }
+ }
+ if(!g.node){o.left=0;return [0,0]}
+ route(g.node);return pursue(e)
+}
+function tacticalStep(e,dt,rush){
+ const o=orders.get(e)||initGuard(e,0)
+ let dx=player.x-e.x,dz=player.z-e.z,d=hypot(dx,dz)||.01
+ dx/=d;dz/=d
+ o.left-=dt;o.cooldown-=dt;o.scan-=dt;o.distress-=dt;o.alarm-=dt
+ e.turn-=dt;if(e.turn<0){e.turn=range(1.3,3.6);e.side*=-1}
+ let vx=0,vz=0,duck=false,aim=false,sprint=false
+ const target=[eye[0],eye[1]-.16,eye[2]],from=guardOrigin(e),can=!rush&&!e.lock&&visible(from,target)
+ if(rush){
+  e.lock=0;orderGuard(o,'advance',null,0)
+  if(hypot(e.x-charge.x,e.z-charge.z)>1.06){route(charge);[vx,vz]=pursue(e);sprint=true}
+  else duck=true
+ }else if(e.lock>0){
+  aim=true;e.lock=max(0,e.lock-dt)
+  if(!e.lock){
+   if(visible(from,e.target)){
+    // Simulation origin is independent of camera culling and render quality.
+    const ray=sub(e.target,from),reach=min(.78*e.size,hypot(...ray)*.45)
+    enemyShot(e,add(from,scale(unit(ray),reach)))
+   }
+   else e.wait=.29
+   if(o.mode==='peek'&&o.cycles++<1&&d>4)orderGuard(o,'cover',o.post,2.3)
+   else if(o.mode==='peek'||o.mode==='support'){o.left=0;o.scan=0}
+  }
+ }else{
+  e.wait=max(0,e.wait-dt)
+  if(o.scan<=0)decideGuard(e,o,d,can)
+  const near=o.goal&&hypot(o.goal.x-e.x,o.goal.z-e.z)<.24
+  if(near&&o.mode==='cover')orderGuard(o,'hide',null,clamp(e.wait-.25,.66,1.25))
+  if(o.mode==='hide'&&(o.left<.06||d<3.5))orderGuard(o,'peek',o.peek,2.55)
+  if(near&&o.mode==='flank'){orderGuard(o,'advance',null,0);o.cooldown=2}
+  const moving=o.goal&&hypot(o.goal.x-e.x,o.goal.z-e.z)>.24
+  const hiding=o.mode==='hide',busy=moving&&(o.mode==='cover'||o.mode==='peek'||o.mode==='flank'&&o.left>2)
+  if(hiding){
+   duck=true
+   if(e.stance>.89&&can)o.left=0
+  }
+  else if(!busy&&can&&d<32&&!e.wait&&e.stance<.08){
+   aim=true;e.target=target;e.lock=e.lockTime=(e.heavy?.62:.83)*[1.28,1,.72][net?1:settings.difficulty]
+  }else if(moving){
+   [vx,vz]=steerGuard(e,o);sprint=o.mode!=='peek'
+   duck=o.mode==='cover'&&hypot(o.goal.x-e.x,o.goal.z-e.z)<.86
+  }else if(o.mode==='peek'||o.mode==='support'){
+   aim=true;e.target=target
+   if(!can&&e.stance<.06){o.left=0;o.scan=0}
+  }else if(!can||d>30){
+   route();[vx,vz]=pursue(e);sprint=true
+  }else{
+   let f=d>(e.heavy?6:10)?1:d<3?-1:.04
+   vx=dx*f+dz*e.side*.59;vz=dz*f-dx*e.side*.59
+   aim=e.wait<.5||!!e.fire;if(aim)e.target=target
+   sprint=f===1&&!aim
+  }
+ }
+ e.stance=decay(e.stance,duck?1:0,10,dt);e.raise=decay(e.raise,aim||e.fire?1:0,13,dt)
+ if(!aim&&!duck)for(const b of bots)if(e!==b&&!b.dead){
+  const x=e.x-b.x,z=e.z-b.z,r=hypot(x,z)
+  if(r<.98&&r>.001){vx+=x/r*(.98-r)*1.5;vz+=z/r*(.98-r)*1.5}
+ }
+ if(d<1.42&&player.y<1.8&&!aim&&!rush){vx-=dx*1.3;vz-=dz*1.3}
+ const speed=(e.heavy?1.45:2.08)*[.82,1,1.18][net?1:settings.difficulty]*(sprint?1.23:1)*(1-.38*e.stance)
+ const px=e.x,pz=e.z,delta=speed*dt/max(1,hypot(vx,vz))
+ slide(e,vx*delta,vz*delta,.41)
+ const x=e.x-px,z=e.z-pz,moved=hypot(x,z)
+ o.stuck=moved<dt*.14&&o.goal&&!aim?o.stuck+dt:0
+ const heading=sprint&&moved>.0001?atan2(x,z):aim&&e.target?atan2(e.target[0]-e.x,e.target[2]-e.z):atan2(dx,dz)
+ const diff=heading-e.angle
+ e.angle+=clamp(atan2(sin(diff),cos(diff)),-dt*10,dt*10)
+ if(moved>.0001)e.travel=atan2(x*cos(e.angle)-z*sin(e.angle),x*sin(e.angle)+z*cos(e.angle))
+ e.walk=decay(e.walk,clamp(moved/max(.00001,2.49*dt)),13,dt)
+ e.phase+=moved*(sprint?4.82:6.6)
+}
+
 function updateBots(dt){
  if(charge&&siteTick(dt))return;let attackers=0
  for(let e of bots){
@@ -3721,45 +4008,45 @@ function updateBots(dt){
  const localP=player,localEye=eye,inj=injury,dir=indicatorDir;
  try{
  if(net){
- if(!e.lock||!net.units[e.chase]?.hp)e.chase=net.ids.filter(i=>net.units[i].hp).sort((i,j)=>{let a=net.units[i],b=net.units[j];return hypot(a.x-e.x,a.z-e.z)-hypot(b.x-e.x,b.z-e.z)})[0]
+ if(!e.dead)selectThreat(e,dt)
  if(e.chase!=null){player=net.units[e.chase];eye=linkEye(player)}
  if(!player.hp){e.lock=0;continue}
  }
  e.hit=max(0,e.hit-dt);e.fire=max(0,e.fire-dt);
  if(e.dead){e.death+=dt;continue}
- let dx=player.x-e.x,dz=player.z-e.z,dist=hypot(dx,dz)||.01;
- e.angle=atan2(dx,dz);dx/=dist;dz/=dist;
- let from=[e.x,e.size*1.355,e.z],can=visible(from,eye);
- e.turn-=dt;if(e.turn<0){e.turn=range(1.3,3.6);e.side*=-1}
- let vx=0,vz=0;
- let rush=charge?.armed&&attackers++<2
- if(rush){
- e.lock=0
- let distA=hypot(e.x-charge.x,e.z-charge.z)
- if(distA>1.06){route(charge);[vx,vz]=pursue(e);e.angle=atan2(vx,vz)}
- }else if(e.lock>0){
- e.lock=max(0,e.lock-dt);
- if(!e.lock)enemyShot(e,from)
- }else{
- e.wait=max(0,e.wait-dt);
- if(can&&dist<32&&!e.wait){
- e.target=add(eye,[0,-.16,0]);e.lock=e.lockTime=(e.heavy?.62:.83)*[1.28,1,.72][net?1:settings.difficulty]
- }else if(!can){route();[vx,vz]=pursue(e)}
- else{
- let f=dist>(e.heavy?6:10)?1:dist<3?-1:.04;
- vx=dx*f+dz*e.side*.59;vz=dz*f-dx*e.side*.59
- }
- }
- let s=(e.heavy?1.45:2.08)*[.82,1,1.18][net?1:settings.difficulty];
- for(let b of bots)if(e!==b&&!b.dead){
- let v=e.x-b.x,w=e.z-b.z,r=hypot(v,w);if(r<1.1&&r>.001){vx+=v/r*(1.1-r)*2;vz+=w/r*(1.1-r)*2}
- }
- if(dist<1.42&&player.y<1.8){vx-=dx*1.3;vz-=dz*1.3}
- let px=e.x,pz=e.z;
- slide(e,vx*s*dt,vz*s*dt,.41);
- let moved=hypot(e.x-px,e.z-pz);
- e.walk=decay(e.walk,clamp(moved/max(.00001,s*dt)),12,dt);e.phase+=moved*4.7;
- if(moved<dt*.1&&e.walk<.1&&can&&e.lock===0)e.side*=-1
+ tacticalStep(e,dt,charge?.armed&&attackers++<2)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  }finally{if(player!==localP){injury=inj;indicatorDir=dir}player=localP;eye=localEye}
  }
  bots=bots.filter(e=>e.death<1.98);
@@ -3797,7 +4084,7 @@ function update(dt){
 
 
 
- for(let e of bots)if(!e.dead&&p.y<e.size*1.9){let dx=p.x-e.x,dz=p.z-e.z,d=hypot(dx,dz);if(d<.82&&d>0)slide(p,dx/d*(.82-d),dz/d*(.82-d),.35,p.y)}
+ for(let e of bots)if(!e.dead&&p.y<e.size*(1.9-KNEEL*(e.stance||0))){let dx=p.x-e.x,dz=p.z-e.z,d=hypot(dx,dz);if(d<.82&&d>0)slide(p,dx/d*(.82-d),dz/d*(.82-d),.35,p.y)}
  const onBooster=launchTiles.some(([x,z])=>abs(p.x-x)<1.25&&abs(p.z-z)<1.37);
  if(onBooster&&!p.boosted&&p.y<.08&&p.vy<=0){p.vy=11.9;p.boosted=true;sound('wave')}
  if(!onBooster)p.boosted=false;
@@ -4280,7 +4567,7 @@ function overlayEffects(){
  halo(pt[0],pt[1],min(142*F,l.r*CY*zoom/pt[2]),l.c,l.blink?.5+sin(clockTime*4)*.42:.62)
  }
  for(let e of bots)if(!e.dead){
- let s=e.size,face=[e.x+.24*sin(e.angle)*s,1.69*s,e.z+.24*cos(e.angle)*s],pt=project(face),from=[e.x+.78*sin(e.angle)*s,1.34*s,e.z+.78*cos(e.angle)*s],f=project(from);
+ let s=e.size,face=e.visor||[e.x,(1.69-KNEEL*(e.stance||0))*s,e.z],pt=project(face),from=e.barrel||guardOrigin(e),f=project(from);
  if(pt&&visible(eye,face)){
  let [x,y,z]=pt;
  halo(x,y,min(98*F,.39*s*CY*zoom/z),'#ff2100',.86);
