@@ -413,6 +413,18 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 #opSmoke b{font:700 .95em Bahnschrift,Arial;border:1px solid #8bdedda6;padding:.1em .38em;border-radius:3px}
 @media(max-width:725px){#padSmoke{right:151em;bottom:72em}}
 @media(orientation:portrait){#padSmoke{right:150em;bottom:77em}}
+
+#padFrag{right:225em;bottom:83em;color:#ffd495;background:linear-gradient(145deg,#75341df7,#241514dd);border-color:#ff995cbf}
+#padFrag.dim{background:#111f28cb;color:#a5afbb;border-color:#ffffff30}
+@media(max-width:725px){#padFrag{right:216em;bottom:72em}}
+#fragReadout{color:#ffc18d}
+#matchSheet{margin:9rem 0 12rem;color:#e7f6ff;font:700 clamp(11px,13rem,16px) Bahnschrift,Arial,sans-serif}
+#matchSheet table{width:100%;border-collapse:collapse;text-align:center}
+#matchSheet td{padding:.37em .2em;border-bottom:1px solid #beeaff21}
+#matchSheet tr:first-child{color:#a0b8c4;background:#031320}
+#matchSheet .localSeat{color:#93fff0;background:#18726f40}
+#matchSheet button{display:block;width:100%;margin-top:.5em;padding:.55em;color:#ffc697;background:#f175281c;border:1px solid #ff924859;font:inherit}
+
 </style><div id="ops" hidden>
   <div id="scanner" class="glass"></div>
   <div id="brief" class="glass desktopOnly"><span id="opWave"></span><b id="opTime"></b><span id="opLeft"></span></div>
@@ -422,7 +434,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
    <div><svg viewBox="0 0 24 24"><path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6Z"/><path d="M12 6v12"/></svg><b id="opArmor"></b></div>
    <div id="hpLine"><i></i></div><div id="apLine"><i></i></div>
   </div>
-  <div id="magGlass" class="glass desktopOnly"><div><strong id="opGun"></strong><small id="opAction"></small></div><div><b id="opAmmo"></b><span id="opReserve"></span></div><div id="opRack"></div><aside id="opSmoke"><b>G</b><span id="smokeReadout">煙霧彈 × 2</span></aside></div>
+  <div id="magGlass" class="glass desktopOnly"><div><strong id="opGun"></strong><small id="opAction"></small></div><div><b id="opAmmo"></b><span id="opReserve"></span></div><div id="opRack"></div><aside id="opSmoke"><b>G</b><span id="smokeReadout">煙霧彈 × 2</span><b>H</b><span id="fragReadout">手榴彈 ×1</span></aside></div>
   <div id="headAward" hidden><svg viewBox="0 0 40 40"><path d="M13 29c0-5-5-4-5-11a12 12 0 0 1 24 0c0 7-5 6-5 11l-1 4H14Z"/><path d="M18 29v4m4-4v4M20 1v10m-2 3h4m-2-2v4M1 19h6m26 0h6"/><path fill="currentColor" d="m13 19 5 2-3 3-2-2zm14 0-5 2 3 3 2-2z"/></svg><strong>爆頭擊殺</strong></div>
   <div id="reloadStrip" hidden><span></span><div><i></i></div></div>
 </div>
@@ -452,7 +464,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
   <button class="padButton" id="padJump" data-pad="jump"><svg><use href="#touchJump"/></svg><span>跳躍</span></button>
   <button class="padButton" id="padReload" data-pad="reload"><svg><use href="#reload"/></svg><span>裝填</span></button>
   <button class="padButton" id="padDuck" data-pad="duck" aria-pressed="false"><svg><use href="#touchDuck"/></svg><span>蹲下</span></button>
-  <button class="padButton" id="padSmoke" data-pad="smoke" aria-label="投擲煙霧彈"><svg viewBox="0 0 24 24"><g transform="rotate(28 12 13)" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9 8V5h6v3M7 12h10M7 17h10M11 3h6l3 6"/><circle cx="8" cy="3" r="2"/></g></svg><span id="smokeTouch">煙霧 2</span></button>
+  <button class="padButton" id="padFrag" data-pad="frag" aria-label="投擲手榴彈"><svg viewBox="0 0 24 24"><g transform="rotate(27 12 13)" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5.5" y="8" width="13" height="14" rx="5"/><path d="M9 8V4h6v4M6 13h12M6 17h12M10 8v14m4-14v14M11 2h6l4 8"/><circle cx="7" cy="3" r="2"/></g></svg><span id="fragTouch">手雷 ×1</span></button>
+<button class="padButton" id="padSmoke" data-pad="smoke" aria-label="投擲煙霧彈"><svg viewBox="0 0 24 24"><g transform="rotate(28 12 13)" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="7" y="8" width="10" height="13" rx="2"/><path d="M9 8V5h6v3M7 12h10M7 17h10M11 3h6l3 6"/><circle cx="8" cy="3" r="2"/></g></svg><span id="smokeTouch">煙霧 2</span></button>
  </div>
  <button id="switchGun" data-pad="swap" aria-label="切換武器">
   <div><b id="weaponText"></b><span><svg><use href="#touchSwitch"/></svg>換槍</span></div>
@@ -602,7 +615,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <button class="opt" data-exit><svg><use href="#return"/></svg>返回主選單</button></div></div></section>
 <section id="outcome" class="screen" hidden><div class="panel">
 <div class="mono kicker" id="resultLabel"></div><h2 id="resultTitle"></h2>
-<div id="resultSector"></div><div id="stats"></div><div class="stat">獲得獎勵<b id="earned"></b></div>
+<div id="resultSector"></div><div id="matchSheet" hidden></div><div id="stats"></div><div class="stat">獲得獎勵<b id="earned"></b></div>
 <div class="syncRow"><span id="cloudResult"></span><button id="resend" hidden></button></div>
 <div class="menu"><button id="again" class="mainbtn"><svg><use href="#play"/></svg>再戰一次</button>
 <button id="nextStage" class="opt">挑戰下一關</button>
@@ -617,7 +630,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <div><svg><use href="#touchFire"/></svg><p><b>按住開火</b>按住橘色開火鍵連射，同時拖曳就能跟著目標轉向。</p></div>
 <div><svg><use href="#mag"/></svg><p><b>換槍與裝填</b>點底部武器欄依序切換已解鎖的槍，點「裝填」補充彈匣。</p></div>
 <div><svg><use href="#touchJump"/></svg><p><b>跳躍與蹲下</b>點「跳躍」越過障礙，點「蹲下」降低身形，再點一次站起。</p></div>
-<div><svg><use href="#target"/></svg><p><b>投擲煙霧彈</b>朝目標轉向，點「煙霧」。仰角越高，拋物線越高。</p></div>
+<div><svg><use href="#target"/></svg><p><b>煙霧與手榴彈</b>瞄準後點「煙霧」掩護或「手雷」攻擊。每波或重生補 1 顆手雷，掩體可擋爆風。</p></div>
 </div>
 <p class="desc">在地圖與關卡選單決定戰區與波數。踩上青色箭頭跳臺會自動彈跳，雷達上的青色方塊標示跳臺。雷達紅點代表敵軍，橘色光束會預告開火。利用掩體閃避，反向輕點移動鍵或反推搖桿急停，準星收緊再開火。步槍前五發上揚，接著往右再左，向反方向微調壓槍。爆頭 3 倍、四肢 0.72 倍。護甲吸收 40% 非頭部傷害。換彈條通過刻度才會入匣，可切槍中斷。完成或戰敗都有結算，主動退出不計分。</p>
 <p class="desc"><b>兵種識別</b>　紅色突擊兵會三連射，紫色狙擊手瞄準時請橫移。金色盾牌兵正面防彈，瞄準頭腳或繞到側後。看到綠色手榴彈兵發射的紅色警戒圈，立刻離開或躲到牆後。</p>
@@ -627,7 +640,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 <div>衝刺<kbd>Shift</kbd></div><div>瞄準<kbd>按住右鍵</kbd></div>
 <div>跳躍<kbd>Space</kbd></div><div>裝填彈藥<kbd>R</kbd></div>
 <div>蹲下<kbd>C</kbd></div><div>切換武器<kbd>1 – 7 / 滾輪</kbd></div>
-<div>投擲煙霧彈<kbd>G</kbd></div>
+<div>煙霧彈 / 手榴彈<kbd>G / H</kbd></div>
 <div>暫停<kbd>Esc / P</kbd></div><div>全螢幕 / 靜音<kbd>F / M</kbd></div></div>
 <p class="desc">爆破行動　100 秒內進入黃色 A 區，按住 B 或長按安裝鍵 2 秒，再防守 25 秒。敵軍進入核心區 6 秒就能拆除，請優先阻止。</p><p class="desc" style="margin:18rem 0 0">1–3 為基礎槍，4–7 為手槍、衝鋒槍、輕機槍與重狙。商店可選首發武器，每把槍能各裝一件槍口、握把及彈匣。連線場全員使用七款標準槍。按住開火左右長推持續轉向，回滑即停。脫離火線後會自動回血，每波結束補滿彈藥、護甲與生命值。透過 LAPS 登入學號及姓名後，結算成績會送至平台。</p>
 </div></section>
@@ -1144,14 +1157,25 @@ function resizeGL(){
 function render(){
  guardFrame++
  const portrait=touchMode?clamp(1-innerWidth/innerHeight)*33:0;
- const fov=(settings.fov+portrait+player.run*5-player.ads*weap().zoom)*PI/180;
+ const fov=(player.hp?settings.fov+portrait+player.run*5-player.ads*weap().zoom:65)*PI/180;
  projection=perspective(fov,innerWidth/innerHeight);
- cam=view(eye,player.yaw+player.climbX+player.punchX,player.pitch+player.climbY+player.kick,player.tilt+sin(clockTime*89)*blastKick*.012);vp=mul(projection,cam);
+ cam=!player.hp?fallView(player):view(eye,player.yaw+player.climbX+player.punchX,player.pitch+player.climbY+player.kick,player.tilt+sin(clockTime*89)*blastKick*.012);vp=mul(projection,cam);
  gl.uniform3fv(U.flash,add(eye,scale(look(player.yaw,player.pitch),.85)));gl.uniform1f(U.fire,player.flash);
  gl.uniform1i(U.pass,0);
  fieldUniforms()
  let contacts=new Float32Array(21);
- bots.filter(b=>b.death<1.75).slice(-7).forEach((b,i)=>contacts.set([b.x,b.z,1-easeTime(.15,1.75,b.death)],i*3));
+ let slot=0
+ if(net?.loaded)for(const id of net.ids){
+  const p=net.units[id]
+  if(!p||p.hp&&p===player||p.hp&&net.duel&&!clearSight(linkEye(player),linkEye(p)))continue
+  const y=p.hp?p.y:footY(p,fallenTime(p))
+  if(y<.65)contacts.set([p.x,p.z,(p.hp?1:.68)*(1-y/.65)],3*slot++)
+ }
+ if(!net&&!player.hp)contacts.set([player.x,player.z,.68],3*slot++)
+ for(let j=bots.length-1;j>=0&&slot<7;j--){
+  const b=bots[j]
+  if(b.death<1.75)contacts.set([b.x,b.z,1-easeTime(.15,1.75,b.death)],3*slot++)
+ }
  gl.uniform3fv(U.soldiers,contacts);
  bindTexture(5,null);begin(reflection);gl.uniformMatrix4fv(U.vp,false,mul(vp,S(1,-1,1)));gl.uniform3f(U.eye,eye[0],-eye[1],eye[2]);
  drawMirror();if(quality>0)drawBots(true);draw(skybox);
@@ -1159,7 +1183,7 @@ function render(){
  draw(world);draw(deck);drawBots(false);draw(skybox);drawScars();drawEffects();
  gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1i(U.pass,2);gl.uniform3f(U.eye,0,0,0);
  gl.uniform3f(U.flash,.03,-.09,-.92);gl.uniform1f(U.fire,player.flash*.48);
- drawWeapon()
+ if(player.hp)drawWeapon()
 }
 
 const walls=[],black=0x152330,metal=0x435567,white=0xc5d0cd,orange=0xe95821,brass=0xffac45,ice=0x94f6ff,steel=0x82929d;
@@ -2740,13 +2764,13 @@ function poseGuard(e,reflect,index){
 function drawBots(reflect){
  if(charge){let m=T(charge.x,0,charge.z);draw(siteMesh,m);if(charge.armed)draw(deviceMesh,m)}
  let poseIndex=0
- for(let e of net?.loaded?[...bots,...others4(net).filter(p=>p.hp).map(partnerMesh)]:bots){
+ for(let e of actorsInView()){
  poseIndex++
 
 
 
   const dx=e.x-eye[0],dz=e.z-eye[2],dist2=dx*dx+dz*dz
-  if(dist2>36&&dx*sin(player.yaw)-dz*cos(player.yaw)<-3&&abs(player.pitch)<.7)continue
+  if(player.hp&&dist2>36&&dx*sin(player.yaw)-dz*cos(player.yaw)<-3&&abs(player.pitch)<.7)continue
   if(dist2>12){
    const Y=(e.y||0)+.96*e.size
    const X=cam[0]*e.x+cam[4]*(reflect?-Y:Y)+cam[8]*e.z+cam[12]
@@ -3254,7 +3278,7 @@ function resolveShot(p,origin,targets,online,history,away){
    if(head)headKill=true
    if(online){
     const stat=online.stats[p.id];stat.k++;stat.h+=+head
-    if(online.duel)downPlayer(target)
+    if(online.duel)downPlayer(target,head?1:0)
     else {target.dead=true;target.lock=target.fire=0}
     if(!away)confirmKill(head)
    }else killBot(target,head)
@@ -3463,17 +3487,17 @@ function room4(r,h){
 function others4(n){return n.ids.filter(i=>i!==n.id).map(i=>n.units[i]).filter(Boolean)}
 function transmit(n,m){send4(n,m)}
 function openLink(host,duel,code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)){
- const stats=Array.from({length:4},()=>({k:0,d:0,h:0,hits:0,shots:0}))
- const n=net={host,duel,code,map:mapId,level:levelId,sec:0,local:stats[0],stats,units:[],delay:3,seq:0,rx:0,cache:[]}
+ const stats=Array.from({length:4},()=>({k:0,d:0,h:0,g:0,hits:0,shots:0}))
+ const n=net={host,duel,code,map:mapId,level:levelId,sec:0,local:stats[0],stats,units:[],delay:3,seq:0,rx:0,cache:[],events:[]}
  netPanel('連接中','正在連接配對服務…',[['取消',home]])
  n.fail=msg=>{if(net!==n||n.end)return;home();netPanel('連線結束',msg,[['重新配對',netHome],['回主選單',home]])}
  room4(n,{
- game:'signal-forge',info:()=>true,valid:v=>v===true,clean:()=>true,label:()=>'',
+ game:'signal-finals',info:()=>true,valid:v=>v===true,clean:()=>true,label:()=>'',
  config:()=>[mapId,levelId,duel],accept:a=>{
  if(!Array.isArray(a)||!Number.isInteger(a[0])||!maps[a[0]]||!Number.isInteger(a[1])||!stages[a[1]])return false
  mapId=a[0];levelId=a[1];n.duel=!!a[2];return true
  },
- panel:netPanel,desc:()=>field().name+'　·　'+(n.duel?'自由對戰，5 分鐘內搶先擊倒 10 人次':levelId===3?'爆破行動，100 秒內安裝，守住 25 秒':mission().name+'，合作守住 '+mission().waves.length+' 波，全員倒下即失敗')+'<br>3 秒重生　·　重生保護 2 秒',
+ panel:netPanel,desc:()=>field().name+'　·　'+(n.duel?'自由對戰，5 分鐘內搶先擊倒 10 人次':levelId===3?'爆破行動，100 秒內安裝，守住 25 秒':mission().name+'，合作守住 '+mission().waves.length+' 波，全員倒下即失敗')+'<br>3 秒重生　·　保護 2 秒　·　每次重生配 1 枚手榴彈',
  fail:n.fail,start:()=>{n.waitAt=performance.now();$('onlinePanel').hidden=true;start()},
  drop:id=>{
  delete n.units[id]
@@ -3483,9 +3507,10 @@ function openLink(host,duel,code=String(100000+crypto.getRandomValues(new Uint32
  data:(m,id,c)=>{
  if(host){
  if(m.t==='loaded'){c.loaded=true;syncStart(n)}
+ if(n.active&&!n.end&&m.t==='frag'&&remoteMotion(n,m,id))issueFrag(n.units[id],id)
  if(n.active&&!n.end&&m.t==='toss'&&remoteMotion(n,m,id))issueSmoke(n.units[id],id)
  if(n.active&&(m.t==='move'||m.t==='fire')&&remoteMotion(n,m,id)&&m.t==='fire')linkShot(n,id)
- }else if(m.t==='pod'&&n.loaded)receivePod(m.a);else if(m.t==='begin'&&n.loaded)n.active=true
+ }else if(m.t==='ko'&&n.loaded)noteKO(n,m.a);else if(m.t==='pod'&&n.loaded)receivePod(m.a);else if(m.t==='begin'&&n.loaded)n.active=true
  else if(m.t==='world'&&n.loaded)takeWorld(n,m)
  },
  tick:now=>{
@@ -3508,12 +3533,13 @@ function linkSpawn(id,initial){
  }
  const [x,z]=!rest.length?pts[0]:pts.sort((a,b)=>rate(b)-rate(a))[0]
  p.lastSpawn=[x,z];p.id=id;p.fireAt=0;p.lastPos=n.sec
- p.smokes=2;if(initial)p.smokeAt=0
+ p.frags=1;p.smokes=2;if(initial)p.smokeAt=0
 
  Object.assign(p,{x,y:0,z,hp:100,yaw:n.duel?atan2(-x,z):0,pitch:0,crouch:0,vy:0,regen:0,speedX:0,speedZ:0,cd:0,flash:0,swap:0,kick:0,reload:0,ammo:respawnAmmo(),ads:0,weapon:0,until:0,safe:initial?0:n.sec+2,life:(p.life||0)+1})
  freshCombat(p);if(id===n.id){clearFX();eye=linkEye(p);clearKeys();if(state==='play')padShow()}
 }
 function initLink(n){
+ n.roster=n.ids.slice()
  n.loaded=true;n.local=n.stats[n.id];player.id=n.id;player.life=0;n.units[n.id]=player
  if(n.duel){bots=[];wave=1;remaining=0;announce=0}
  if(n.host)for(let i of n.ids){if(i)n.units[i]={...player,life:0};linkSpawn(i,true)}
@@ -3533,7 +3559,7 @@ function remoteMotion(n,m,id){
  return true
 }
 function bodyOf(p){
- return {smokes:p.smokes,smokeAt:p.smokeAt,x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,crouch:p.crouch,motion:p.motion,phase:p.phase,weapon:p.weapon,hp:p.hp,armor:p.armor,hitDir:p.hitDir,life:p.life,until:p.until,safe:p.safe,flash:p.flash,source:p.source}
+ return {frags:p.frags,method:p.method,smokes:p.smokes,smokeAt:p.smokeAt,x:p.x,y:p.y,z:p.z,yaw:p.yaw,pitch:p.pitch,crouch:p.crouch,motion:p.motion,phase:p.phase,weapon:p.weapon,hp:p.hp,armor:p.armor,hitDir:p.hitDir,life:p.life,until:p.until,safe:p.safe,flash:p.flash,source:p.source}
 }
 function publish(n,result){
  if(!n.loaded)return
@@ -3546,11 +3572,12 @@ function publish(n,result){
 function takeWorld(n,m){
  if(!Array.isArray(m.ids)||m.ids.length>4||!m.ids.includes(0)||!m.ids.includes(n.id)||!m.ids.every(i=>[0,1,2,3].includes(i))||!Array.isArray(m.units)||!Array.isArray(m.stats)||m.stats.length!==4||m.units.length>4)return
  if(!Number.isSafeInteger(m.seq)||!Array.isArray(m.bots)||m.bots.length>24||!Number.isFinite(m.time)||m.time<0||m.time>7200||!Number.isInteger(m.wave)||!waves[m.wave-1]||!Number.isFinite(m.delay)||m.seq<=n.rx)return
- for(let a of m.stats)if(!a||!['k','d','h','shots','hits'].every(k=>Number.isInteger(a[k])&&a[k]>=0&&a[k]<1e6)||a.k>(n.duel?12:50))return
+ for(let a of m.stats)if(!a||!['k','d','h','g','shots','hits'].every(k=>Number.isInteger(a[k])&&a[k]>=0&&a[k]<1e6)||a.k>(n.duel?12:50))return
  for(let i of m.ids){let p=m.units[i];if(!p||!['x','y','z','hp','armor','safe','until','yaw','phase','crouch','motion','life','flash','pitch'].every(k=>Number.isFinite(p[k])&&abs(p[k])<1e6)||p.hp<0||p.hp>100)return;p.id=i}
  let self=m.units[n.id],stat=m.stats[n.id]
  if(m.bots.some(b=>!b||typeof b.heavy!=='boolean'||!Number.isFinite(b.x)||!Number.isFinite(b.z)||!validGuard(b)))return
  n.rx=m.seq;n.sec=clockTime=m.time;n.delay=m.delay
+ player.frags=self.frags===1?1:0
  if(Number.isInteger(self.smokes)&&self.smokes>=0&&self.smokes<=2&&Number.isFinite(self.smokeAt)){
   player.smokes=self.smokes;player.smokeAt=self.smokeAt
  }
@@ -3574,12 +3601,16 @@ function takeWorld(n,m){
 
 
  for(let i of m.ids)if(i!==n.id){let p=m.units[i];if(p.flash>.3&&n.units[i]?.flash<.3){sound('enemy');let o=linkEye(p);trace(o,add(o,scale(look(p.yaw,p.pitch),12)))}}
- if(!self.hp&&player.hp){clearKeys();if(state==='play')padShow()}Object.assign(player,{hp:self.hp,armor:clamp(self.armor,0,TACTICAL.armor),until:self.until,safe:self.safe})
+ if(!self.hp){
+  if(player.hp)clearKeys()
+  Object.assign(player,{x:self.x,y:self.y,z:self.z,yaw:self.yaw,crouch:self.crouch,flash:0,source:self.source,method:[0,1,2].includes(self.method)?self.method:0})
+ }
+ Object.assign(player,{hp:self.hp,armor:clamp(self.armor,0,TACTICAL.armor),until:self.until,safe:self.safe})
  n.ids=m.ids;n.units=m.units;n.units[n.id]=player;n.local=stat;n.stats=m.stats
  if(m.intermission>0&&intermission<0)player.ammo=respawnAmmo();if(m.wave!==wave){player.ammo=respawnAmmo();player.reload=0;announce=2.3;sound('wave')}
  remoteFire(m.bots)
  wave=m.wave;remaining=m.remaining;intermission=m.intermission;bots=m.bots
- if(['tie','lost','clear'].includes(m.result)||n.ids.includes(m.result))linkFinish(m.result)
+ if(['tie','lost','clear'].includes(m.result)||n.ids.includes(m.result)){tickPods(0);linkFinish(m.result)}
 }
 
 
@@ -3615,9 +3646,14 @@ function takeWorld(n,m){
 
 
 
-function downPlayer(p){
+function downPlayer(p,method=0){
  if(p.until)return
  p.hp=0;p.until=net.sec+3
+ p.method=method;p.flash=0
+ if(net.duel){
+  const a=[net.sec,p.source,p.id,method]
+  noteKO(net,a);transmit(net,{t:'ko',a})
+ }
  net.stats[p.id].d++;if(p.id===net.id)clearKeys()
 }
 function netStep(dt){
@@ -3658,28 +3694,190 @@ function linkFinish(result){
  $('nextStage').hidden=true;$('again').lastChild.textContent='多人連線'
  $('stats').innerHTML=[['行動得分',score],['你的擊倒',kills],['陣亡次數',s.d],['爆頭擊倒',heads],['命中率',round(hits/max(1,shots)*100)+'%'],['行動時間',pad(floor(n.sec/60))+':'+pad(floor(n.sec)%60)]].map(([k,v])=>'<div class="stat">'+k+'<b>'+v+'</b></div>').join('')
  $('outcome').hidden=false
- sendResult({win,reward:0})
+ matchSheet(n);closeWithFall();sendResult({win,reward:0})
 }
 function drawLink(){
  const n=net;if(!n||n.end||!n.loaded)return
  let left=max(0,Math.ceil(300-n.sec))
  $('linkHUD').textContent=(n.duel?'擊倒':'合作')+' ｜ '+n.ids.map(i=>(i===n.id?'你':'P'+(i+1))+' '+(n.duel?n.stats[i].k:n.units[i]?.hp?Math.ceil(n.units[i].hp):'×')).join(' · ')
- let text=!n.active?'等待同學載入':n.delay>0?Math.ceil(n.delay):!player.hp?'重生倒數 '+max(1,Math.ceil(player.until-n.sec)):player.safe>n.sec?'重生保護 '+Math.ceil(player.safe-n.sec):''
+ let text=!n.active?'等待同學載入':n.delay>0?Math.ceil(n.delay):!player.hp?'':player.safe>n.sec?'重生保護 '+Math.ceil(player.safe-n.sec):''
  $('linkCenter').hidden=!text;$('linkCenter').textContent=text
+ if(!player.hp)return
  for(let v of others4(n)){let tag='P'+(v.id+1)+(n.duel?'':' 隊友'); let pt=[v.x,v.y+2.18-v.crouch*.65,v.z],pos=project(pt)
  if(v.hp&&pos&&clearSight(eye,linkEye(v))){
  ctx.save();ctx.shadowBlur=5;ctx.shadowColor='#000';txt(tag+(v.safe>n.sec?' · 保護中':''),pos[0],pos[1],max(13,17*F),n.duel?'#ff8157':mint,'center',900);ctx.restore()}
  }}
-function partnerMesh(p){
- return {x:p.x,y:p.y,z:p.z,size:1,angle:PI-p.yaw,phase:p.phase,walk:p.motion,heavy:false,friend:!net.duel,fire:p.flash*.12,hit:0,dead:false,death:0,duck:p.crouch}
+// Match presentation uses the existing life and respawn clock. No pose packets.
+let recapAt=0,extraTime=0,fragPending=0
+function fallenTime(p){
+ return clamp((net?net.sec+3-p.until:0)+extraTime,0,1.42)
 }
-
-
+function footY(p,t){
+ if(!p.y)return 0
+ let floorY=0
+ for(const w of walls)if(w.h<=p.y+.02&&w.x1<=p.x&&w.x2>=p.x&&w.z1<=p.z&&w.z2>=p.z)floorY=max(floorY,w.h)
+ return max(floorY,p.y-8*t*t)
+}
+function partnerMesh(p){
+ const dead=!p.hp,t=dead?fallenTime(p):0
+ return {x:p.x,y:dead?footY(p,t):p.y,z:p.z,size:1,angle:PI-p.yaw,phase:p.phase,walk:p.motion,heavy:false,friend:!net?.duel||p===player,fire:dead?0:p.flash*.12,hit:0,dead,death:t,side:p.id%2?-1:1,stance:p.crouch}
+}
+function actorsInView(){
+ if(!net?.loaded&&player.hp)return bots
+ const list=bots.slice()
+ if(net?.loaded)for(const p of others4(net)){
+  if(!player.hp&&net.duel&&p.hp&&!clearSight(linkEye(player),linkEye(p)))continue
+  list.push(partnerMesh(p))
+ }
+ if(!player.hp)list.push(partnerMesh(player))
+ return list
+}
+function fallView(p){
+ const age=fallenTime(p),u=easeTime(0,.82,age)
+ const focus=[p.x,footY(p,age)+mix(1.04,.34,u),p.z]
+ if(p.viewLife!==(p.life||0)){
+  p.viewLife=p.life||0
+  let best=-1
+  for(const offset of [.96,-.96,1.92,-1.92,0,PI]){
+   const yaw=p.yaw+offset
+   const room=min(3.55,wallDist(focus,scale(look(yaw,-.34),-1))-.2)
+   if(room>best){best=room;p.fallYaw=yaw}
+   if(room>=3.55)break
+  }
+ }
+ const yaw=p.fallYaw??p.yaw,pitch=-.21-.32*u
+ const back=scale(look(yaw,pitch),-1)
+ const distance=min(2.08+1.39*easeTime(0,.66,age),max(.15,wallDist(focus,back)-.16))
+ eye=add(focus,scale(back,distance))
+ return view(eye,yaw,pitch,.052*sin(PI*u)-.025*sin(PI*clamp((age-.64)/.22)))
+}
+function downOverlay(){
+ const p=player,h=clamp(H*.135,46,91),y=H-h*1.24
+ const aliveMatch=net&&!net.end,remaining=aliveMatch?clamp((p.until-net.sec)/3):0
+ const band=ctx.createLinearGradient(0,0,W,0)
+ band.addColorStop(0,'#04111a00');band.addColorStop(.32,'#06141feb');band.addColorStop(.68,'#06141feb');band.addColorStop(1,'#04111a00')
+ rect(0,y,W,h,band)
+ const source=net?.duel&&net.ids.includes(p.source)?'P'+(p.source+1)+'  ·  '+['射擊','爆頭','手榴彈'][p.method||0]:'訊號中斷'
+ txt('遭到擊倒',W/2,y+h*.33,h*.36,'#fff4e8','center',900)
+ txt(source+(aliveMatch?'    /    '+max(1,Math.ceil(remaining*3))+' 秒後重生':''),W/2,y+h*.74,h*.235,'#ffad76','center',700)
+ rect(W*.36,y,W*.28*(aliveMatch?remaining:1),2,'#ff713a')
+}
+function closeWithFall(){
+ if(player.hp&&!net?.ids.some(i=>!net.units[i].hp&&fallenTime(net.units[i])<1))return
+ $('outcome').hidden=true;state='recap';clearKeys()
+ recapAt=performance.now();extraTime=0
+}
+function playRecap(now){
+ extraTime=max(0,(now-recapAt)*.001)
+ if(extraTime>1.65){
+  state='end';$('outcome').hidden=false
+  return
+ }
+ // Let the last explosion fade without advancing match time or scoring again.
+ const stoppedAt=clockTime
+ try{
+  clockTime+=extraTime
+  render();ctx.clearRect(0,0,W,H)
+  if(!player.hp)downOverlay()
+  else {combatFX();drawTicker()}
+ }finally{clockTime=stoppedAt}
+}
+// A negative owner distinguishes player ordnance from AI and smoke.
+function requestFrag(){
+ if(state!=='play'||!player.hp||!player.frags||planting()||clockTime<fragPending||intermission>=0||net&&(!net.active||net.delay>0||net.end))return
+ if(net&&!net.host){fragPending=clockTime+.45;transmit(net,motion('frag'))}
+ else issueFrag(player,net?.id||0)
+}
+function issueFrag(p,id){
+ if(!p.hp||!p.frags||p.use||intermission>=0)return
+ const a=solvePod(0,-1-id,linkEye(p),scale(look(p.yaw,clamp(p.pitch+.215,-1.22,1.22)),14.8))
+ if(!sendPod(a))return
+ p.frags--;p.safe=0
+}
+function playerBurst(g,center){
+ const id=-g.owner-1
+ if(net&&!net.ids.includes(id))return
+ const duel=net?.duel
+ const targets=duel?net.ids.filter(i=>i!==id).map(i=>net.units[i]):bots
+ for(const e of targets){
+  if(!e.hp||e.dead||duel&&e.safe>net.sec)continue
+  const mid=[e.x,(e.y||0)+.86*(e.size||1)-.3*(e.crouch||e.stance||0),e.z]
+  const range=hypot(...sub(mid,center))
+  if(range>=blastRadius||!visible(center,mid))continue
+  deal(e,165*(1-range/blastRadius),'torso')
+  e.hit=.131;e.regen=4
+  if(duel){
+   e.source=id;e.hitDir=atan2(center[0]-e.x,e.z-center[2])
+   if(e===player){indicatorDir=e.hitDir;injury=.76;sound('hurt')}
+  }else if(e.hp)alertSquad(e,net?net.units[id]:player)
+  if(e.hp)continue
+  if(!net){killBot(e,false);continue}
+  const s=net.stats[id];s.k++;s.g++
+  if(duel)downPlayer(e,2)
+  else {e.dead=true;e.fire=e.lock=0}
+  if(id===net.id)confirmKill(false)
+ }
+}
+// Anonymous match events travel once over the existing reliable channel.
+function noteKO(n,a){
+ if(!n.duel||!Array.isArray(a)||a.length!==4||!a.every(Number.isFinite))return
+ const [t,src,dest,kind]=a
+ if(!n.ids.includes(src)||!n.ids.includes(dest)||![0,1,2].includes(kind)||abs(t-n.sec)>8)return
+ n.events.push(a)
+ if(n.events.length>48)n.events.shift()
+}
+function drawTicker(){
+ if(!net?.events.length)return
+ const f=clamp(H*.023,11,17),w=f*10.9,x=W-w-12
+ let y=H*.21
+ for(let i=net.events.length-1;i>=max(0,net.events.length-2);i--){
+  const [t,src,dest,kind]=net.events[i],age=net.sec-t+extraTime
+  if(age>3.4)break
+  ctx.save();ctx.globalAlpha=clamp((3.4-age)*2)
+  rect(x,y,w,f*1.85,'#06141fdd');rect(x,y,2,f*1.85,src===net.id?mint:'#ff773a')
+  txt('P'+(src+1),x+f*.7,y+f*.96,f,src===net.id?mint:'#fff')
+  txt(['擊倒','爆頭','手榴彈'][kind],x+w/2,y+f*.96,f,'#ffb886','center')
+  txt('P'+(dest+1),x+w-f*.7,y+f*.96,f,dest===net.id?mint:'#fff','right')
+  ctx.restore();y+=f*2
+ }
+}
+function matchSheet(n){
+ const rows=[['名次','席位','擊倒','倒下','爆頭','手榴彈']]
+ const ids=n.roster.slice().sort((a,b)=>Number(n.ids.includes(b))-Number(n.ids.includes(a))||n.stats[b].k-n.stats[a].k)
+ for(const i of ids){
+  const s=n.stats[i],rank=n.ids.filter(j=>n.stats[j].k>s.k).length+1
+  rows.push([!n.ids.includes(i)?'離線':n.duel?rank:'合作','P'+(i+1),s.k,s.d,s.h,s.g])
+ }
+ const box=$('matchSheet')
+ box.hidden=false;box.replaceChildren()
+ const table=document.createElement('table')
+ for(const row of rows){
+  const tr=table.insertRow()
+  if(row[1]==='P'+(n.id+1))tr.className='localSeat'
+  for(const cell of row)tr.insertCell().textContent=cell
+ }
+ box.append(table)
+ if(!n.host)return
+ const save=document.createElement('button')
+ save.textContent='下載本場成績 CSV'
+ const stamp=new Date().toISOString()
+ save.onclick=()=>{
+  const data=[['日期 UTC','戰區','模式','秒數'],[stamp,field().name,modeName(),floor(n.sec)],[],...rows]
+  if(n.duel)data.push([],['秒數','擊倒者','被擊倒者','方式'],...n.events.map(([t,a,b,k])=>[t.toFixed(2),'P'+(a+1),'P'+(b+1),['射擊','爆頭','手榴彈'][k]]))
+  const csv=data.map(r=>r.join(',')).join('\r\n')
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}))
+  a.download='DeadSignal-'+stamp.replace(/[:.]/g,'-')+'.csv';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+ box.append(save)
+}
 function reset(){
+ extraTime=0;fragPending=0;$('matchSheet').hidden=true
  canisters.length=0;throwPending=0;blastKick=0
  applyLoadout();waves=mission().waves;starts=mapId===5?[[8,5],[-8,5],[19,1],[-19,1],[25,13],[-25,13],[26,-24],[-26,-24],[0,-28],[17,-12],[-17,-12],[27,27],[-27,27],[6,-20],[-6,-20],[0,28]].filter(([x,z])=>!inside(x,z,.65)):mapId>2?defaultStarts.concat(altStarts[1]).filter(([x,z])=>!inside(x,z,.65)):mapId?altStarts[mapId]:defaultStarts;
  clockTime=score=kills=shots=hits=heads=recent=chain=hitIndicator=killIndicator=injury=0;intermission=-1;
- player={smokes:2,smokeAt:0,x:0,z:17.9,y:0,vy:0,yaw:0,pitch:0,tilt:0,crouch:0,hp:maxHealth,regen:0,ammo:respawnAmmo(),phase:0,motion:0,run:0,weapon:net?0:career.first,swap:0,reload:0,cd:0,ads:0,kick:0,recoil:0,flash:0,swayX:0,swayY:0,speedX:0,speedZ:0,step:0};
+ player={frags:1,smokes:2,smokeAt:0,x:0,z:17.9,y:0,vy:0,yaw:0,pitch:0,tilt:0,crouch:0,hp:maxHealth,regen:0,ammo:respawnAmmo(),phase:0,motion:0,run:0,weapon:net?0:career.first,swap:0,reload:0,cd:0,ads:0,kick:0,recoil:0,flash:0,swayX:0,swayY:0,speedX:0,speedZ:0,step:0};
  freshCombat(player);clearFX();eye=[0,1.64,17.9];bots=[];particles=[];hints=[];pathX=999;beginWave(1);resetSite()
 }
 function beginWave(index){
@@ -3958,8 +4156,8 @@ function killBot(e,head){
 const canisters=[],cloudData=new Float32Array(16),blastRadius=4.25
 let throwPending=0,blastKick=0
 function refillSmoke(){
- if(net?.loaded&&net.host){for(const i of net.ids)net.units[i].smokes=2}
- else player.smokes=2
+ if(net?.loaded&&net.host){for(const i of net.ids)Object.assign(net.units[i],{frags:1,smokes:2})}
+ else Object.assign(player,{frags:1,smokes:2})
 }
 function requestSmoke(){
  if(state!=='play'||!player.hp||net&&(!net.active||net.delay>0||net.end)||planting()||!player.smokes||clockTime<player.smokeAt||clockTime<throwPending)return
@@ -4040,6 +4238,7 @@ function tickPods(dt){
   }
   if(net&&!net.host||intermission>=0)continue
   const center=add(g.end,[0,.18,0])
+  if(g.owner<0){playerBurst(g,center);continue}
   for(const p of net?net.ids.map(id=>net.units[id]):[player]){
    if(!p.hp||net&&p.safe>net.sec)continue
    const mid=[p.x,p.y+.86-.3*p.crouch,p.z],range=hypot(...sub(mid,center))
@@ -4119,6 +4318,10 @@ function fieldSound(kind,pos){
 }
 
 function smokeReadout(){
+ const left=player.frags||0
+ valueIfChanged('fragTouch','手雷 ×'+left)
+ valueIfChanged('fragReadout','手榴彈 ×'+left)
+ $('padFrag').classList.toggle('dim',!left)
  const t=Math.ceil(max(0,player.smokeAt-clockTime)),count=player.smokes||0
  const status=t&&count?t+'s':'×'+count
  valueIfChanged('smokeTouch','煙霧 '+status)
@@ -4178,7 +4381,7 @@ function podWarnings(){
      stroke(...prev.slice(0,2),v[0],v[1],g.smoke?'#b7fff485':'#ff773aaa',(7-j)*.58*F);prev=v
     }
    }
-   if(g.smoke)continue
+   if(g.smoke||g.owner<0&&(!net?.duel||-1-g.owner===net.id))continue
    const center=add(g.end,[0,.22,0]),dist=hypot(...sub(eye,center))
    if(dist<16&&clearSight(eye,center)){
     dangerRing(g,t)
@@ -4788,7 +4991,7 @@ function fingerView(c,x,y){
  turnWithFinger(dx,dy);c.x=x;c.y=y
 }
 function mouseLook(e){
- if(state!=='play'||touchMode)return
+ if(state!=='play'||!player.hp||touchMode)return
  const locked=document.pointerLockElement===canvas
  const p=player
  let dx=e.movementX||0,dy=e.movementY||0
@@ -4930,7 +5133,7 @@ function turnWithFinger(dx,dy){
  if(abs(dx)+abs(dy)>1)lookShown=true
 }
 function padDown(e){
- if(!touchMode||state!=='play'||e.button!==0||touchOwners.has(e.pointerId))return;
+ if(!touchMode||state!=='play'||!player.hp||e.button!==0||touchOwners.has(e.pointerId))return;
  e.preventDefault();
  const x=e.clientX,y=e.clientY,el=e.target.closest('[data-pad]');
  let kind=el?.dataset.pad||(x<W*.425&&y>H*.39?'move':'look');
@@ -4951,6 +5154,7 @@ function padDown(e){
  case 'jump':if(player.vy===0)player.vy=5.64;break;
  case 'reload':reload();break;
  case 'smoke':requestSmoke();break;
+ case 'frag':requestFrag();break;
  case 'duck':padInput.duck=!padInput.duck;el.setAttribute('aria-pressed',String(padInput.duck));break;
  case 'swap':switchBy(1);break
  }
@@ -5252,7 +5456,9 @@ function tacticalHUD(){
 }
 function hudDraw(){
  ctx.clearRect(0,0,W,H)
+ if(!player.hp){$('ops').hidden=true;surfaceInput.hidden=true;plantBtn.hidden=true;downOverlay();drawTicker();return}
  overlayEffects();combatFX();crosshair();tacticalHUD();siteHUD()
+ drawTicker()
  showTurn()
 }
 
@@ -5343,7 +5549,7 @@ function finish(win){;plantBtn.hidden=true;plantTouch=null
  $('resultLabel').textContent=win?'MISSION COMPLETE':'SIGNAL LOST';
  $('resultTitle').textContent=win?'守住'+field().name:'行動失敗';if(charge)$('resultTitle').textContent=charge.reason||'行動失敗'
  $('stats').innerHTML='<div class="stat">行動得分<strong>'+pad(score,6)+'</strong></div>'+[charge?['任務進度',win?'爆破成功':charge.armed?'已安裝':'未安裝']:['完成波次',(win?waves.length:wave-1)+' / '+waves.length],['擊倒敵軍',kills],['爆頭擊殺',heads],['命中率',round(hits/max(1,shots)*100)+'%'],['行動時間',pad(floor(clockTime/60))+':'+pad(floor(clockTime)%60)]].map(([k,v])=>'<div class="stat">'+k+'<b>'+v+'</b></div>').join('');
- $('outcome').hidden=false
+ $('outcome').hidden=false;closeWithFall()
 }
 async function start(){
  if(state==='load')return;
@@ -5393,11 +5599,12 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyM'){toggleSound();return}if(k==='KeyF'){full();return}
  if(k==='Escape'||k==='KeyP'){
  if(state==='play')pause();else if(state==='pause'&&k==='KeyP')resume();return}
- if(state!=='play')return;
+ if(state!=='play'||!player.hp)return;
  buttons[k]=true;
  if(k==='Space'){e.preventDefault();if(player.vy===0)player.vy=5.64}
  if(k==='KeyR')reload();
  if(k==='KeyG')requestSmoke()
+ if(k==='KeyH')requestFrag()
  if(/^Digit[1234567]$/.test(k))changeGun(Number(k[5])-1)
  if(k==='KeyQ')switchBy(1)
 });
@@ -5406,13 +5613,13 @@ window.addEventListener('blur',()=>{if(state==='play')pause();clearKeys()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 document.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
- if(state!=='play'||touchMode)return;
+ if(state!=='play'||!player.hp||touchMode)return;
  if(!document.pointerLockElement&&!mouseLast)mouseLast={x:e.clientX,y:e.clientY,origin:e.clientX,edge:0}
  if(!document.pointerLockElement)lock();
  if(e.button===0){firing=true;shoot()}if(e.button===2)aiming=true
 });
 window.addEventListener('mouseup',e=>{if(touchMode)return;if(!e.button)firing=false;if(e.button===2)aiming=false;if(!aiming&&!firing){mouseEdge=0;mouseLast=null}});
-canvas.addEventListener('wheel',e=>{if(state==='play'){e.preventDefault();switchBy(e.deltaY>0?1:-1)}},{passive:false});
+canvas.addEventListener('wheel',e=>{if(state==='play'&&player.hp){e.preventDefault();switchBy(e.deltaY>0?1:-1)}},{passive:false});
 document.addEventListener('mousemove',mouseLook);
 
 
@@ -5425,6 +5632,7 @@ document.addEventListener('mousemove',mouseLook);
 
 function loop(now){
  requestAnimationFrame(loop);
+ if(state==='recap'){playRecap(now);return}
  if(state==='play'&&innerHeight>=innerWidth)pause();
  let dt=clamp((now-frameNow)*.001,0,net?.active?.22:.066);frameNow=now;
  if(state==='home'){embers(now);return}
