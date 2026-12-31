@@ -701,6 +701,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
 </section>
 <section id="outcome" class="screen" hidden><div class="panel">
 <div class="mono kicker" id="resultLabel"></div><h2 id="resultTitle"></h2>
+<button id="cupAck" hidden style="padding:8px 10px;background:#0b393a;color:#a1f6dd;font-size:14px"></button>
 <div id="resultSector"></div><div id="matchSheet" hidden></div><div id="stats"></div><div class="stat">獲得獎勵<b id="earned"></b></div>
 <div class="syncRow"><span id="cloudResult"></span><button id="resend" hidden></button></div>
 <div class="menu"><button id="again" class="mainbtn"><svg><use href="#play"/></svg>再戰一次</button>
@@ -3515,7 +3516,7 @@ function admitCast(n,c,refresh){
  })
 }
 function castIntro(n){
- if(n.viewer?.open)wire4(n.viewer,{t:'seats',live:n.locked,ids:n.ids,roster:n.roster||n.ids,duel:n.duel,map:n.map,level:n.level,names:n.names||readSeats(n.members)})
+ if(n.viewer?.open)wire4(n.viewer,{t:'seats',group:n.cup?.id,live:n.locked,ids:n.ids,roster:n.roster||n.ids,duel:n.duel,map:n.map,level:n.level,names:n.names||readSeats(n.members)})
 }
 function tvLens(p){
  return [p.ammo[p.weapon].n,round(100*p.reload),round(100*p.ads),round(100*p.run),round(100*p.recoil),round(100*p.kick),round(100*p.tilt)]
@@ -3556,7 +3557,7 @@ function watchRoom(code,key){
     n.last=performance.now()
     if(m.t==='deny')return fail(m.busy?'本場已有一位主播。':'主播碼未開啟或輸入錯誤。')
     if(m.t==='seats'&&!n.ready&&seatList(m.ids)&&seatList(m.roster)&&Number.isInteger(m.map)&&maps[m.map]&&Number.isInteger(m.level)&&stages[m.level]){
-     n.ids=m.ids;n.roster=m.roster;n.names=readSeats(m.names);n.id=m.ids[0];n.duel=!!m.duel
+     n.group=/^[A-E]\d{2}$/.test(m.group)?m.group:'';n.ids=m.ids;n.roster=m.roster;n.names=readSeats(m.names);n.id=m.ids[0];n.duel=!!m.duel
      if(!m.live){
       netPanel('主播已就位','<b>龍安國小　／　等待開賽</b><br>'+n.ids.map(i=>seatName(n,i)).join('　')+'<br>開賽後點選計分板，或按數字 1–4 切換。',[['退出觀戰',home]])
       return
@@ -3579,7 +3580,7 @@ function enterStudio(n){
  bots=[];state='cast';$('front').hidden=$('loading').hidden=$('ops').hidden=true
  padShow();$('studio').hidden=false;$('tvFinal').hidden=true;$('tvStatus').textContent='等待比賽訊號'
  $('tvStatus').hidden=false;$('tvAuto').setAttribute('aria-pressed','false')
- $('tvFeed').replaceChildren();$('tvMap').textContent=field().name
+ $('tvFeed').replaceChildren();$('tvMap').textContent=(n.group?({'D01':'八強 A 組','D02':'八強 B 組','E01':'冠軍決賽'}[n.group]||n.group)+'　／　':'')+field().name
  $('tvMode').textContent=n.duel?'自由對戰  /  搶 10':charge?'合作爆破':'合作守備'
  const face=$('tvClock');$('tvBoard').replaceChildren()
  n.cards=Array.from({length:4},(_,i)=>{
@@ -3733,7 +3734,7 @@ function wrapCast(n){
  n.finished=true
  const box=$('tvFinal');box.replaceChildren();box.hidden=false
  const title=document.createElement('h2')
- title.textContent=n.result==='tie'?'平手':n.duel?'冠軍　'+seatName(n,n.result):n.result==='clear'?'合作通關':'挑戰結束'
+ title.textContent=n.result==='tie'?'平手':n.duel?(n.group&&n.group!=='E01'?n.group+' 組第一　':'冠軍　')+seatName(n,n.result):n.result==='clear'?'合作通關':'挑戰結束'
  title.prepend($('tvClock').querySelector('img').cloneNode())
  box.append(title)
  for(const j of n.roster.slice().sort((a,b)=>Number(n.ids.includes(b))-Number(n.ids.includes(a))||n.stats[b].k-n.stats[a].k)){
@@ -3787,7 +3788,7 @@ function netPanel(title,html,actions){
 }
 function netHome(){
  home()
- netPanel('多人連線','<b>'+field().name+'　／　'+mission().name+'</b><br>房主先在主選單選地圖與關卡。<br>2～4 人皆使用標準裝備，顯示平台姓名，成績各自回傳。<br><small>透過 PeerJS 配對，請只與認識的同學分享房號。</small>',[['建立自由對戰房',()=>openLink(true,true)],['建立合作房　對抗 AI',()=>openLink(true,false)],['輸入房號加入',joinLink],['主播觀戰　／　全校直播',castForm],['返回主選單',home]])
+ netPanel('多人連線','<b>'+field().name+'　／　'+mission().name+'</b><br>房主先在主選單選地圖與關卡。<br>2～4 人皆使用標準裝備，顯示平台姓名，成績各自回傳。<br><small>透過 PeerJS 配對，請只與認識的同學分享房號。</small>',[['建立自由對戰房',()=>openLink(true,true)],['建立合作房　對抗 AI',()=>openLink(true,false)],['輸入房號加入',joinLink],['主播觀戰　／　全校直播',castForm],['校園盃　／　報名與賽程',cupMenu],['返回主選單',home]])
 }
 function joinLink(){
  netPanel('加入房間','向房主取得六位數房號<input id="linkPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="000000"><span id="linkHint"></span>',[['加入',()=>{let v=$('linkPin').value.trim();if(/^\d{6}$/.test(v))openLink(false,false,v);else $('linkHint').textContent='請輸入六位數字'}],['返回',netHome]])
@@ -3807,7 +3808,7 @@ function room4(r,h){
  const stopped=()=>r.closed||r.end||r.settled
  const fail=msg=>{if(!stopped())h.fail(msg)}
  function start4(){
- if(stopped()||r.locked||r.ids.length<2)return
+ if(stopped()||r.locked||r.ids.length<(r.cup?4:2))return
  r.locked=true;r.count=r.ids.length
  r.names=readSeats(r.members);r.roster=r.ids.slice();if(host)castIntro(r)
  if(host)send4(r,{t:'go'})
@@ -3818,8 +3819,8 @@ function room4(r,h){
  if(r.locked||stopped())return
  if(host)for(let [id,c] of r.links)if(r.members[id])wire4(c,{t:'lobby',id,ids:r.ids,members:r.members,config:h.config()})
  let names=r.ids.map(i=>(i===r.id?'◆ ':'')+'P'+(i+1)+h.label(r.members[i])+(i===0?' 房主':'')+(i===r.id?'（你）':'')).join(h.game==='kart'?'<br>':'　')
- let html='房號 <strong style="color:#ffd555;font-size:1.36em;letter-spacing:.12em">'+code+'</strong>　'+r.ids.length+' / 4 人<br>'+h.desc()+'<br>'+names+'<br><small>'+(host?'滿 2 人即可開始，開局後無法加入。':'等待房主開始，請保持畫面開啟。')+'</small>'
- h.panel(r.ids.length===4?'四人到齊':host?'等待玩家加入':'已加入房間',html,[...(host&&r.ids.length>=2?[['開始比賽',start4]]:[]),['離開房間',home]])
+ let html='房號 <strong style="color:#ffd555;font-size:1.36em;letter-spacing:.12em">'+code+'</strong>　'+r.ids.length+' / 4 人<br>'+h.desc()+'<br>'+names+'<br><small>'+(host?(r.cup?'校園盃 '+r.cup.id+'　四席到齊才能開始。':'滿 2 人即可開始，開局後無法加入。'):'等待房主開始，請保持畫面開啟。')+'</small>'
+ h.panel(r.ids.length===4?'四人到齊':host?'等待玩家加入':'已加入房間',html,[...(host&&r.ids.length>=(r.cup?4:2)?[['開始比賽',start4]]:[]),['離開房間',r.cup?cupMenu:home]])
  if(host){castNotice(r);castIntro(r)}
  }
  function bind(c){
@@ -3836,7 +3837,7 @@ function room4(r,h){
  if(stopped())return c.close()
  c.seen=performance.now();c.drop=drop
  if(!host){wire4(c,{t:'hello',info:h.info()});return}
- id=[1,2,3].find(i=>!r.links.has(i))
+ id=r.cup?[1,2,3].find(i=>r.cup.tickets[i]===c.metadata?.ticket&&!r.links.has(i)):[1,2,3].find(i=>!r.links.has(i))
  if(r.locked||id==null){wire4(c,{t:'full'});setTimeout(()=>c.close(),400);return}
  r.links.set(id,c)
  })
@@ -3847,11 +3848,12 @@ function room4(r,h){
  if(host){
  if(r.links.get(id)!==c)return
  if(!r.locked&&m.t==='hello'&&!r.members[id]&&h.valid(m.info)){
- r.members[id]=h.clean(m.info);r.ids.push(id);r.ids.sort((a,b)=>a-b);lobby4()
+ r.members[id]=r.cup?r.cup.names[id]:h.clean(m.info);r.ids.push(id);r.ids.sort((a,b)=>a-b);lobby4()
  }
  if(r.locked&&r.members[id])h.data(m,id,c)
  }else{
- if(m.t==='full')return fail('房間已滿或已開賽，請另開房間。')
+ if(m.t==='full')return fail(r.cup?'席位已使用或賽程已調整，請重新查詢。':'房間已滿或已開賽，請另開房間。')
+ if(r.cup&&m.t==='lobby'&&m.id!==r.cup.seat)return fail('席位不符，請聯絡老師。')
  if(m.t==='lobby'&&!r.locked&&Array.isArray(m.ids)&&m.ids.length<=4&&m.ids.includes(0)&&m.ids.includes(m.id)&&m.id>0&&m.members&&m.ids.every(i=>[0,1,2,3].includes(i)&&h.valid(m.members[i]))&&h.accept(m.config)){
  r.id=m.id;r.ids=m.ids;r.members=readSeats(m.members);r.ready=true;lobby4()
  }
@@ -3865,7 +3867,7 @@ function room4(r,h){
  p.on('error',e=>{if(!r.ready)fail(e.type==='peer-unavailable'?'找不到房間，請確認房號。':'配對失敗，請檢查網路後重試。')})
  p.on('open',()=>{
  if(stopped()||r.ready||r.conn)return
- if(host){r.ready=true;lobby4()}else bind(r.conn=p.connect(name,{reliable:true,serialization:'json'}))
+ if(host){r.ready=true;lobby4()}else bind(r.conn=p.connect(name,{reliable:true,serialization:'json',metadata:r.cup?{ticket:r.cup.ticket}:{}}))
  })
  p.on('connection',c=>{if(!host||c.serialization!=='json')c.close();else if(c.metadata?.role==='studio')admitCast(r,c,lobby4);else bind(c)})
  r.timer=setInterval(()=>{
@@ -3886,13 +3888,13 @@ function room4(r,h){
 
 function others4(n){return n.ids.filter(i=>i!==n.id).map(i=>n.units[i]).filter(Boolean)}
 function transmit(n,m){send4(n,m)}
-function openLink(host,duel,code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000)){
+function openLink(host,duel,code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000),cup=null){
  const stats=Array.from({length:4},()=>({k:0,d:0,h:0,g:0,hits:0,shots:0}))
- const n=net={host,duel,code,map:mapId,level:levelId,sec:0,local:stats[0],stats,units:[],delay:3,seq:0,rx:0,cache:[],events:[]}
+ const n=net={host,duel,code,cup,map:mapId,level:levelId,sec:0,local:stats[0],stats,units:[],delay:3,seq:0,rx:0,cache:[],events:[]}
  netPanel('連接中','正在連接配對服務…',[['取消',home]])
- n.fail=msg=>{if(net!==n||n.end)return;home();netPanel('連線結束',msg,[['重新配對',netHome],['回主選單',home]])}
+ n.fail=msg=>{if(net!==n||n.end)return;home();netPanel('連線結束',msg,[['重新配對',cup?cupMenu:netHome],['回主選單',home]])}
  room4(n,{
- game:arenaGame,info:()=>profile.named?displayName(profile.name)||'選手':'訪客',valid:v=>!!displayName(v),clean:displayName,label:v=>' '+displayName(v),
+ game:arenaGame,info:()=>cup?cup.names[cup.seat]:profile.named?displayName(profile.name)||'選手':'訪客',valid:v=>!!displayName(v),clean:displayName,label:v=>' '+displayName(v),
  config:()=>[mapId,levelId,duel],accept:a=>{
  if(!Array.isArray(a)||!Number.isInteger(a[0])||!maps[a[0]]||!Number.isInteger(a[1])||!stages[a[1]])return false
  mapId=a[0];levelId=a[1];n.duel=!!a[2];return true
@@ -4093,10 +4095,10 @@ function linkFinish(result){
  $('resultTitle').textContent=tie?'平手':n.duel?(win?'對戰勝利':'對戰落敗'):(win?'合作通關':'全隊倒下');if(charge)$('resultTitle').textContent=charge.reason||'全隊倒下'
  $('resultSector').textContent=field().name+'  ／  '+modeName()+'　｜　'+n.ids.map(i=>seatName(n,i)+' '+n.stats[i].k).join(' · ')
  $('earned').textContent='連線模式不發行動幣'
- $('nextStage').hidden=true;$('again').lastChild.textContent='多人連線'
+ $('nextStage').hidden=true;$('again').lastChild.textContent=n.cup?'查詢晉級賽程':'多人連線'
  $('stats').innerHTML=[['行動得分',score],['你的擊倒',kills],['陣亡次數',s.d],['爆頭擊倒',heads],['命中率',round(hits/max(1,shots)*100)+'%'],['行動時間',pad(floor(n.sec/60))+':'+pad(floor(n.sec)%60)]].map(([k,v])=>'<div class="stat">'+k+'<b>'+v+'</b></div>').join('')
  $('outcome').hidden=false
- matchSheet(n);closeWithFall();sendResult({win,reward:0})
+ matchSheet(n);sendCupResult(n);closeWithFall();sendResult({win,reward:0})
 }
 function drawLink(){
  const n=net;if(!n||n.end||!n.loaded)return
@@ -4275,6 +4277,7 @@ function matchSheet(n){
  box.append(save)
 }
 function reset(){
+ $('cupAck').hidden=true
  extraTime=0;fragPending=0;$('matchSheet').hidden=true
  canisters.length=0;throwPending=0;blastKick=0
  applyLoadout();waves=mission().waves;starts=mapId===5?[[8,5],[-8,5],[19,1],[-19,1],[25,13],[-25,13],[26,-24],[-26,-24],[0,-28],[17,-12],[-17,-12],[27,27],[-27,27],[6,-20],[-6,-20],[0,28]].filter(([x,z])=>!inside(x,z,.65)):mapId>2?defaultStarts.concat(altStarts[1]).filter(([x,z])=>!inside(x,z,.65)):mapId?altStarts[mapId]:defaultStarts;
@@ -5211,6 +5214,86 @@ const profile=(()=>{
  return {id,name,seat,named,guest:id.toUpperCase()==='GUEST'||!named}
 })();
 const accountKey='ds-career-v2-'+encodeURIComponent(profile.guest?'guest:'+profile.name:'student:'+profile.id);
+const cupVault='ds-cup-v1-'+encodeURIComponent(profile.guest?'n:'+profile.name:'id:'+profile.id)
+const cupLocal=readJSON(cupVault,{})
+let cupPage=0
+function saveEntry(){return putJSON(cupVault,cupLocal)}
+function knockCup(code,data){
+ return new Promise((resolve,reject)=>{
+  const peer=new Peer(undefined,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
+  let done=false
+  const timer=setTimeout(()=>finish(),18000)
+  function finish(m){
+   if(done)return
+   done=true;clearTimeout(timer);setTimeout(()=>peer.destroy(),180)
+   if(!m||m.error)reject(Error(m?.error||'無法連上裁判台，請核對賽事碼並請老師開啟收件。'))
+   else resolve(m)
+  }
+  peer.on('error',()=>finish())
+  peer.on('open',()=>{
+   const c=peer.connect('laps-cup-v1-'+code,{reliable:true,serialization:'json'})
+   c.on('open',()=>c.send(data));c.on('data',finish);c.on('error',()=>finish())
+  })
+ })
+}
+function cupMenu(){
+ home()
+ const page=++cupPage
+ if(!profile.named)return netPanel('校園盃報名','請先回到學生平台，點「編輯資料」並儲存姓名。',[['回學生平台',()=>location.assign('./index.html')],['返回',netHome]])
+ netPanel('龍安校園盃','<b id="cupName"></b>　／　報名與查詢<div class="castFields"><label>老師提供的賽事碼<input id="cupCode" inputmode="numeric" maxlength="8" placeholder="8 位數"></label><label>認領碼（預留席才填）<input id="cupPin" inputmode="numeric" maxlength="6" placeholder="一般報名免填"></label></div><small>首次查詢即報名。姓名會顯示在對戰表和直播，請用同一裝置參賽。</small><br><span id="linkHint"></span>',[['報名／查詢賽程',join],...(cupLocal.pending?[['補送上一場成績',async()=>{await uploadCup();if(page===cupPage)$('linkHint')&&($('linkHint').textContent=cupLocal.pending?'尚未送達，請洽裁判':'補送完成，請查詢賽程')}]]:[]),['返回',netHome]])
+ $('cupName').textContent=profile.name;$('cupCode').value=cupLocal.code||''
+ async function join(){
+  const code=$('cupCode').value.trim(),pin=$('cupPin').value.trim(),hint=$('linkHint'),b=$('linkActions').firstChild
+  if(!/^\d{8}$/.test(code))return hint.textContent='請輸入八位數賽事碼'
+  cupLocal.keys??={}
+  cupLocal.code=code
+  cupLocal.keys[code]??=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
+  cupLocal.key=cupLocal.keys[code]
+  if(!saveEntry())return hint.textContent='請允許瀏覽器儲存參賽憑證後重試'
+  b.disabled=true;hint.textContent='正在連接裁判台…'
+  try{
+   const ans=await knockCup(code,{op:'join',name:displayName(profile.name),key:cupLocal.key,pin})
+   if(page!==cupPage||!hint.isConnected||$('onlinePanel').hidden)return
+   const a=ans.match
+   if(!a){
+    netPanel('龍安校園盃','<b id="cupName"></b><p id="cupNote"></p>',[['重新查詢',cupMenu],['返回',netHome]])
+    $('cupName').textContent=displayName(ans.name);$('cupNote').textContent=String(ans.notice||'')
+    return
+   }
+   if(!/^[A-E]\d{2}$/.test(a.id)||!/^\d{6}$/.test(a.room)||![0,1,2,3].includes(a.seat)||a.names?.length!==4)throw Error('請向老師核對分組')
+   a.names=readSeats(a.names);a.event=code;a.key=cupLocal.key
+   const first=a.seat===0
+   netPanel('校園盃　'+a.id,'<b id="cupWhen"></b><div id="cupSeats"></div><small>'+(first?'你是房主，請先開房，等四席到齊再開始。':'請等 P1 開房後加入，席位會自動配對。')+'</small>',[[first?'建立本組比賽房':'加入本組比賽房',()=>openLink(first,true,a.room,a)],['重新查詢',cupMenu],['回主選單',home]])
+   $('cupWhen').textContent=(a.time||'時間依裁判通知').replace('T','　')+'　／　你是 P'+(a.seat+1)
+   for(let i=0;i<4;i++){
+    const item=document.createElement(i===a.seat?'b':'div')
+    item.textContent='P'+(i+1)+'　'+a.names[i];$('cupSeats').append(item)
+   }
+  }catch(e){hint.textContent=e.message}
+  finally{b.disabled=false}
+ }
+}
+async function uploadCup(){
+ const req=cupLocal.pending
+ if(!req)return
+ const el=$('cupAck')
+ try{
+  const answer=await knockCup(req.code,req.data)
+  if(req!==cupLocal.pending)return
+  delete cupLocal.pending;saveEntry()
+  el.textContent=answer.notice||'已送達裁判台'
+ }catch(e){if(req===cupLocal.pending)el.textContent='未送達，點此補送 ／ '+e.message}
+}
+function sendCupResult(n){
+ const a=n.cup
+ if(!a)return
+ const s=n.stats.map(({k,d,h})=>({k,d,h}))
+ cupLocal.pending={code:a.event,data:{op:'score',key:a.key,game:a.id,version:a.version,full:n.ids.length===4,s}}
+ saveEntry()
+ const el=$('cupAck');el.hidden=false;el.textContent='校園盃成績傳送中…';el.onclick=uploadCup
+ setTimeout(uploadCup,150+n.id*390)
+}
+
 const initialCareer=()=>({credits:200,levels:[0,0,0,0,0,0],best:profile.guest?settings.record:0,clears:{},map:0,stage:1});
 let career=readJSON(accountKey,initialCareer());
 if(!Array.isArray(career.levels)||career.levels.length!==6||!Number.isFinite(career.credits)||!career.clears)career=initialCareer();
@@ -5983,7 +6066,7 @@ async function full(){
  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen()}catch{toast(touchMode?'此瀏覽器可嘗試「加入主畫面」後開啟。':'可按 F11 切換全螢幕')}
 }
 function closePanel(){if(modal){$(modal).hidden=true;modal=null}}
-$('onlineBtn').onclick=netHome;$('start').onclick=start;$('again').onclick=()=>net?netHome():start();$('resume').onclick=resume;
+$('onlineBtn').onclick=netHome;$('start').onclick=start;$('again').onclick=()=>net?.cup?cupMenu():net?netHome():start();$('resume').onclick=resume;
 $('soundbtn').onclick=toggleSound;$('fullbtn').onclick=full;
 for(let b of document.querySelectorAll('button')){
  if(b.dataset.to)b.onclick=()=>{modal=b.dataset.to;$(modal).hidden=false;$(modal).querySelector('.panel').scrollTop=0;if(modal==='guide')setHelp(touchMode);$('difficulty').disabled=state!=='home';$('settingNote').textContent=state==='home'?'設定會自動儲存在此瀏覽器。':'本局難度已固定，返回主選單即可變更。'};
@@ -6209,6 +6292,7 @@ window.addEventListener('storage',e=>{
  }
 })
 window.addEventListener('pagehide',()=>{if(net)disconnect()})
+if(params.get('cup')==='join')cupMenu()
 
 </script>
 </body></html>
