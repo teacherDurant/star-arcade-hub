@@ -3892,7 +3892,7 @@ function openLink(host,duel,code=String(100000+crypto.getRandomValues(new Uint32
  netPanel('連接中','正在連接配對服務…',[['取消',home]])
  n.fail=msg=>{if(net!==n||n.end)return;home();netPanel('連線結束',msg,[['重新配對',netHome],['回主選單',home]])}
  room4(n,{
- game:arenaGame,info:()=>profile.guest?'訪客':displayName(profile.name)||'選手',valid:v=>!!displayName(v),clean:displayName,label:v=>' '+displayName(v),
+ game:arenaGame,info:()=>profile.named?displayName(profile.name)||'選手':'訪客',valid:v=>!!displayName(v),clean:displayName,label:v=>' '+displayName(v),
  config:()=>[mapId,levelId,duel],accept:a=>{
  if(!Array.isArray(a)||!Number.isInteger(a[0])||!maps[a[0]]||!Number.isInteger(a[1])||!stages[a[1]])return false
  mapId=a[0];levelId=a[1];n.duel=!!a[2];return true
@@ -5188,10 +5188,14 @@ const readJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))
 function putJSON(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
 const profileKey='starfleet_hub_profile_v1',historyKey='starfleet_hub_history_v1';
 const params=new URLSearchParams(location.search),fragment=new URLSearchParams(location.hash.slice(1));
-const profile=(()=>{
+function lapsIdentity(){
  let p=readJSON(profileKey,null)
- if(!p)try{p=JSON.parse(sessionStorage.getItem(profileKey)||'{}')}catch{}
- p=p||{}
+ if(!p)try{p=JSON.parse(sessionStorage.getItem(profileKey))}catch{}
+ if(!p)try{const c=document.cookie.split('; ').find(v=>v.startsWith('laps_student_profile_v1='));if(c)p=JSON.parse(decodeURIComponent(c.slice(c.indexOf('=')+1)))}catch{}
+ return p||{}
+}
+const profile=(()=>{
+ let p=lapsIdentity()
  if(fragment.has('laps'))try{
  let input=JSON.parse(fragment.get('laps'));
  if(input&&typeof input.name==='string'&&typeof input.id==='string'){
@@ -5201,9 +5205,10 @@ const profile=(()=>{
  }
  }catch{}
  let id=String(params.get('studentId')||p.id||'GUEST').trim().slice(0,80)||'GUEST';
- let name=String(params.get('studentName')||(id===p.id?p.name:'')||'訪客學員').trim().slice(0,72);
- let seat=String(params.get('seat')||(id===p.id?p.seat:'')||'').trim().slice(0,12);
- return {id,name,seat,guest:id.toUpperCase()==='GUEST'||!name||name==='訪客學員'}
+ let name=String(params.get('studentName')||(id===String(p.id||'GUEST').trim()?p.name:'')||'訪客學員').trim().slice(0,72);
+ let seat=String(params.get('seat')||(id===String(p.id||'GUEST').trim()?p.seat:'')||'').trim().slice(0,12);
+ const named=!!name&&name!=='訪客學員'
+ return {id,name,seat,named,guest:id.toUpperCase()==='GUEST'||!named}
 })();
 const accountKey='ds-career-v2-'+encodeURIComponent(profile.guest?'guest:'+profile.name:'student:'+profile.id);
 const initialCareer=()=>({credits:200,levels:[0,0,0,0,0,0],best:profile.guest?settings.record:0,clears:{},map:0,stage:1});
@@ -5226,8 +5231,8 @@ function refreshHome(){
  $('record').textContent=pad(career.best,6);
  $('credits').textContent=career.credits.toLocaleString('zh-TW');
  $('missionNow').textContent=field().name+'   /   '+mission().name+'   ·   '+(levelId===3?'安裝並防守':mission().waves.length+' 波');
- $('operatorName').textContent=profile.guest?'訪客練習':profile.name;
- $('operatorName').title=profile.guest?'遊客成績只存於此瀏覽器。':'成績將回傳至 LAPS，商店進度存於此瀏覽器。';
+ $('operatorName').textContent=profile.named?profile.name:'訪客練習';
+ $('operatorName').title=profile.guest?'未填學號，個人成績只存於此瀏覽器。':'成績將回傳至 LAPS，商店進度存於此瀏覽器。';
  $('sectorNum').textContent=field().code;
 }
 function settleMission(win){
@@ -5256,7 +5261,7 @@ function hubCache(r){
 }
 function showSync(){
  let current=pending.find(p=>p.clientRecordId===latestId);
- let notice=profile.guest?'訪客練習 · 成績僅保留在本機':current?(syncing?'正在核對 LAPS 成績…':syncNote||'尚待雲端確認'):latestId?'LAPS 已確認成績':'';
+ let notice=profile.guest?(profile.named?'未填學號 · 個人成績僅存本機':'訪客練習 · 成績僅保留在本機'):current?(syncing?'正在核對 LAPS 成績…':syncNote||'尚待雲端確認'):latestId?'LAPS 已確認成績':'';
  $('cloudResult').textContent=notice;
  $('resend').hidden=!pending.length||syncing||profile.guest;
  $('resend').textContent='重試同步（'+pending.length+'）';
@@ -5266,7 +5271,7 @@ function showSync(){
 }
 function sendResult({win,reward}){
  latestId='';syncNote='';
- if(profile.guest){showSync();if(net)$('cloudResult').textContent='訪客練習 · 未送出成績';return}
+ if(profile.guest){showSync();if(net)$('cloudResult').textContent=profile.named?'未填學號 · 未上傳個人成績':'訪客練習 · 未送出成績';return}
  const id='ds-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
  const record={
   recordId:id,clientRecordId:id,timestamp:new Date().toISOString(),
@@ -6195,6 +6200,10 @@ $('hubLink').onclick=returnHub;
 $('pendingBtn').onclick=$('resend').onclick=()=>flushScores();
 showSync();if(pending.length&&navigator.onLine)flushScores();
 window.addEventListener('storage',e=>{
+ if(e.key===profileKey&&state==='home'&&!net&&!modal&&e.newValue&&!params.has('studentId')&&!params.has('studentName')){
+  const p=lapsIdentity()
+  if(p.name&&(profile.name!==p.name||profile.id!==String(p.id||'GUEST')))location.reload()
+ }
  if(e.key===accountKey&&state==='home'){
  career=readJSON(accountKey,career);refreshHome();if(modal==='shop')renderShop()
  }
