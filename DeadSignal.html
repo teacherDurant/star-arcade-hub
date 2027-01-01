@@ -4098,7 +4098,7 @@ function linkFinish(result){
  $('nextStage').hidden=true;$('again').lastChild.textContent=n.cup?'查詢晉級賽程':'多人連線'
  $('stats').innerHTML=[['行動得分',score],['你的擊倒',kills],['陣亡次數',s.d],['爆頭擊倒',heads],['命中率',round(hits/max(1,shots)*100)+'%'],['行動時間',pad(floor(n.sec/60))+':'+pad(floor(n.sec)%60)]].map(([k,v])=>'<div class="stat">'+k+'<b>'+v+'</b></div>').join('')
  $('outcome').hidden=false
- matchSheet(n);sendCupResult(n);closeWithFall();sendResult({win,reward:0})
+ matchSheet(n);sendCupResult(n);closeWithFall();if(!n.cup)sendResult({win,reward:0});else{$('resend').hidden=true;$('cloudResult').textContent='校園盃成績僅送裁判台'}
 }
 function drawLink(){
  const n=net;if(!n||n.end||!n.loaded)return
@@ -5214,56 +5214,54 @@ const profile=(()=>{
  return {id,name,seat,named,guest:id.toUpperCase()==='GUEST'||!named}
 })();
 const accountKey='ds-career-v2-'+encodeURIComponent(profile.guest?'guest:'+profile.name:'student:'+profile.id);
-const cupVault='ds-cup-v1-'+encodeURIComponent(profile.guest?'n:'+profile.name:'id:'+profile.id)
-const cupLocal=readJSON(cupVault,{})
-let cupPage=0
-function saveEntry(){return putJSON(cupVault,cupLocal)}
-function knockCup(code,data){
- return new Promise((resolve,reject)=>{
-  const peer=new Peer(undefined,{secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})
-  let done=false
-  const timer=setTimeout(()=>finish(),18000)
-  function finish(m){
-   if(done)return
-   done=true;clearTimeout(timer);setTimeout(()=>peer.destroy(),180)
-   if(!m||m.error)reject(Error(m?.error||'無法連上裁判台，請核對賽事碼並請老師開啟收件。'))
-   else resolve(m)
+async function cupRequest(op,details={}){
+ const url='https://script.google.com/macros/s/AKfycbwOi5c5UJR28WF85QWEOm7EzaBa5XQ_-1BVUOvOd1MnusOCJz7ULfnaSYM-BJqr2Rec/exec'
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),40000)
+ const options={signal:ctrl.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'}
+ try{
+  if(!cupRequest.ready){
+   const ping=await fetch(url+'?action=cupPing&t='+Date.now(),options)
+   const meta=await ping.json()
+   if(!meta.ok||meta.cup!==1)throw Error('GAS 尚未啟用校園盃，請老師更新原部署版本。')
+   cupRequest.ready=true
   }
-  peer.on('error',()=>finish())
-  peer.on('open',()=>{
-   const c=peer.connect('laps-cup-v1-'+code,{reliable:true,serialization:'json'})
-   c.on('open',()=>c.send(data));c.on('data',finish);c.on('error',()=>finish())
-  })
- })
+  if(op==='ping')return {ok:true}
+  const res=await fetch(url,{...options,method:'POST',body:JSON.stringify({action:'cupV1',op,...details}),headers:{'Content-Type':'text/plain;charset=utf-8'}})
+  const ans=await res.json()
+  if(!ans.ok)throw Object.assign(Error(ans.error||'請重新整理後重試'),{response:ans})
+  return ans
+ }catch(e){
+  if(e.response||e.message.startsWith('GAS'))throw e
+  throw Error('無法確認雲端狀態，請檢查網路與 GAS 部署後重新同步。')
+ }finally{clearTimeout(timer)}
 }
+
+const cupLocal={};let cupPage=0
+async function knockCup(code,data){return (await cupRequest('student',{code,data})).data}
 function cupMenu(){
  home()
  const page=++cupPage
  if(!profile.named)return netPanel('校園盃報名','請先回到學生平台，點「編輯資料」並儲存姓名。',[['回學生平台',()=>location.assign('./index.html')],['返回',netHome]])
- netPanel('龍安校園盃','<b id="cupName"></b>　／　報名與查詢<div class="castFields"><label>老師提供的賽事碼<input id="cupCode" inputmode="numeric" maxlength="8" placeholder="8 位數"></label><label>認領碼（預留席才填）<input id="cupPin" inputmode="numeric" maxlength="6" placeholder="一般報名免填"></label></div><small>首次查詢即報名。姓名會顯示在對戰表和直播，請用同一裝置參賽。</small><br><span id="linkHint"></span>',[['報名／查詢賽程',join],...(cupLocal.pending?[['補送上一場成績',async()=>{await uploadCup();if(page===cupPage)$('linkHint')&&($('linkHint').textContent=cupLocal.pending?'尚未送達，請洽裁判':'補送完成，請查詢賽程')}]]:[]),['返回',netHome]])
+ netPanel('龍安校園盃','<b id="cupName"></b>　／　報名與查詢<div class="castFields"><label>老師提供的賽事碼<input id="cupCode" inputmode="numeric" maxlength="8" placeholder="8 位數"></label><label>個人認領碼<input type="password" autocomplete="off" id="cupPin" inputmode="numeric" maxlength="6" placeholder="首次自由報名免填"></label></div><small>首次自由報名請留空並記下認領碼，查詢時須輸入。姓名會出現在本組及直播。</small><br><span id="linkHint"></span>',[['報名／查詢賽程',join],...(cupLocal.pending?[['補送上一場成績',async()=>{await uploadCup();if(page===cupPage)$('linkHint')&&($('linkHint').textContent=cupLocal.pending?'尚未送達，請洽裁判':'補送完成，請查詢賽程')}]]:[]),['返回',netHome]])
  $('cupName').textContent=profile.name;$('cupCode').value=cupLocal.code||''
  async function join(){
   const code=$('cupCode').value.trim(),pin=$('cupPin').value.trim(),hint=$('linkHint'),b=$('linkActions').firstChild
   if(!/^\d{8}$/.test(code))return hint.textContent='請輸入八位數賽事碼'
-  cupLocal.keys??={}
   cupLocal.code=code
-  cupLocal.keys[code]??=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
-  cupLocal.key=cupLocal.keys[code]
-  if(!saveEntry())return hint.textContent='請允許瀏覽器儲存參賽憑證後重試'
   b.disabled=true;hint.textContent='正在連接裁判台…'
   try{
-   const ans=await knockCup(code,{op:'join',name:displayName(profile.name),key:cupLocal.key,pin})
+   const ans=await knockCup(code,{op:'join',name:displayName(profile.name),pin})
    if(page!==cupPage||!hint.isConnected||$('onlinePanel').hidden)return
    const a=ans.match
    if(!a){
     netPanel('龍安校園盃','<b id="cupName"></b><p id="cupNote"></p>',[['重新查詢',cupMenu],['返回',netHome]])
-    $('cupName').textContent=displayName(ans.name);$('cupNote').textContent=String(ans.notice||'')
+    $('cupName').textContent=displayName(ans.name);$('cupNote').textContent=String(ans.notice||'')+(ans.issued?'。請記下個人認領碼 '+ans.issued+'，下次查詢需輸入，請勿外傳。':'')
     return
    }
    if(!/^[A-E]\d{2}$/.test(a.id)||!/^\d{6}$/.test(a.room)||![0,1,2,3].includes(a.seat)||a.names?.length!==4)throw Error('請向老師核對分組')
-   a.names=readSeats(a.names);a.event=code;a.key=cupLocal.key
+   a.names=readSeats(a.names);a.event=code;a.receipt=ans.match.receipt
    const first=a.seat===0
-   netPanel('校園盃　'+a.id,'<b id="cupWhen"></b><div id="cupSeats"></div><small>'+(first?'你是房主，請先開房，等四席到齊再開始。':'請等 P1 開房後加入，席位會自動配對。')+'</small>',[[first?'建立本組比賽房':'加入本組比賽房',()=>openLink(first,true,a.room,a)],['重新查詢',cupMenu],['回主選單',home]])
+   netPanel((a.advanced?'已晉級　':'校園盃　')+a.id,'<b id="cupWhen"></b><div id="cupSeats"></div><small>'+(first?'你是房主，請先開房，等四席到齊再開始。':'請等 P1 開房後加入，席位會自動配對。')+'</small>',[[first?'建立本組比賽房':'加入本組比賽房',()=>openLink(first,true,a.room,a)],['重新查詢',cupMenu],['回主選單',home]])
    $('cupWhen').textContent=(a.time||'時間依裁判通知').replace('T','　')+'　／　你是 P'+(a.seat+1)
    for(let i=0;i<4;i++){
     const item=document.createElement(i===a.seat?'b':'div')
@@ -5280,7 +5278,7 @@ async function uploadCup(){
  try{
   const answer=await knockCup(req.code,req.data)
   if(req!==cupLocal.pending)return
-  delete cupLocal.pending;saveEntry()
+  delete cupLocal.pending
   el.textContent=answer.notice||'已送達裁判台'
  }catch(e){if(req===cupLocal.pending)el.textContent='未送達，點此補送 ／ '+e.message}
 }
@@ -5288,8 +5286,7 @@ function sendCupResult(n){
  const a=n.cup
  if(!a)return
  const s=n.stats.map(({k,d,h})=>({k,d,h}))
- cupLocal.pending={code:a.event,data:{op:'score',key:a.key,game:a.id,version:a.version,full:n.ids.length===4,s}}
- saveEntry()
+ cupLocal.pending={code:a.event,data:{op:'score',receipt:a.receipt,seat:a.seat,game:a.id,version:a.version,full:n.ids.length===4,s}}
  const el=$('cupAck');el.hidden=false;el.textContent='校園盃成績傳送中…';el.onclick=uploadCup
  setTimeout(uploadCup,150+n.id*390)
 }

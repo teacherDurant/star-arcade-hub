@@ -174,7 +174,7 @@
 
       <div class="pt-3 border-t border-slate-800/90 space-y-1.5">
         <div class="px-1 text-[11px] font-bold text-slate-500">教師工具</div>
-        <a href="./Cup.html" class="block rounded-xl py-2.5 px-3.5 text-sm font-bold text-teal-200 bg-teal-500/10 border border-teal-400/30">校園盃・教師裁判台</a>
+        <a href="./Cup.html?v=cup02" class="block rounded-xl py-2.5 px-3.5 text-sm font-bold text-teal-200 bg-teal-500/10 border border-teal-400/30">校園盃・教師裁判台</a>
 <a href="./quest-importer.html" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-400/30 transition">
           <span class="flex items-center gap-2.5">
             <span>📥</span>
@@ -560,7 +560,7 @@
         if (baseHref === './LonganJungle.html') return baseHref + '?from=laps';
         if (baseHref === './StarWish.html' || baseHref === './DeadSignal.html' || baseHref === './BasketRush.html') {
           // The game shares the existing same-origin LAPS profile. A local file uses a fragment.
-          var launch = baseHref + '?from=laps' + (baseHref === './DeadSignal.html' ? '&v=cup01' : '');
+          var launch = baseHref + '?from=laps' + (baseHref === './DeadSignal.html' ? '&v=cup02' : '');
           if (location.protocol === 'file:' || !readSavedProfile()) launch += '#laps=' + encodeURIComponent(JSON.stringify(state.profile));
           return launch;
         }
