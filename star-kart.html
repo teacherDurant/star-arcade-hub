@@ -1979,7 +1979,93 @@ function useLoot(){
 $('power').onpointerdown=e=>{e.preventDefault();useLoot()}
 $('itemRace').onclick=()=>{items=true;start()}
 
-function home(){leave();$("modal").hidden=true;run++;state='menu';$('menu').hidden=false;$('race').hidden=true;$('help').textContent='操作說明';$('hub').hidden=!q.has('returnUrl');cars.forEach(c=>c.root.visible=!c.id);keys={}}
+let deadline=0,secondsLeft=0,ceremony=null
+const finalClock=document.createElement('div'),awards=document.createElement('section')
+document.body.append(finalClock,awards)
+finalClock.hidden=awards.hidden=true
+finalClock.style.cssText='position:fixed;top:12%;left:50%;transform:translateX(-50%);color:#ffe775;background:#101a39ef;border:1px solid #ffd55f;padding:6px 15px;border-radius:14px;font:bold clamp(14px,4vh,25px) system-ui;pointer-events:none;z-index:10;white-space:nowrap'
+awards.style.cssText='position:fixed;inset:0;z-index:33;text-align:center;color:white;background:linear-gradient(#030c28b0,transparent 27%,transparent 60%,#020920ef);font:bold clamp(12px,3.2vh,24px) system-ui;pointer-events:auto'
+awards.innerHTML='<div style="margin-top:3vh;color:#ffdc73;letter-spacing:.27em">STAR KART　/　頒獎典禮</div><div style="font-size:5vh;text-shadow:0 2px 6px #000"></div><div style="position:absolute;top:65%;display:flex;left:50%;transform:translateX(-50%);width:min(92vw,145vh);justify-content:space-around"></div><button class="gold" style="position:absolute;bottom:4%;left:50%;transform:translateX(-50%);padding:1.6vh 5vw;font-size:clamp(14px,3.5vh,24px)">查看成績　›</button>'
+function updateClock(){
+ const first=cars.find(c=>c.done?.rank===1)
+ if(!first||state!=='run'){finalClock.hidden=true;return}
+ const sec=max(1,Math.ceil(first.done.time+5-elapsed))
+ if(sec!==secondsLeft){secondsLeft=sec;beep(540+65*(5-sec),.1)}
+ finalClock.hidden=false
+ finalClock.textContent=(me.done?'第 '+me.done.rank+' 名完賽':'首車衝線')+'　最後 '+sec+' 秒'
+}
+function crossLine(dt){
+ for(const c of cars.filter(c=>!c.done&&c.s>=3*L).sort((a,b)=>a.cross-b.cross||a.id-b.id)){
+  const time=elapsed-dt+dt*c.cross
+  if(deadline&&time>deadline)continue
+  c.done={time,rank:1+cars.filter(x=>x.done).length}
+  c.v=c.vx=c.turbo=c.slide=0;c.s=L*3
+  deadline||=time+5
+ }
+ rank=me.done?.rank||1+cars.filter(c=>c.done||c.s>me.s).length
+ if(deadline?elapsed>=deadline:room&&elapsed>=300){
+  if(room){room.final=true;frame(room);settle(room)}else celebrate()
+ }
+}
+const dais=group(scene)
+dais.visible=false;dais.position.y=120
+const medal=[0xffc246,0xb9e6ff,0xff9252],places=[0,5,-5],steps=[2.35,1.48,1]
+for(let i=0;i<3;i++){
+ const x=places[i],h=steps[i]
+ box(dais,0x122246,x,h/2-1,0,4.92,h+2,5.6)
+ box(dais,medal[i],x,h-.1,0,4.94,.19,5.64)
+ box(dais,medal[i],x,h-.5,-2.81,2,.07,.04)
+ for(let d of [-1,1])box(dais,medal[i],x+2.38*d,h/2,-2.81,.06,h,.04)
+}
+box(dais,0x0b1b40,0,3,6,60,35,1)
+for(let i=-12;i<=12;i++)box(dais,i%3?0x21457b:0xc89d56,i*1.1,4,5.43,i%3?.56:.08,24,.06).rotation.z=.28
+dais.position.y=0;batch(dais);dais.position.y=120
+const flakes=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xffffff}),84),chip=new T.Object3D()
+for(let i=0;i<84;i++)flakes.setColorAt(i,new T.Color(medal[i%3]))
+flakes.frustumCulled=false;dais.add(flakes)
+function celebrate(){
+ const slot=c=>room?kartSlot(room,c.id):c.id
+ const order=cars.slice().sort((a,b)=>(a.done?.rank||7)-(b.done?.rank||7)||b.s-a.s||slot(a)-slot(b))
+ rank=order.indexOf(me)+1
+ if(me.done){elapsed=me.done.time;finish()}
+ else{state='end';dialog('未完賽 · 第 '+rank+' 名','時間到，依行駛距離排序。本場未送出成績。',room?[['回選單',home]]:[['再跑一次',start],['選擇賽道',home]])}
+ $('modal').hidden=true;$('race').hidden=true;$('help').hidden=true
+ finalClock.hidden=true;awards.hidden=false;stage.visible=false;dais.visible=true
+ ceremony={start:performance.now(),top:order.slice(0,3)}
+ awards.children[1].textContent=route.name+'　·　你是第 '+rank+' 名'+(me.done?'':'（未完賽）')
+ const labels=awards.children[2];labels.replaceChildren()
+ for(let i of [1,0,2]){
+  let c=order[i],p=room?grid4.indexOf(slot(c)):-1
+  let name=room&&room.ids.includes(p)?'P'+(p+1)+(c===me?' · 你':''):c===me?'你':'AI '+slot(c)
+  let label=document.createElement('div')
+  label.style.cssText='width:31%;padding:1vh 0;background:#061331ed;border-radius:8px;border-top:3px solid #'+medal[i].toString(16)
+  label.innerHTML=['冠軍','亞軍','季軍'][i]+'　'+name+'<br><small>'+(c.done?fmt(c.done.time):'未完賽 · '+Math.floor(c.s/L/3*100)+'%')+'</small>'
+  labels.append(label)
+ }
+ for(let c of cars){c.root.visible=ceremony.top.includes(c);if(c.badge)c.badge.visible=false;c.flame.visible=false}
+ awards.lastChild.onclick=()=>{awards.hidden=true;$('modal').hidden=false}
+}
+function resetAwards(){
+ ceremony=null;deadline=secondsLeft=0;dais.visible=false;stage.visible=true
+ awards.hidden=finalClock.hidden=true;$('help').hidden=false
+}
+function showWinners(t){
+ const time=max(0,(t-ceremony.start)*.001)
+ for(let i=0;i<3;i++){
+  const c=ceremony.top[i]
+  c.root.position.set(places[i],120+steps[i],0);c.root.rotation.set(0,(i===1?-.42:i===2?.42:-.26)+.09*sin(time),0)
+  c.g.rotation.set(0,0,0);c.g.position.y=0
+  c.h.position.y=c.baseHy+.035*sin(time*4+i)
+ }
+ for(let i=0;i<84;i++){
+  chip.position.set((i*7.37)%21-10+sin(i+time),9-(time*(2+i%4)+i*3.184)%12,(i*1.13)%7-4)
+  chip.rotation.set(i+time*3,i*2+time*4,time+i);chip.scale.set(.085,.18,.025);chip.updateMatrix();flakes.setMatrixAt(i,chip.matrix)
+ }
+ flakes.instanceMatrix.needsUpdate=true
+ camera.clearViewOffset();camera.fov=38;camera.updateProjectionMatrix()
+ camera.position.set(0,126.5,-max(15,26/camera.aspect)-3*Math.exp(-time*2));camera.lookAt(0,122.1,0)
+}
+function home(){resetAwards();leave();$("modal").hidden=true;run++;state='menu';$('menu').hidden=false;$('race').hidden=true;$('help').textContent='操作說明';$('hub').hidden=!q.has('returnUrl');cars.forEach(c=>c.root.visible=!c.id);keys={}}
 function pause(){if(room){keys={};return}if(state!=='run')return;state='pause';keys={};dialog('比賽暫停','按住 ↑ 加速，← → 轉向，↓ 煞車<br>跳台前開氮氣飛得更遠，隧道青色箭頭通往捷徑。',[['繼續比賽',()=>state='run'],['重新開始',start],['選擇賽道',home]])}
 $('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>Shift 甩尾蓄能，N 開氮氣。跳台前加速飛得更遠。<br>隧道內沿青色箭頭進入傳送捷徑。<br>道具賽撞彩箱，按空白鍵或點道具格使用。<br>疾風推進加速，光能護盾擋一次攻擊。<br>脈衝攻擊前車，雷雲干擾所有領先車手。<br>尾流攻擊後車，極凍鎖定領先者，引力吸取前車速度。<br>警報響起時可開護盾，抵擋成功會聽到提示音。',[['知道了',()=>{}]]):exitDuo()
 let pulse=0,driftToggle=false
@@ -1988,7 +2074,7 @@ $('gas').onpointerdown=e=>{e.preventDefault();nitroTap()}
 $('slide').onpointerdown=e=>{e.preventDefault();driftToggle=!driftToggle}
 window.addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat)nitroTap()})
 
-function start(){pulse=0;driftToggle=false;
+function start(){resetAwards();pulse=0;driftToggle=false;
 $("modal").hidden=true;run++;panel(false);startMusic();state='run';impact=0;elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
 cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*5:-14,x:(i%2?-1:1)*2.23,v:0,vx:0,charge:0,slide:0,air:0,span:0,bounce:0,heldGas:false,turbo:0,cool:0,target:0});c.root.visible=true});resetLoot()
 beep(440)}
@@ -2003,7 +2089,7 @@ let prev=elapsed;elapsed+=dt
 if(prev<0&&Math.floor(prev)!==Math.floor(elapsed))beep(elapsed>=0?900:440,.3)
 if(elapsed<0)return;impact=max(0,impact-dt);if(items)lootStep(dt)
 for(let c of cars){
-if(room&&c.done)continue
+if(c.done)continue
 let seat=room?.players[c.id],other=!!seat,input=other?(room.controls[seat]||{}):keys
 let i=other?0:c.id,s=(c.s+L)%L,d=at(c.s).dir,b=at(c.s+13).dir,bend=(d.x*b.z-d.z*b.x)/13,turn=(+!!input.ArrowRight)-(+!!input.ArrowLeft)
 c.turbo=max(0,c.turbo-dt);c.cool=max(0,c.cool-dt)
@@ -2027,14 +2113,14 @@ c.vx+=((turn*(i?13:spec[4])*(sliding?.64:1)+drift*(sliding?.34:1))*min(1,c.v/8)-
 c.x+=c.vx*dt*(c.air?.42:1)
 if(abs(c.x)>7.13){c.x=Math.sign(c.x)*7.12;c.vx=-Math.sign(c.x)*4.2;if(!c.air)c.v*=.78;c.charge=max(0,c.charge-.08);if(!i)beep(98)}
 let ds=c.v*dt/max(.79,1-c.x*bend)
-travel(c,s,ds,dt)
+c.cross=ds>0?min(1,max(0,(3*L-c.s)/ds)):1;travel(c,s,ds,dt)
 if(!c.air&&!c.turbo&&pads.some(p=>abs(p.s-s)<3&&abs(c.x-p.x)<2.05)){c.turbo=1.35;if(!i)beep(810,.26)}
 }
-for(let c of cars)for(let o of cars)if((!room||!c.done&&!o.done)&&!c.air&&!o.air&&c.id<o.id&&abs(c.s-o.s)<3.35&&abs(c.x-o.x)<2.42){
+for(let c of cars)for(let o of cars)if((!c.done&&!o.done)&&!c.air&&!o.air&&c.id<o.id&&abs(c.s-o.s)<3.35&&abs(c.x-o.x)<2.42){
 let side=c.x>o.x?1:-1;c.vx=side*7;o.vx=-side*7
 if(!c.cool&&!o.cool){let back=c.s<o.s?c:o;back.v*=.79;c.cool=o.cool=.5;if(!c.id)beep(124)}}
 rank=1+cars.filter(c=>c.s>me.s).length
-if(room)duoTick(dt);else if(me.s>=L*3)finish()
+crossLine(dt)
 }
 async function finish(){
 state='end';beep(1030,.6);let score=Math.round(1000*(7-rank)+max(0,4000-40*elapsed)),saved=false,demo=sid.toUpperCase()==='GUEST'||!sid.trim()||q.get('gasUrl')!==gas
@@ -2045,7 +2131,7 @@ dialog(rank===1?'冠軍！':'第 '+rank+' 名',(items?'道具賽 · ':'競速賽
 let node=$('sync');node.textContent=(saved?'本機已儲存':'本機儲存失敗')+(demo?' · 未上傳':' · 傳送中')
 if(!demo)try{await fetch(gas,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...record,status:'已送出至 GAS'})});node.textContent='已送出，請回平台確認成績'}catch{node.textContent=saved?'上傳失敗，已保留本機成績':'上傳及本機儲存失敗'}
 }
-function hud(){
+function hud(){updateClock();
 if(room){
 for(let i=1;i<6;i++)if(cars[i].badge)cars[i].badge.visible=room.ids.includes(grid4.indexOf(kartSlot(room,i)))
 $('duoHud').textContent=me.done?'第 '+me.done.rank+' 名完賽 · 等待結算':'P'+(room.id+1)+'　'+room.ids.length+' 人連線 · '+(6-room.ids.length)+' AI'
@@ -2097,7 +2183,7 @@ camera.lookAt(a.pos.clone().setY(a.pos.y+1.22));camera.setViewOffset(innerWidth,
 let a=at(me.s,me.x);camera.position.copy(a.pos).addScaledVector(a.dir,-10.25);camera.position.y=6.25+lift(me)*.68+summit(idx,(me.s-10)/L);camera.lookAt(at(me.s+4.5,me.x*.76).pos.add(new V(0,.32+lift(me)*.68,0)));hud()}
 drawLoot(t);raceFX(t);tyreSound(t);
 fly.hidden=!menu;if(menu&&survey&&idx!==7){camera.clearViewOffset();let p=at(.16*L);camera.position.copy(p.pos).addScaledVector(p.dir,-42).addScaledVector(p.side,22);camera.position.y+=37;camera.lookAt(at(.16*L+23).pos)}else if(idx===7&&menu&&survey){camera.clearViewOffset();camera.position.set(16,68,108);camera.lookAt(0,9,0)}
-renderer.render(scene,camera);requestAnimationFrame(draw)}
+if(ceremony)showWinners(t);renderer.render(scene,camera);requestAnimationFrame(draw)}
 let room=null,originalGrid=cars.slice(),remotes=new Map()
 function leave(){
 let r=room;room=null
@@ -2125,7 +2211,7 @@ function leave4(r){
  setTimeout(()=>r.peer?.destroy(),400)
 }
 function room4(r,h){
- let {host,code}=r,name='laps-'+h.game+'-four-v2-'+code
+ let {host,code}=r,name='laps-'+h.game+'-four-v3-'+code
  Object.assign(r,{id:0,links:new Map(),ids:[0],members:{0:h.info()},last:performance.now(),sent:0})
  const stopped=()=>r.closed||r.end||r.settled
  const fail=msg=>{if(!stopped())h.fail(msg)}
@@ -2280,18 +2366,7 @@ r.final=true;settle(r)}
 function settle(r){
 if(r.settled)return
 r.settled=true;clearInterval(r.timer);setTimeout(()=>r.peer?.destroy(),2200)
-if(!me.done){setTimeout(()=>{if(room===r){leave();home();dialog('本場未完賽','超過限時，未送出成績。',[['回選單',home]])}},500);return}
-rank=me.done.rank;elapsed=me.done.time
-finish()
-}
-function duoTick(dt){
-const r=room
-for(let id of r.ids)r.hits[id]=max(0,(r.hits[id]||0)-dt)
-for(let c of cars.filter(o=>!o.done&&o.s>=3*L).sort((a,b)=>b.s-a.s)){
-c.done={time:elapsed,rank:++r.finishes};c.v=c.vx=c.turbo=0
-if(r.players[c.id]!=null)r.limit??=elapsed+45
-}
-if(r.ids.every(id=>cars[grid4[id]].done)||elapsed>=min(300,r.limit||300)){r.final=true;frame(r);settle(r)}
+celebrate()
 }
 function exitDuo(){
 if(!room)return pause()
