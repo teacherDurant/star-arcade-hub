@@ -79,7 +79,7 @@ body{font-size:clamp(17px,1.29vw,20px)}
 <div id="roster" class="stack">
 <div class="stack box"><h2>學號名單</h2>
 <p id="identityNote">匯入後，學生從平台點「校園盃」即可報到。首次請核對裝置編號，也可用個人認領碼驗證一次。</p>
-<div class="row"><button id="pickList">匯入檔案</button><button id="sampleList">下載 CSV 範本</button></div>
+<div class="row"><button id="pickList">匯入檔案</button><a href="./Longan-Cup-64.xlsx" download>Excel 範本</a><button id="sampleList">CSV 範本</button></div>
 <input hidden type="file" id="listFile" accept=".csv,.tsv,.txt,.xlsx">
 <small>可選 Excel 第一張工作表、CSV，或貼上兩欄。學號含開頭的 0 時，Excel 請用文字格式。</small>
 <textarea id="schoolList" rows="5" placeholder="學號　姓名&#10;00123　王小安&#10;00124　林小龍"></textarea>
@@ -406,14 +406,14 @@ async function sheetText(raw){
  }
  const doc=await xml('xl/worksheets/sheet1.xml')
  if(!doc)throw Error('找不到第一張工作表，請直接貼上名單')
- const strings=await xml('xl/sharedStrings.xml'),values=[...(strings?.getElementsByTagName('si')||[])].map(s=>s.textContent)
+ const strings=await xml('xl/sharedStrings.xml'),values=[...(strings?.getElementsByTagNameNS('*','si')||[])].map(s=>s.textContent)
  const rows=[]
- for(const row of doc.getElementsByTagName('row')){
+ for(const row of doc.getElementsByTagNameNS('*','row')){
   const cols=[]
-  for(const cell of row.getElementsByTagName('c')){
+  for(const cell of row.getElementsByTagNameNS('*','c')){
    const ref=cell.getAttribute('r')||''
    if(!/^[A-Z]\d+$/.test(ref))continue
-   const type=cell.getAttribute('t'),val=cell.getElementsByTagName('v')[0]?.textContent||''
+   const type=cell.getAttribute('t'),val=cell.getElementsByTagNameNS('*','v')[0]?.textContent||''
    const text=type==='s'?values[Number(val)]:type==='inlineStr'?cell.textContent:val
    cols[ref.charCodeAt(0)-65]=String(text||'').replace(/[\t\r\n]/g,' ').trim()
   }
