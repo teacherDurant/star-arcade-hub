@@ -5223,10 +5223,10 @@ async function cupRequest(op,details={}){
    const ping=await fetch(url+'?action=cupPing&t='+Date.now(),options)
    const meta=await ping.json()
    if(!meta.ok||meta.cup!==1)throw Error('GAS 尚未啟用校園盃，請老師更新原部署版本。')
-   cupRequest.ready=true
+   cupRequest.identity=meta.identity===2;cupRequest.ready=true
   }
   if(op==='ping')return {ok:true}
-  const res=await fetch(url,{...options,method:'POST',body:JSON.stringify({action:'cupV1',op,...details}),headers:{'Content-Type':'text/plain;charset=utf-8'}})
+  const res=await fetch(url,{...options,method:'POST',body:JSON.stringify({action:'cupV1',op,client:2,...details}),headers:{'Content-Type':'text/plain;charset=utf-8'}})
   const ans=await res.json()
   if(!ans.ok)throw Object.assign(Error(ans.error||'請重新整理後重試'),{response:ans})
   return ans
@@ -5238,7 +5238,75 @@ async function cupRequest(op,details={}){
 
 const cupLocal={};let cupPage=0
 async function knockCup(code,data){return (await cupRequest('student',{code,data})).data}
-function cupMenu(){
+const cupDeviceKey='laps-cup-device-v2'
+function forgetCup(){
+ try{localStorage.removeItem(cupDeviceKey)}catch{}
+ cupPage++
+ netPanel('本機已解除記憶','下次使用學號報到需重新確認。共用電腦請到學生平台切換姓名和學號。',[['回學生平台',()=>location.assign('./index.html')]])
+}
+async function cupMenu(){
+ if(profile.guest)return legacyCup()
+ home()
+ const page=++cupPage
+ netPanel('校園盃報到','<b id="cupIdentity"></b><p id="cupProgress">正在比對平台學號與姓名…</p>',[['返回',netHome]])
+ const progress=$('cupProgress'),name=displayName(profile.name),studentId=profile.id.trim()
+ $('cupIdentity').textContent=name+'　／　學號末三碼 '+studentId.slice(-3)
+ const visible=()=>page===cupPage&&progress.isConnected&&!$('onlinePanel').hidden
+ try{await cupRequest('ping')}catch(e){if(visible)progress.textContent=e.message;return}
+ if(!visible())return
+ if(!cupRequest.identity)return legacyCup()
+ let device
+ try{
+  device=localStorage.getItem(cupDeviceKey)
+  if(!/^[a-f0-9]{64}$/.test(device||'')){
+   device=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('')
+   localStorage.setItem(cupDeviceKey,device)
+  }
+ }catch{progress.textContent='請允許此網站儲存裝置憑證後重試。';return}
+ const other=[['舊名單／自由報名',legacyCup],['回學生平台',()=>location.assign('./index.html')]]
+ async function lookup(pin='',checkOnly=false){
+  return cupRequest('identify',{studentId,name,device,pin,checkOnly})
+ }
+ function present(ans){
+  showSeat(ans.data,'')
+  const control=document.createElement('button')
+  control.textContent='共用電腦・解除記憶';control.onclick=forgetCup
+  $('linkActions').append(control)
+ }
+ try{
+  const ans=await lookup()
+  if(!visible())return
+  if(ans.data)return present(ans)
+  netPanel('首次使用這台裝置','<b id="cupIdentity"></b><p>請讓老師核對畫面上的編號</p><strong id="pairDigits" style="display:block;color:#85efdf;font-size:34px;letter-spacing:.24em"></strong><span id="bindState">等待老師確認，完成後自動進入</span><div class="castFields"><label>或使用個人認領碼<input id="oncePin" type="password" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="僅首次驗證需要"></label></div>',[['用認領碼驗證',()=>check(true)],['重新檢查',()=>check(false)],['返回',netHome]])
+  $('cupIdentity').textContent=name;$('pairDigits').textContent=ans.waiting
+  const msg=$('bindState'),input=$('oncePin')
+  const active=()=>page===cupPage&&msg.isConnected&&!$('onlinePanel').hidden
+  let timer,busy=false
+  async function check(usePin){
+   if(!active()||busy)return
+   const pin=usePin?input.value.trim():''
+   if(usePin&&!/^\d{6}$/.test(pin)){msg.textContent='請輸入 6 位數認領碼';return}
+   clearTimeout(timer);busy=true
+   if(usePin)input.value=''
+   try{
+    const a=await lookup(pin,true)
+    if(!active())return
+    if(a.data)return present(a)
+    msg.textContent='等待老師確認，完成後自動進入'
+   }catch(e){if(active())msg.textContent=e.message;if(!usePin&&e.response)return}
+   finally{busy=false}
+   if(active())timer=setTimeout(()=>check(false),14000+Math.random()*4000)
+  }
+  timer=setTimeout(()=>check(false),10000+Math.random()*4000)
+ }catch(e){
+  if(visible()){
+   netPanel('校園盃報到','<p id="identityError"></p>',[['重新查詢',cupMenu],...other])
+   $('identityError').textContent=e.message
+  }
+ }
+}
+
+function legacyCup(){
  home()
  const page=++cupPage
  if(!profile.named)return netPanel('校園盃報名','請先回到學生平台，點「編輯資料」並儲存姓名。',[['回學生平台',()=>location.assign('./index.html')],['返回',netHome]])
@@ -5252,6 +5320,12 @@ function cupMenu(){
   try{
    const ans=await knockCup(code,{op:'join',name:displayName(profile.name),pin})
    if(page!==cupPage||!hint.isConnected||$('onlinePanel').hidden)return
+   showSeat(ans,code)
+  }catch(e){hint.textContent=e.message}
+  finally{b.disabled=false}
+ }
+}
+function showSeat(ans,code){
    const a=ans.match
    if(!a){
     netPanel('龍安校園盃','<b id="cupName"></b><p id="cupNote"></p>',[['重新查詢',cupMenu],['返回',netHome]])
@@ -5259,7 +5333,7 @@ function cupMenu(){
     return
    }
    if(!/^[A-E]\d{2}$/.test(a.id)||!/^\d{6}$/.test(a.room)||![0,1,2,3].includes(a.seat)||a.names?.length!==4)throw Error('請向老師核對分組')
-   a.names=readSeats(a.names);a.event=code;a.receipt=ans.match.receipt
+   a.names=readSeats(a.names);a.event=a.event||code
    const first=a.seat===0
    netPanel((a.advanced?'已晉級　':'校園盃　')+a.id,'<b id="cupWhen"></b><div id="cupSeats"></div><small>'+(first?'你是房主，請先開房，等四席到齊再開始。':'請等 P1 開房後加入，席位會自動配對。')+'</small>',[[first?'建立本組比賽房':'加入本組比賽房',()=>openLink(first,true,a.room,a)],['重新查詢',cupMenu],['回主選單',home]])
    $('cupWhen').textContent=(a.time||'時間依裁判通知').replace('T','　')+'　／　你是 P'+(a.seat+1)
@@ -5267,9 +5341,7 @@ function cupMenu(){
     const item=document.createElement(i===a.seat?'b':'div')
     item.textContent='P'+(i+1)+'　'+a.names[i];$('cupSeats').append(item)
    }
-  }catch(e){hint.textContent=e.message}
-  finally{b.disabled=false}
- }
+
 }
 async function uploadCup(){
  const req=cupLocal.pending
