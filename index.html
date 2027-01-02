@@ -145,7 +145,7 @@
         </div>
       </div>
 
-      <a id="dsCupJoin" href="./DeadSignal.html?from=laps&amp;cup=join&amp;v=reserve7" class="block rounded-xl py-3 px-4 font-bold text-sm text-amber-200 bg-amber-500/10 border border-amber-400/30">🏆　校園盃・報到與查分組</a>
+      <a id="dsCupJoin" href="./DeadSignal.html?from=laps&amp;cup=join&amp;v=reserve8" class="block rounded-xl py-3 px-4 font-bold text-sm text-amber-200 bg-amber-500/10 border border-amber-400/30">🏆　校園盃・報到與查分組</a>
 <nav class="space-y-1.5" aria-label="主要子分頁">
         <button type="button" data-tab="games" class="side-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-bold bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 cursor-pointer">
           <span class="flex items-center gap-2.5">
@@ -345,7 +345,7 @@
         { id: 'heroes-jungle', category: '3d', title: '龍安英雄 星冕獵境', tag: '3D 推塔 · 線上 3v3', desc: '單人或 2～6 人連線，輸入房號分隊推塔、爭奪龍皇，空位由 AI 補齊。支援手機平板橫式。', href: './LonganJungle.html' },
         { id: 'feather', category: '3d', title: '羽球旋風 Feather Rush', tag: '3D 羽球 · 2～4 人連線', desc: '在龍安國小選角上場！練習高遠球、放小球和跳殺，挑戰單打或雙打。', href: './Feather.html' },
         { id: 'basket-rush', category: '3d', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 2–6 人連線', desc: '用房號邀朋友打 3V3，空位由電腦補上。突破、傳球、跨步上籃，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
-        { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '挑戰七座戰區，在森野生態園搶攻廣場、安裝 C4，守住最後 25 秒。解鎖 AX-5 龍紋重狙，單人闖關或與 2～4 人連線對戰、合作迎擊 AI。', href: './DeadSignal.html' },
+        { id: 'dead-signal', category: '3d', title: '斷訊行動 Dead Signal', tag: '3D 第一人稱射擊 · 觸控支援', desc: '森野生態園雙層戰區開放！穿越展館或登上空橋，在 A 圓塔或 B 溫室安裝 C4，守住 25 秒。可單人闖關，或 2～4 人連線對戰、合作迎擊 AI。', href: './DeadSignal.html' },
         { id: 'voxel-survivor', category: '3d', title: 'Voxel Survivor: Infinite Rush', tag: '3D 動作生存', desc: '3D 體素生存射擊、武器進化與 BOSS 挑戰，結算自動回傳成績。', href: './voxel-survivor.html' },
         { id: 'reflex-rail', category: '2d', title: '反應力光軌 Reflex Rail', tag: '六軌節奏反應', desc: '六條光軌節奏方塊與刺障閃避，越後面越快、連擊越高。', href: './reflex-rail.html' },
         { id: 'logic-grid', category: '2d', title: '邏輯數陣 Logic Grid', tag: '矩陣邏輯解謎', desc: '3×3 與 4×4 能量矩陣推演，讓每列與每欄亮燈數同時達標。', href: './logic-grid.html' },
@@ -561,7 +561,7 @@
         if (baseHref === './LonganJungle.html') return baseHref + '?from=laps';
         if (baseHref === './StarWish.html' || baseHref === './DeadSignal.html' || baseHref === './BasketRush.html') {
           // The game shares the existing same-origin LAPS profile. A local file uses a fragment.
-          var launch = baseHref + '?from=laps' + (baseHref === './DeadSignal.html' ? '&v=reserve7' : '');
+          var launch = baseHref + '?from=laps' + (baseHref === './DeadSignal.html' ? '&v=reserve8' : '');
           if (location.protocol === 'file:' || !readSavedProfile()) launch += '#laps=' + encodeURIComponent(JSON.stringify(state.profile));
           return launch;
         }
