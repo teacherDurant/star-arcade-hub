@@ -258,8 +258,8 @@
     <section id="panel-leaderboard" class="hidden space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 class="text-lg font-black text-white">各遊戲排行榜長條圖</h2>
-          <p class="text-xs text-slate-400">每位學員取各款遊戲最高紀錄代表上榜，以水平長條比例呈現前 3 名表現</p>
+          <h2 class="text-lg font-black text-white">各遊戲排行榜</h2>
+          <p class="text-xs text-slate-400">星速卡丁依各賽道最快完賽時間排名，其他遊戲取個人最高分。</p>
         </div>
         <span class="px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-[11px] font-mono font-bold text-amber-300">
           BAR LEADERBOARD · TOP 3
@@ -273,7 +273,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-lg font-black text-white">完整遊玩紀錄明細</h2>
-            <p class="text-xs text-slate-400">彙整本機與 GAS 試算表同步紀錄，保留原始欄位；可依遊戲篩選，並依分數由高至低排列</p>
+            <p class="text-xs text-slate-400">彙整本機與 GAS 試算表同步紀錄，保留原始欄位；切換至星速卡丁可依完賽時間查看紀錄</p>
           </div>
           <select id="historyFilterSelect" class="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-bold text-slate-200">
             <option value="ALL">全部遊戲</option>
@@ -341,7 +341,7 @@
       var PROFILE_COOKIE_KEY = 'laps_student_profile_v1';
 
       var GAME_SLOTS = [
-        { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '化身虎斑貓、黃金獵犬，或駕駛 F1 挑戰十條賽道！競速、道具賽都能單人或 2～4 人連線，開氮氣甩尾可加快蓄能。', href: './star-kart.html?v=paws95f205' },
+        { id: 'star-kart', category: '3d', title: '星速卡丁 Star Kart', tag: '3D 賽車 · 觸控支援', desc: '化身虎斑貓、黃金獵犬，或駕駛 F1 挑戰十條賽道！競速、道具賽都能單人或 2～4 人連線，最多儲存兩格氮氣，挑戰各賽道最快時間。', href: './star-kart.html?v=pawtime6' },
         { id: 'heroes-jungle', category: '3d', title: '龍安英雄 星冕獵境', tag: '3D 推塔 · 線上 3v3', desc: '單人或 2～6 人連線，輸入房號分隊推塔、爭奪龍皇，空位由 AI 補齊。支援手機平板橫式。', href: './LonganJungle.html' },
         { id: 'feather', category: '3d', title: '羽球旋風 Feather Rush', tag: '3D 羽球 · 2～4 人連線', desc: '在龍安國小選角上場！練習高遠球、放小球和跳殺，挑戰單打或雙打。', href: './Feather.html' },
         { id: 'basket-rush', category: '3d', title: '決勝一投 Basket Rush', tag: '3D 籃球 · 2–6 人連線', desc: '用房號邀朋友打 3V3，空位由電腦補上。突破、傳球、跨步上籃，搶先得 11 分！另有投籃練習、30 個生涯關卡和數學挑戰。', href: './BasketRush.html' },
@@ -534,6 +534,7 @@
           if (rawId.indexOf('voxel') >= 0) return 'voxel-survivor';
           return rawId;
         }
+        if (/星速卡丁|Star Kart/i.test(rawName)) return 'star-kart';
         if (rawName.indexOf('星冕獵境')>=0) return 'heroes-jungle';
         if (rawName.indexOf('龍安英雄')>=0) return 'heroes';
         if (rawName.indexOf('羽球旋風')>=0) return 'feather';
@@ -867,16 +868,85 @@ function ranking(row,game){
           var stage=e.關卡==='爆破行動'?2:['先遣巡防','陣地防衛','最後防線'].indexOf(e.關卡);
           var difficulty=['新兵','標準','精英'].indexOf(e.難度);
           if(e.關卡!=='個人對戰')percent+=Math.max(0,stage)*10+Math.max(0,difficulty)*15;
-        }else if(game==='star-kart'){
-          var level=['晴空海岸','櫻花山道','赤岩峽谷','極光雪境','霓虹之都','翠竹雲嶺','熔火環礁'].indexOf(e.賽道||e.track||row.track);
-          if(level<0)level=Number(e.星級||row.wave)-1;
-          if(Number.isInteger(level)&&level>=0&&level<7)percent+=level*10;
         }else return {score:raw,label:''};
         return {score:Math.round(raw*percent/100),label:'原分 '+raw.toLocaleString()+' × '+(percent/100).toFixed(2)};
       }
       function rankNote(id){
-        var note=id==='dead-signal'?'先遣巡防加 0%、陣地防衛加 10%、最後防線與爆破行動加 20%，新兵、標準、精英再加 0%、15%、30%。個人對戰維持原分。':id==='star-kart'?'一星維持原分，每多一星加 10%，最高加 60%。':'';
+        var note=id==='dead-signal'?'先遣巡防加 0%、陣地防衛加 10%、最後防線與爆破行動加 20%，新兵、標準、精英再加 0%、15%、30%。個人對戰維持原分。':'';
         return note?'<div class="mt-2 text-xs text-teal-200">加權排名 · '+note+' 缺少資料的項目不加成。</div>':'';
+      }
+
+      var kartRoutes=['晴空海岸','櫻花山道','赤岩峽谷','極光雪境','霓虹之都','翠竹雲嶺','熔火環礁','龍安雲橋','風車高地','星港環線'];
+      var kartCourse='',kartRule='';
+      function kartResult(row) {
+        var e=row.extraFields||{};
+        var track=String(e.賽道||e.track||row.track||row.賽道||'').trim();
+        if(!track) track=kartRoutes[Number(e.星級||row.wave)-1]||'';
+        var rule=e.賽制||row.賽制||(row.mode==='items'?'道具賽':['solo','duo','multi'].indexOf(row.mode)>=0?'競速賽':'');
+        var laps=e.laps||row.laps;
+        var elapsed=Number(e.timeMs||row.timeMs||e.TimeMs||row.TimeMs||0);
+        var ms=Math.round(elapsed>0?elapsed:row.durationSec*1000);
+        var exact=elapsed>0||!Number.isInteger(Number(row.durationSec));
+        if (row.finished===false||e.finished===false||e.完賽===false||e.完賽==='否'||row.dnf||e.dnf||
+          /未完賽|棄賽|DNF/i.test([row.status,e.status,e.完賽].join(' '))||
+          (laps!=null&&Number(laps)!==3)||!Number.isSafeInteger(ms)||ms<=0) ms=0;
+        return {track:track,rule:rule,ms:ms,exact:exact};
+      }
+      function kartClock(result) {
+        if(!result.ms) return '—';
+        var ms=result.ms;
+        return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')+
+          (result.exact?'.'+String(ms%1000).padStart(3,'0'):'');
+      }
+      function kartLeaderboard(rows,title) {
+        var results=[],counts=Object.create(null);
+        rows.forEach(function(row){
+          var r=kartResult(row);
+          if(!r.ms||kartRoutes.indexOf(r.track)<0)return;
+          r.name=String(row.studentName||'訪客').trim()||'訪客';
+          var sid=String(row.studentId||'').trim().toLowerCase();
+          r.key=sid&&sid!=='guest'?'id:'+sid:'name:'+r.name.toLowerCase();
+          results.push(r);
+          counts[r.track]=(counts[r.track]||0)+1;
+        });
+        if(!kartCourse) kartCourse=counts['龍安雲橋']?'龍安雲橋':kartRoutes.find(function(t){return counts[t]})||'';
+        var course=kartCourse||'龍安雲橋';
+        var best=new Map(),runs=0;
+        results.forEach(function(r){
+          if(r.track!==course||(kartRule&&r.rule!==kartRule))return;
+          runs++;
+          var last=best.get(r.key);
+          if(!last||r.ms<last.ms||(r.ms===last.ms&&r.exact&&!last.exact))best.set(r.key,r);
+        });
+        var top=Array.from(best.values()).sort(function(a,b){return a.ms-b.ms||a.name.localeCompare(b.name,'zh-Hant')}).slice(0,3);
+        var opts=kartRoutes.map(function(t){return '<option '+(course===t?'selected ':'')+'value="'+t+'">'+t+' · '+(counts[t]||0)+'</option>'}).join('');
+        var rules=['','競速賽','道具賽'].map(function(t){return '<option '+(kartRule===t?'selected ':'')+'value="'+t+'">'+(t||'全部賽制')+'</option>'}).join('');
+        var place=0;
+        var list=top.map(function(r,i){
+          if(!i||r.ms!==top[i-1].ms)place=i+1;
+          return '<div style="display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #273651;font-size:14px">'+
+            '<b style="color:'+['#ffd267','#d1e3fb','#ffa778'][place-1]+'">0'+place+'</b>'+
+            '<span class="truncate" style="flex:1;color:white">'+esc(r.name)+'</span>'+
+            '<b style="font:700 16px monospace;color:'+(place===1?'#ffe18b':'#a2f5eb')+'">'+kartClock(r)+'</b></div>';
+        }).join('');
+        var field='padding:7px 4px;min-width:0;max-width:100%;background:#112234;border:1px solid #395066;border-radius:8px;color:#e5f8ff;font-size:13px';
+        return '<div id="kartRanking" class="arcade-panel rounded-2xl p-4" style="border-top:2px solid #59dfcf">'+
+          '<div class="flex justify-between items-center gap-2"><h3 class="text-sm font-black text-white">'+esc(title)+'</h3><span class="font-bold text-xs text-teal-300">三圈計時</span></div>'+
+          '<div style="display:grid;grid-template-columns:1.45fr 1fr;gap:6px;margin:10px 0">'+
+          '<select id="kartCourse" aria-label="選擇計時賽道" style="'+field+'">'+opts+'</select>'+
+          '<select id="kartRule" aria-label="篩選賽制" style="'+field+'">'+rules+'</select></div>'+
+          '<div class="text-xs text-slate-400">每人取最快一場 · '+runs+' 場完賽</div>'+
+          (list||'<div class="py-4 text-sm text-slate-400">這個組合還沒有完賽紀錄</div>')+'</div>';
+      }
+      function bindKartBoard(){
+        var course=document.getElementById('kartCourse'),rule=document.getElementById('kartRule');
+        if(!course||!rule)return;
+        course.onchange=rule.onchange=function(){
+          kartCourse=course.value;kartRule=rule.value;
+          var id=this.id;
+          renderLeaderboardGrid();
+          document.getElementById(id).focus({preventScroll:true});
+        };
       }
 
       function renderLeaderboardGrid() {
@@ -895,6 +965,7 @@ function ranking(row,game){
             }
           }
 
+          if(game.id==='star-kart'){html+=kartLeaderboard(rows,game.title);continue;}
           var bestObj = {};
           var bestKeys = [];
 
@@ -980,6 +1051,7 @@ function ranking(row,game){
         }
 
         grid.innerHTML = html;
+        bindKartBoard();
       }
 
       function ensureHistoryFilterOptions() {
@@ -1002,15 +1074,22 @@ function ranking(row,game){
         var filtered = state.history.filter(function (r) {
           return currentFilter === 'ALL' || normalizeGameId(r) === currentFilter;
         });
-        filtered.sort(compareRecordsByScore);
+        var kartOnly=currentFilter==='star-kart';
+        if(kartOnly)filtered.sort(function(a,b){return (kartResult(a).ms||Infinity)-(kartResult(b).ms||Infinity)});
+        else filtered.sort(compareRecordsByScore);
 
         var standardColumns = [
           { key:'timestamp', label:'時間' }, { key:'studentName', label:'學員' },
           { key:'studentId', label:'學號' }, { key:'seat', label:'座號' },
           { key:'gameName', label:'遊戲' }, { key:'score', label:'得分' },
-          { key:'wave', label:'波次／年級' }, { key:'durationSec', label:'秒數' },
+          { key:'wave', label:'波次／年級' }, { key:'durationSec', label:'用時' },
           { key:'status', label:'狀態' }, { key:'clientRecordId', label:'紀錄 ID' }
         ];
+        if(kartOnly){
+          standardColumns=standardColumns.filter(function(c){return c.key!=='score'});
+          standardColumns.find(function(c){return c.key==='durationSec'}).label='完賽時間';
+          standardColumns.find(function(c){return c.key==='wave'}).label='賽道名稱';
+        }
         var aliases = {
           Timestamp:1, timestamp:1, time:1, 'Taiwan Time':1, TaiwanTime:1, taiwanTime:1,
           Score:1, StudentId:1, StudentName:1, StudentNam:1, Seat:1, GameId:1,
@@ -1056,9 +1135,9 @@ function ranking(row,game){
             if (c.key === 'timestamp' && rec.taiwanTime) value = rec.taiwanTime;
             if (value === undefined || value === null || value === '') value = '—';
             if (c.key === 'timestamp') value = String(value).replace('T',' ').slice(0,19);
-            if (c.key === 'score') value = toSafeNumber(value,0).toLocaleString();
-            if (c.key === 'wave') value = toSafeNumber(value,1);
-            if (c.key === 'durationSec') value = toSafeNumber(value,0) + 's';
+            if (c.key === 'score') value = normalizeGameId(rec)==='star-kart'?'—':toSafeNumber(value,0).toLocaleString();
+            if (c.key === 'wave') value = kartOnly?(kartResult(rec).track||'—'):toSafeNumber(value,1);
+            if (c.key === 'durationSec') value = normalizeGameId(rec)==='star-kart'?kartClock(kartResult(rec)):toSafeNumber(value,0)+'s';
             var cls = 'py-2.5 px-3 text-slate-300 whitespace-nowrap';
             if (c.key === 'timestamp' || c.key === 'durationSec') cls += ' font-mono text-xs text-slate-400';
             if (c.key === 'studentName') cls += ' font-bold text-white';
@@ -1093,7 +1172,7 @@ function ranking(row,game){
 
         var headings = {
           games: { title: '遊戲選擇', sub: '依類型找遊戲，或搜尋遊戲名稱與學習主題。' },
-          leaderboard: { title: '各遊戲排行榜', sub: '檢視每款遊戲前 3 名高分與水平長條圖比例對照' },
+          leaderboard: { title: '各遊戲排行榜', sub: '檢視各遊戲前三名，星速卡丁可切換賽道與賽制' },
           history: { title: '完整遊玩紀錄明細', sub: '檢視所有學員的遊玩歷程與同步狀態' }
         };
         var info = headings[next] || headings.games;

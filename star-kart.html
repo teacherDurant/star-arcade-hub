@@ -72,6 +72,15 @@ header button{flex-shrink:0}
 #hero .choice output{font-size:.95em}
 @media(max-height:530px) and (orientation:landscape){#hero{top:40%;font-size:8.5vh}#special{margin-top:.55em}#hero #garage{font-size:clamp(11px,2.65vh,14px)}#hero #startRow{margin-top:1.8vh}#hero #tune{margin-top:1.6vh}}
 @media(orientation:portrait){#hero{top:9%;font-size:min(10.5vw,5vh)}#swivel{top:42%}}
+#slideUI #gas{display:flex;flex-direction:column;gap:5px;justify-content:center;align-items:stretch;min-width:clamp(102px,13vw,158px);padding:6px 12px;border-radius:15px;font-variant-numeric:tabular-nums}
+#gas b{color:#aefff9;margin-left:5px}
+#gas .cells{display:flex;gap:4px;transform:skewX(-15deg)}
+#gas i{flex:1;height:7px;border-radius:2px;background:linear-gradient(90deg,#39f2ff var(--fill),#526581 var(--fill))}
+#gas i.ready{background:linear-gradient(90deg,#ff9625,#fff38b);box-shadow:0 0 7px #ff9737}
+#slideUI #gas.hot{border-color:#ffe785;box-shadow:0 0 13px #ff910068}
+#gas.hot b{color:#ffed80}
+@media(max-height:400px){#slideUI #gas{gap:4px;min-width:97px;padding:5px 8px}#slideUI button{min-height:40px}}
+
 </style>
 <body><style>
 /* Keep scrolling and simultaneous game controls, without double-tap zoom. */
@@ -1461,37 +1470,94 @@ const Fleet=(()=>{
   })
  }
  function runner(h,key,detail){
-  const near=runnerGeometry(key,0),far=runnerGeometry(key,1)
-  const mat=pet(key,0)[1].clone()
-  // Separate uniforms per racer, one shared shader program. No per-frame vertex uploads.
-  const strideValue=new T.Vector4(),mood=new T.Vector4()
+  const near=runnerGeometry(key,0),far=runnerGeometry(key,1),mat=pet(key,0)[1].clone()
+  const strideValue=new T.Vector4(),mood=new T.Vector4(),poseValue=new T.Vector4()
+  const paws=Array.from({length:4},()=>new T.Vector4())
+  // Compute a contact trajectory just four times per runner. Keep geometry resident on the GPU.
   mat.onBeforeCompile=shader=>{
-   shader.uniforms.gaitState={value:strideValue}
-   shader.uniforms.mood={value:mood}
-   shader.vertexShader='uniform vec4 gaitState,mood; attribute vec4 stride; attribute vec2 parts;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   Object.assign(shader.uniforms,{gaitState:{value:strideValue},mood:{value:mood},torso:{value:poseValue},paws:{value:paws}})
+   shader.vertexShader='uniform vec4 gaitState,mood,torso,paws[4];attribute vec4 stride; attribute vec2 parts;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
-    float leg=stride.x, paw=stride.y, fore=stride.z, side=stride.w;
-    float phase=gaitState.x, runAmount=gaitState.y, jump=gaitState.z, lean=gaitState.w;
-    float beat=phase+fore*3.14+side*0.46;
-    float swing=sin(beat), liftPaw=max(0.,-cos(beat));
-    float hop=0.063*(1.0-cos(phase*2.0));
-    float breath=sin(mood.x*2.35)*0.017;
-    float stepHeight=(.33*liftPaw+.11*swing*swing);
-    float sway=sin(mood.x*3.5+position.z*1.9);
-    transformed.z+=leg*(swing*.59*runAmount+(1.-2.*fore)*jump*.47);
-    transformed.y+=paw*(stepHeight*runAmount+jump*.28);
-    transformed.y+=(1.-paw)*(hop*runAmount+breath*(1.-runAmount)-.13*mood.y);
-    transformed.x+=(1.-leg)*(-lean*.145+.035*sin(phase)*runAmount);
-    transformed.z-=parts.y*(.125*runAmount+.042*sin(mood.x*1.5));
-    transformed.y+=parts.y*(.06*sin(phase+.7)*runAmount-.13*runAmount+.018*sway);
-    transformed.x+=parts.y*(.055*sin(mood.x*1.5)-.052*lean);
-    transformed.x+=parts.x*(.32*sway+.23*lean);
-    transformed.y+=parts.x*(.13*cos(mood.x*3.5+position.z)+.16*runAmount);
+    float leg=stride.x, pad=stride.y, fore=stride.z, side=.5+.5*stride.w;
+    float tail=parts.x, head=parts.y, weight=1.-leg;
+    vec4 paw=mix(mix(paws[0],paws[1],side),mix(paws[2],paws[3],side),fore);
+    float shoulder=1.-smoothstep(-.82,.81,position.z);
+    float bend=4.*leg*(1.-leg);
+    float rib=4.*shoulder*(1.-shoulder);
+    transformed.z+=paw.x*leg+paw.z*bend+weight*torso.z*position.z*.058;
+    transformed.y+=pad*paw.y+bend*.22*paw.y;
+    transformed.x+=paw.w*leg;
+    transformed.y+=weight*(mix(torso.x,torso.y,shoulder)-rib*torso.z*.096);
+    transformed.x+=weight*(gaitState.w*-.176+.035*torso.z*shoulder);
+    transformed.y+=head*mood.y;
+    transformed.x+=head*(mood.z-.08*gaitState.w);
+    transformed.z-=head*(.095*gaitState.y+.05*torso.z);
+    float wave=sin(mood.x+position.z*1.66);
+    transformed.x+=tail*(mood.w*wave+.27*gaitState.w);
+    transformed.y+=tail*(.13*cos(mood.x+position.z)+.12*gaitState.y+torso.w);
    `)
   }
-  const meshBody=new T.Mesh(near,mat)
-  h.position.y=.98;h.add(meshBody);detail.push([meshBody,near,far])
-  return {strideValue,mood,phase:0,last:0}
+  h.position.y=.98;h.add(new T.Mesh(near,mat));detail.push([h.children[0],near,far])
+  return {strideValue,mood,poseValue,paws,phase:0,clock:0,last:0,cat:key==='cat',lean:0,pace:0,epoch:-1}
+ }
+ function animateRunner(c,t,menu,podium){
+  const a=c.animal,cat=a.cat,dt=min(.066,max(0,(t-a.last)*.001)),idle=menu||podium||c.done
+  a.last=t
+  if(a.epoch!==run||idle){a.epoch=run;a.lean=a.pace=0;a.phase=0}
+  const speed=idle?0:c.v||0,slide=idle?0:c.slide||0
+  const air=(!idle&&c.air&&c.span)?sin(pi*min(1,c.air/c.span)):0
+  const ground=1-air
+  if(state!=='pause'){
+   a.lean+=((idle?0:max(-1,min(1,c.vx*.065+slide*.51)))-a.lean)*(1-Math.exp(-dt*12))
+   a.pace+=(ramp(speed/13)-a.pace)*(1-Math.exp(-dt*15))
+   a.phase=(a.phase+dt*(cat?1.55:1.35)*min(2.82,speed*.055+.96)*(.46+.54*ground))%1
+   a.clock+=dt
+  }
+  const time=a.clock+c.id*.55,fast=ramp((speed-9)/22),amount=a.pace*ground
+  const cycle=2*pi*a.phase,flex=sin(cycle-.51)*amount,hop=(.5-.5*cos(cycle*2-.4))*amount
+  const sink=idle?0:min(1,(c.bounce||0)*3.6)
+  const breath=.021*sin(time*2.55)*(1-amount)
+  let back=breath+hop*.087-.057*flex-.135*sink
+  let chest=breath*1.3+hop*.073+.065*flex-.17*sink-abs(slide)*.13
+  let nose=breath-.048*flex-.069*hop-.098*amount,turn=.037*sin(time*1.8),tail=.088,joy=0,wave=0
+  if(podium){
+   const age=max(0,(t-ceremony.start)*.001-c.id*.042),u=age%(cat?3.25:2.85)
+   // Anticipation, extension, flight and recovery. Keep the paws planted during the bow.
+   const bow=ramp(u/.29)*(1-ramp((u-.29)/.16))
+   const leap=(start,duration)=>{const p=max(0,min(1,(u-start)/duration));return 4*p*(1-p)}
+   joy=cat?leap(.39,.56):leap(.36,.46)+.66*leap(.88,.40)
+   wave=cat?ramp((u-1.16)/.32)*(1-ramp((u-2.46)/.35)):0
+   const bounce=leap(cat?.95:1.28,.21)
+   back+=.072*bow-.131*bounce
+   chest+=.16*joy-(cat?.22:.39)*bow-.17*bounce+.104*wave
+   nose+=.15*joy+.13*wave+.078*sin(age*7)
+   turn+=.129*sin(age*3.9)
+   tail+=.26+.09*sin(age*6)
+   c.h.position.y=c.baseHy+joy*(cat?.60:.49)
+   c.h.rotation.z=-.073*wave+.045*sin(age*5)
+  }else{
+   c.h.position.y=c.baseHy
+   c.h.rotation.z=-a.lean*.032
+  }
+  // Blend diagonal trot into a lead/trailing gallop. Ground contact moves rearwards;
+  // in recovery the wrist or hock flexes and the toes clear the road.
+  for(let j=0;j<4;j++){
+   const fore=j>=2,side=j%2?1:-1
+   const lag=(fore?.5:0)+side*(.25-fast*(cat?.193:.173))
+   const ph=(a.phase+lag+1)%1,contact=.48-.17*fast
+   const swing=max(0,(ph-contact)/(1-contact)),lift=sin(pi*swing)
+   const reach=ph<contact?ph/contact*2-1:cos(pi*swing)
+   const amplitude=(cat?.51:.54)*(.63+.37*fast)*(1-.23*abs(slide))
+   const salute=j===3?wave:0
+   const z=amount*reach*amplitude+(fore?-1:1)*(.49*air+.17*joy)-.53*salute
+   const y=amount*lift*lift*(fore?.344:.307)+.28*air+.21*joy+salute*(.49+.075*sin(time*14))
+   const knee=(fore?1:-1)*(.115*amount*lift+.08*air+.09*salute)
+   a.paws[j].set(z,y,knee,side*(.058*lift*amount+.08*air)+slide*(fore?-.084:.13)+salute*(.154+.146*sin(time*12)))
+  }
+  a.strideValue.set(a.phase,amount,air,a.lean)
+  a.poseValue.set(back,chest,flex,tail)
+  a.mood.set(time*(podium?(cat?6:11):cat?3.45:5.7),nose,turn,podium?(cat?.46:.77):cat?.28:.44)
+  c.h.rotation.x=0;c.h.rotation.y=-a.lean*.051
  }
  function make(id,color,skin,body){
   const key=['bull','red','cat','gold'][body-4],petCar=body>=6
@@ -1506,21 +1572,10 @@ const Fleet=(()=>{
   // Cars still have track coordinates here. Only race views may select the distance LOD.
   const low=!podium&&!menu&&c!==me&&(c.root.position.distanceToSquared(me.root.position)>12*12||(!c.badge&&state==="run"))
   if(c.low!==low){c.low=low;for(const [m,near,far] of c.detail)m.geometry=low?far:near}
-  if(c.animal){
-   const a=c.animal,dt=min(.075,max(0,(t-a.last)*.001)),idle=menu||podium||c.done
-   a.last=t
-   const speed=idle?0:c.v||0,lean=idle?0:max(-1,min(1,(c.vx||0)*.083))
-   const jump=!idle&&c.air&&c.span?sin(pi*min(1,c.air/c.span)):0
-   if(state==='run'&&!idle)a.phase=(a.phase+dt*(6+min(28,speed*.51)))%(2*pi)
-   a.strideValue.set(a.phase,ramp(speed/15)*(1-jump),jump,lean)
-   a.mood.set(t*.001+c.id*.6,idle?0:min(1,(c.bounce||0)*3),0,0)
-   c.h.rotation.set(0,-lean*.046,-lean*.031)
-   c.h.position.y=c.baseHy
-  }
+  if(c.animal)animateRunner(c,t,menu,podium)
  }
  return {make,pose}
 })()
-
 
 function kart(id,color,skin=0,body=0){if(body>=4)return Fleet.make(id,color,skin,body)
 let root=group(scene),g=group(root),tyres=[]
@@ -1754,10 +1809,62 @@ function tour(j){
   }
  }
 }
+// Local, non-musical effects. Keep a single wind loop and a single skid loop.
+const pawAudio=(()=>{
+ let bus,noise,drift,wind,epoch=-1,lastBoost=0,lastSlide=0,lastHit=-10
+ function voice(type,q){
+  const src=audio.createBufferSource(),eq=audio.createBiquadFilter(),amp=audio.createGain()
+  src.buffer=noise;src.loop=true;eq.type=type;eq.Q.value=q;amp.gain.value=0
+  src.connect(eq).connect(amp).connect(bus);src.start()
+  return {src,eq,amp}
+ }
+ function setup(){
+  bus=audio.createGain();bus.gain.value=0;bus.connect(audio.destination)
+  noise=audio.createBuffer(1,audio.sampleRate>>1,audio.sampleRate)
+  const data=noise.getChannelData(0)
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+  drift=voice('bandpass',2.9);wind=voice('lowpass',.8)
+ }
+ function swoop(start,end,length,level,delay=0,type='sine'){
+  const at=audio.currentTime+delay,o=audio.createOscillator(),v=audio.createGain()
+  o.type=type;o.frequency.setValueAtTime(start,at);o.frequency.exponentialRampToValueAtTime(end,at+length)
+  v.gain.setValueAtTime(.0001,at);v.gain.exponentialRampToValueAtTime(level,at+.014)
+  v.gain.exponentialRampToValueAtTime(.0001,at+length)
+  o.connect(v).connect(bus);o.start(at);o.stop(at+length+.01)
+ }
+ function off(){if(bus){bus.gain.cancelScheduledValues(audio.currentTime);bus.gain.setTargetAtTime(0,audio.currentTime,.012)}}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)off()})
+ window.addEventListener('pagehide',off)
+ function update(t){
+  const active=audio&&state==='run'&&!document.hidden&&!muted&&!me.done&&me.animal
+  if(!active){if(bus&&bus.gain.value>.0001)off();return}
+  if(!bus)setup()
+  const now=audio.currentTime,cat=me.animal.cat
+  if(epoch!==run){epoch=run;lastBoost=lastSlide=0;lastHit=-10}
+  const slide=!me.air&&me.v>10?abs(me.slide||0):0,boost=me.turbo||0
+  if(slide>.28&&lastSlide<=.28&&now-lastHit>.21){
+   lastHit=now
+   if(cat){swoop(1720,515,.167,.075);swoop(2430,850,.123,.05,.047)}
+   else{swoop(184,62,.17,.119,0,'triangle');swoop(138,46,.144,.099,.078,'triangle')}
+  }
+  if(boost>lastBoost+.35){
+   if(cat){swoop(392,1430,.19,.117,0,'triangle');swoop(1160,548,.369,.079,.117)}
+   else{swoop(175,61,.235,.165,0,'triangle');swoop(148,319,.28,.117,.045,'triangle');swoop(309,88,.29,.112,.154,'triangle')}
+  }
+  lastBoost=boost;lastSlide=slide
+  bus.gain.setTargetAtTime(.87,now,.015)
+  drift.eq.frequency.setTargetAtTime((cat?2400:740)+me.v*(cat?25:10)+sin(t*.033)*165,now,.033)
+  drift.amp.gain.setTargetAtTime(slide*(cat?.26:.49),now,.05)
+  wind.eq.frequency.setTargetAtTime((cat?1850:720)+me.v*11+175*sin(t*.017),now,.05)
+  wind.amp.gain.setTargetAtTime(boost?(cat?.182:.29):0,now,.056)
+ }
+ return {update}
+})()
+
 let skid
 function tyreSound(t){
  if(!audio)return
- let level=!muted&&!document.hidden&&state==='run'&&!me.done&&!me.air&&me.v>10?abs(me.slide||0):0
+ let level=!me.animal&&!muted&&!document.hidden&&state==='run'&&!me.done&&!me.air&&me.v>10?abs(me.slide||0):0
  if(!skid){
   if(level<.15)return
   const buf=audio.createBuffer(1,audio.sampleRate, audio.sampleRate),data=buf.getChannelData(0)
@@ -1917,6 +2024,84 @@ const raceFX=(()=>{
  const puffs=Array.from({length:count},()=>({age:1,pos:new V()}))
  let mi=0,si=0,last=0,epoch=-1
  function put(m,k){stamp.updateMatrix();m.setMatrixAt(k,stamp.matrix)}
+  // Four bounded instance pools for the whole field, including online duplicates.
+ const petFX=(()=>{
+  const slots=low?14:26
+  function brush(cat,boost){
+   const edge=cat?'#26efff':'#ffae27',base=cat?'#6631ee':'#ff4a0a'
+   const mat=paint(128,128,x=>{
+    x.lineCap='round';x.lineJoin='round'
+    if(boost){
+     let grad=x.createLinearGradient(0,0,0,128)
+     for(let [y,c] of [[0,'#ffffff00'],[.12,'#fff'],[.41,edge],[.69,base+'cc'],[1,base+'00']])grad.addColorStop(y,c)
+     x.shadowBlur=11;x.shadowColor=edge;x.fillStyle=grad
+     for(let i=0;i<3;i++){
+      x.beginPath();x.moveTo(23+i*32,0)
+      x.quadraticCurveTo(28+i*32,43,cat?102-39*i:48+i*17,128-i*8)
+      x.quadraticCurveTo(68+i*24,52,46+i*31,0);x.fill()
+     }
+     x.fillStyle='#fffde1';x.beginPath();x.moveTo(52,10);x.lineTo(69,80);x.lineTo(78,13);x.fill()
+    }else{
+     x.shadowBlur=11;x.shadowColor=base
+     if(cat){
+      for(let j=0;j<3;j++){
+       x.beginPath();x.moveTo(6,54+j*30);x.quadraticCurveTo(67,62+j*30,121,5+j*30)
+       x.quadraticCurveTo(88,70+j*30,6,54+j*30)
+       x.lineWidth=8;x.strokeStyle=base;x.stroke();x.fillStyle=edge;x.fill()
+       x.beginPath();x.moveTo(14,54+j*30);x.quadraticCurveTo(73,59+j*30,115,11+j*30)
+       x.lineWidth=3;x.strokeStyle='#edffff';x.stroke()
+      }
+     }else{
+      x.fillStyle='#fff2a9';x.strokeStyle='#fe6612';x.lineWidth=7
+      for(let j=0;j<5;j++){
+       x.beginPath()
+       if(j===4){x.moveTo(25,91);x.bezierCurveTo(37,48,87,48,103,91);x.bezierCurveTo(105,119,75,102,65,103);x.bezierCurveTo(54,102,25,119,25,91)}
+       else x.ellipse(22+j*28,j===1||j===2?29:47,10,14,(j-1.5)*.34,0,2*pi)
+       x.stroke();x.fill()
+      }
+     }
+    }
+   })
+   mat.toneMapped=false;return pool(mat,boost?12:slots)
+  }
+  const claw=brush(true,false),paw=brush(false,false),comet=brush(true,true),sun=brush(false,true)
+  const pools=[claw,paw,comet,sun]
+  const dots=Array.from({length:slots},()=>({age:2,p:new V(),q:new T.Quaternion()}))
+  let k=0
+  function clear(){for(const m of pools)m.count=0}
+  function emit(c,t){
+   const cat=c.animal.cat,lateral=c.slide||0,boost=c.turbo>0
+   if(abs(lateral)>.26&&!c.air&&c.v>10&&t-(c.traceTime||0)>(low?85:62)){
+    const p=dots[k++%slots];p.cat=cat;p.age=0;p.sign=lateral>0?1:-1
+    p.p.set((cat?.56*p.sign:(k%2?.39:-.39)),.105,1.05).applyMatrix4(c.g.matrixWorld)
+    c.g.getWorldQuaternion(p.q);c.traceTime=t
+   }
+   if(boost){
+    const m=cat?comet:sun,phase=t*.012+c.id*1.37
+    for(const d of [-1,1]){
+     const w=sin(phase+d),length=(cat?3.25:2.94)+.37*w
+     stamp.position.set(d*(.65+.13*w),.45+.14*w,1.03+length*.39).applyMatrix4(c.g.matrixWorld)
+     c.g.getWorldQuaternion(stamp.quaternion);stamp.rotateY(-d*.11);stamp.rotateX(-pi/2);stamp.rotateY(d*(cat?.54:.27))
+     stamp.scale.set(cat?.72:1.02,length,1)
+     put(m,m.count++)
+    }
+   }
+  }
+  function finish(dt){
+   for(const p of dots){
+    if(p.age>=.43)continue
+    p.age+=dt
+    const fade=max(0,1-p.age/.43),m=p.cat?claw:paw
+    stamp.position.copy(p.p);stamp.quaternion.copy(p.q);stamp.rotateX(-pi/2)
+    stamp.rotateZ(p.sign*(p.cat?.33:.15));const size=(p.cat?1.75:1.20)*Math.sqrt(fade)
+    stamp.scale.set(size,size,1);put(m,m.count++)
+   }
+   for(const m of pools)if(m.count)m.instanceMatrix.needsUpdate=true
+  }
+  function reset(){clear();for(const p of dots)p.age=2}
+  return {clear,emit,finish,reset}
+ })()
+
  const streaks=paint(640,360,c=>{
  c.translate(320,180);c.scale(1.78,1)
  for(let i=0;i<110;i++){
@@ -1929,17 +2114,18 @@ const raceFX=(()=>{
  return t=>{
  const active=state==='run'
  if(!active||run!==epoch){
- tracks.count=smoke.count=fire.count=mi=si=0;epoch=run
+ petFX.reset();tracks.count=smoke.count=fire.count=mi=si=0;epoch=run
  for(const p of puffs)p.age=1
  for(const c of cars)c.printing=false
  overlay.hidden=true
  if(!active)return
  }
  const dt=min(.1,(t-last)*.001);last=t
- let inked=false;fire.count=smoke.count=0
+ let inked=false;petFX.clear();fire.count=smoke.count=0
  for(const c of cars){
  if(!c.root.visible||c.root.position.distanceToSquared(me.root.position)>3600){c.printing=false;continue}
  c.g.updateWorldMatrix(true,false)
+ if(c.animal){petFX.emit(c,t);continue}
  if(!c.air&&abs(c.slide||0)>.28&&c.v>10){
  c.foot??=[new V(),new V()]
  if(!c.printing||abs(c.s-c.markAt)>.52){
@@ -1978,7 +2164,7 @@ const raceFX=(()=>{
  let w=(1.05+3.4*p.age)*min(1,max(0,(.68-p.age)*4))
  stamp.scale.set(w,w,1);put(smoke,smoke.count++)
  }
- if(inked)tracks.instanceMatrix.needsUpdate=true
+ petFX.finish(dt);if(inked)tracks.instanceMatrix.needsUpdate=true
  if(smoke.count)smoke.instanceMatrix.needsUpdate=true
  if(fire.count)fire.instanceMatrix.needsUpdate=true
  overlay.hidden=!me.turbo
@@ -2092,7 +2278,7 @@ roadMats.push(banner);mesh(arch,new T.PlaneGeometry(),banner,0,6.8,-.43,16,1.82,
 for(let i=0;i<24;i++)for(let k=0;k<3;k++)box(arch,(i+k)%2?white:ink,(i-11.5)*.625,.032,k*.625,.627,.025,.63)
 if(j===7){stage.extras=courtyard();bridge()}else tour(j);landmarks(j);horizon(j);batch(stage)
 Array.from($('tracks').children).forEach((b,i)=>b.classList.toggle('selected',i===j))
-$('info').textContent=Math.round(L)+' m　·　'+'雙跳台 · 隧道捷徑'+'　·　3 圈　·　排名 ×'+(1+j*.1).toFixed(1)
+$('info').textContent=Math.round(L)+' m　·　'+'雙跳台 · 隧道捷徑'+'　·　3 圈　·　計時排名'
 const bar=$('tracks'),card=bar.children[j];if(card)bar.scrollLeft+=card.getBoundingClientRect().left-bar.getBoundingClientRect().left+(card.offsetWidth-bar.clientWidth)/2
 cars.forEach(c=>c.root.visible=!c.id)
 }
@@ -2221,7 +2407,7 @@ function trigger(c){
  for(const o of free){o.threat=k;o.due=elapsed+delayFor(k);o.sender=c.id}
  }
  c.held=0;notifyCar(c,loot[k]+'！');soundEvent(c,k)
- if(k===1){c.slow=0;c.turbo=2.35;c.v=max(c.v,47)}
+ if(k===1){c.slow=0;c.turbo=max(2.35,c.turbo);c.v=max(c.v,47)}
  if(k===2){c.shield=7;c.slow=0}
 }
 function resolveHit(c){
@@ -2230,7 +2416,7 @@ function resolveHit(c){
  if(absorb(c)){notifyCar(sender,'對手擋下攻擊');return}
  c.slow=[0,0,0,1.45,.85,1.15,1.55,.95][k]
  c.turbo=0;c.v*=[0,0,0,.42,.72,.52,.34,.65][k]
- if(k===7&&!sender.done){sender.turbo=1.6;sender.slow=0;sender.v=max(42,sender.v)}
+ if(k===7&&!sender.done){sender.turbo=max(1.6,sender.turbo);sender.slow=0;sender.v=max(42,sender.v)}
  notifyCar(c,'遭'+loot[k]+'擊中');soundEvent(c,9)
  notifyCar(sender,k===7?'吸速成功，推進！':'命中車手！')
 }
@@ -2362,7 +2548,7 @@ function showWinners(t){
   const c=ceremony.top[i]
   c.root.position.set(places[i],120+steps[i],0);c.root.rotation.set(0,(i===1?-.42:i===2?.42:-.26)+.09*sin(time),0)
   c.g.rotation.set(0,0,0);c.g.position.y=0
-  c.h.position.y=c.baseHy+(c.animal?0:.035*sin(time*4+i));c.flame.visible=false;for(const w of c.tyres)w.position.y=w.userData.rest??w.position.y
+  if(!c.animal)c.h.position.y=c.baseHy+.035*sin(time*4+i);c.flame.visible=false;for(const w of c.tyres)w.position.y=w.userData.rest??w.position.y
  }
  for(let i=0;i<84;i++){
   chip.position.set((i*7.37)%21-10+sin(i+time),9-(time*(2+i%4)+i*3.184)%12,(i*1.13)%7-4)
@@ -2374,9 +2560,40 @@ function showWinners(t){
 }
 function home(){resetAwards();leave();$("modal").hidden=true;run++;state='menu';$('menu').hidden=false;$('race').hidden=true;$('help').textContent='操作說明';$('hub').hidden=!q.has('returnUrl');cars.forEach(c=>c.root.visible=!c.id);keys={}}
 function pause(){if(room){keys={};return}if(state!=='run')return;state='pause';keys={};dialog('比賽暫停','按住 ↑ 加速，← → 轉向，↓ 煞車<br>跳台前開氮氣飛得更遠，隧道青色箭頭通往捷徑。',[['繼續比賽',()=>state='run'],['重新開始',start],['選擇賽道',home]])}
-$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>Shift 甩尾蓄能，N 開氮氣。加速中甩尾蓄能再快 15%。跳台前加速飛得更遠。<br>隧道內沿青色箭頭進入傳送捷徑。<br>道具賽撞彩箱，按空白鍵或點道具格使用。<br>疾風推進加速，光能護盾擋一次攻擊。<br>脈衝攻擊前車，雷雲干擾所有領先車手。<br>尾流攻擊後車，極凍鎖定領先者，引力吸取前車速度。<br>警報響起時可開護盾，抵擋成功會聽到提示音。',[['知道了',()=>{}]]):exitDuo()
-let pulse=0,driftToggle=false
-function nitroTap(){if(state==='run'&&me.charge>=.999)pulse=performance.now()+650}
+$('help').onclick=()=>state==='menu'?dialog('操作說明','按住 ↑ 或 W 加速，↓ 或 S 煞車<br>← → 或 A D 轉向，Esc 暫停<br>觸控可同時按住油門與方向鍵。<br>Shift 甩尾蓄能，N 或點氮氣鍵每次用一格，最多存兩格，可連按延長。加速中甩尾蓄能再快 15%。跳台前加速飛得更遠。<br>隧道內沿青色箭頭進入傳送捷徑。<br>道具賽撞彩箱，按空白鍵或點道具格使用。<br>疾風推進加速，光能護盾擋一次攻擊。<br>脈衝攻擊前車，雷雲干擾所有領先車手。<br>尾流攻擊後車，極凍鎖定領先者，引力吸取前車速度。<br>警報響起時可開護盾，抵擋成功會聽到提示音。',[['知道了',()=>{}]]):exitDuo()
+let gasSerial=0,driftToggle=false
+const gasButton=$('gas')
+gasButton.innerHTML='<span>N　氮氣 <b></b></span><span class="cells" aria-hidden="true"><i></i><i></i></span>'
+const gasCells=gasButton.querySelectorAll('i'),gasText=gasButton.querySelector('b')
+let lastFill=-1
+function nitroView(value){
+ const fill=Math.floor(min(2,max(0,value||0))*100+.00001)
+ if(lastFill===fill)return
+ lastFill=fill
+ const bottles=Math.floor(fill/100)
+ gasText.textContent=bottles+'/2'
+ gasButton.classList.toggle('hot',bottles>0)
+ gasButton.setAttribute('aria-label','使用氮氣，已儲存 '+bottles+' 格'+(bottles<2?'，下一格 '+fill%100+'%':''))
+ for(let j=0;j<2;j++){
+  const level=max(0,min(100,fill-j*100))
+  gasCells[j].style.setProperty('--fill',level+'%')
+  gasCells[j].classList.toggle('ready',level===100)
+ }
+}
+function nitroTap(){
+ if(state==='run'&&!me.done&&me.charge>=1&&!me.slow&&me.turbo<=2.6)gasSerial=(gasSerial+1)&3
+}
+// Two high bits in the existing input word carry a modulo-four press count.
+// Repeated snapshots cannot retrigger a press. Two quick taps may share a snapshot.
+function consumeNitro(c,serial){
+ let taps=(serial-c.gasAck)&3
+ c.gasAck=serial
+ while(taps-->0&&c.charge>=1&&c.turbo<=2.6&&!c.slow){
+  c.charge-=1;c.turbo+=2.6;c.v=max(40,c.v)
+  if(c===me&&!c.animal)beep(960,.3)
+ }
+}
+
 $('gas').onpointerdown=e=>{e.preventDefault();nitroTap()}
 $('slide').onpointerdown=e=>{e.preventDefault();driftToggle=!driftToggle}
 window.addEventListener('keydown',e=>{if(e.code==='KeyN'&&!e.repeat)nitroTap()})
@@ -2391,16 +2608,16 @@ function start(){resetAwards();
    }else cars[i]=originalGrid[i]
   }
  }
-pulse=0;driftToggle=false;
+gasSerial=0;driftToggle=false;
 $("modal").hidden=true;run++;panel(false);startMusic();state='run';impact=0;elapsed=-3;keys={};rank=6;$('menu').hidden=true;$('race').hidden=false;$('help').textContent='暫停 Ⅱ';$('hub').hidden=true
-cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*6.15:-16.3,x:(i%2?-1:1)*2.23,v:0,vx:0,charge:0,slide:0,air:0,span:0,bounce:0,heldGas:false,turbo:0,cool:0,target:0});c.root.visible=true});resetLoot()
+cars.forEach((c,i)=>{Object.assign(c,{done:null,s:i?-4-Math.floor((i-1)/2)*6.15:-16.3,x:(i%2?-1:1)*2.23,v:0,vx:0,charge:0,slide:0,air:0,span:0,bounce:0,gasAck:0,turbo:0,cool:0,target:0});c.root.visible=true});resetLoot()
 beep(440)}
 $('go').onclick=()=>{items=false;start()}
 const key=e=>({KeyW:'ArrowUp',KeyS:'ArrowDown',KeyA:'ArrowLeft',KeyD:'ArrowRight'}[e.code]||e.code)
 onkeydown=e=>{if(e.repeat)return;if(e.code==='Space'&&state==='run'&&items){e.preventDefault();useLoot();return}if(e.code==='KeyM'){e.preventDefault();$('sound').click();return}if(!unlockedMusic&&!e.ctrlKey&&!e.metaKey)startMusic();if(e.code==='Escape'&&!$('mixPanel').hidden){panel(false);music.blur();return}if(e.target===music&&e.code.startsWith('Arrow'))return;if(e.code==='Escape'){if(room){if(state==='run')exitDuo();else if(state==='menu')home();return}if(state==='pause')$('buttons').firstChild.click();else pause();return}if(state==='menu'&&$('modal').hidden){if(e.code==='ArrowRight'||e.code==='ArrowLeft')select((idx+(e.code==='ArrowRight'?1:routes.length-1))%routes.length);if(e.code==='Space'){e.preventDefault();items=false;start()}}keys[key(e)]=true}
 onkeyup=e=>keys[key(e)]=false;onblur=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()}
 document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>keys[b.dataset.key]=false})
-function fmt(t){return Math.floor(t/60)+':'+(t%60).toFixed(2).padStart(5,'0')}
+function fmt(t){return Math.floor(Math.round(t*1000)/60000)+':'+((Math.round(t*1000)%60000)/1000).toFixed(3).padStart(6,'0')}
 function tick(dt){
 let prev=elapsed;elapsed+=dt
 if(prev<0&&Math.floor(prev)!==Math.floor(elapsed))beep(elapsed>=0?900:440,.3)
@@ -2418,9 +2635,8 @@ turn=max(-1,min(1,(goal-c.x)*.46))
 }
 const held=input.ShiftLeft||input.ShiftRight||(c===me&&driftToggle),sliding=!c.air&&!i&&held&&turn&&c.v>13&&abs(c.x)<6.95&&!c.slow
 c.slide+=((sliding?turn:0)-c.slide)*min(1,dt*8)
-if(sliding)c.charge=min(1,c.charge+dt*(c.turbo?1.15:1)*(.46+min(.42,abs(bend)*22)))
-if(!i&&(input.KeyN||(c===me&&performance.now()<pulse))&&!c.heldGas&&c.charge>=.999&&!c.slow){if(c===me)pulse=0;c.charge=0;c.turbo=2.6;c.v=max(40,c.v);if(!other)beep(960,.3)}
-c.heldGas=!!input.KeyN
+if(sliding)c.charge=min(2,c.charge+dt*(c.turbo?1.15:1)*(.46+min(.42,abs(bend)*22)))
+if(!i)consumeNitro(c,other?(input.serial||0):gasSerial)
 let spec=specs[other?room.members[seat].k:model],target=c.turbo?56:i?37+idx*.73-i*1.45+sin(i+c.s*.07)*2-min(8,abs(bend)*142):spec[2]
 let accel=i?13-i*.77:input.ArrowDown?-33:input.ArrowUp?spec[3]:-9
 c.v=max(0,c.v+(c.v>target?min(-13,accel):accel)*dt)
@@ -2428,7 +2644,7 @@ if(c.turbo&&accel>0)c.v=min(56,c.v+20*dt);if(c.slow>0)c.v=min(c.v,21)
 if(sliding)c.v=max(0,c.v-dt*4);let drift=-bend*c.v*c.v*(i?.055:(.135+.014*idx)*spec[5])
 c.vx+=((turn*(i?13:spec[4])*(sliding?.64:1)+drift*(sliding?.34:1))*min(1,c.v/8)-c.vx)*min(1,dt*(idx===3?3.75:6))
 c.x+=c.vx*dt*(c.air?.42:1)
-if(abs(c.x)>7.13){c.x=Math.sign(c.x)*7.12;c.vx=-Math.sign(c.x)*4.2;if(!c.air)c.v*=.78;c.charge=max(0,c.charge-.08);if(!i)beep(98)}
+if(abs(c.x)>7.13){c.x=Math.sign(c.x)*7.12;c.vx=-Math.sign(c.x)*4.2;if(!c.air)c.v*=.78;c.charge=max(Math.floor(c.charge),c.charge-.08);if(!i)beep(98)}
 let ds=c.v*dt/max(.79,1-c.x*bend)
 c.cross=ds>0?min(1,max(0,(3*L-c.s)/ds)):1;travel(c,s,ds,dt)
 if(!c.air&&!c.turbo&&pads.some(p=>abs(p.s-s)<3&&abs(c.x-p.x)<2.05)){c.turbo=1.35;if(!i)beep(810,.26)}
@@ -2440,11 +2656,11 @@ rank=1+cars.filter(c=>c.s>me.s).length
 crossLine(dt)
 }
 async function finish(){
-state='end';beep(1030,.6);let score=Math.round(1000*(7-rank)+max(0,4000-40*elapsed)),saved=false,demo=sid.toUpperCase()==='GUEST'||!sid.trim()||q.get('gasUrl')!==gas
-let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:items?'items':room?(room.count===2?'duo':'multi'):'solo',score,wave:idx+1,durationSec:Math.round(elapsed),rank,track:route.name,extraFields:{賽道:route.name,星級:idx+1,賽制:items?'道具賽':'競速賽',真人數:room?.count||1},driver:drivers[driver],kart:specs[model][0],laps:3,timeMs:Math.round(elapsed*1000),status:'本機紀錄'}
+state='end';beep(1030,.6);let timeMs=Math.round(elapsed*1000),saved=false,demo=sid.toUpperCase()==='GUEST'||!sid.trim()||q.get('gasUrl')!==gas
+let record={timestamp:new Date().toISOString(),studentId:sid,studentName:student,gameId:'star-kart',gameName:'星速卡丁',mode:items?'items':room?(room.count===2?'duo':'multi'):'solo',score:0,wave:idx+1,durationSec:timeMs/1000,rank,track:route.name,extraFields:{timeMs,完賽:true,賽道:route.name,星級:idx+1,賽制:items?'道具賽':'競速賽',真人數:room?.count||1},driver:drivers[driver],kart:specs[model][0],laps:3,timeMs,status:'本機紀錄'}
 try{demo=demo||localStorage.getItem('starfleet_hub_demo_mode_v1')==='true';let key='starfleet_hub_history_v1',list=JSON.parse(localStorage.getItem(key)||'[]');localStorage.setItem(key,JSON.stringify([record,...list]));saved=true}catch{}
 if(parent!==window&&location.protocol!=='file:')parent.postMessage({type:'ARCADE_SCORE_SUBMIT',payload:record},location.origin)
-dialog(rank===1?'冠軍！':'第 '+rank+' 名',(items?'道具賽 · ':'競速賽 · ')+route.name+'　·　'+fmt(elapsed)+'　·　'+score+' 分　·　排名 '+Math.round(score*(10+idx)/10)+' 分<br><small id="sync"></small>',[...(room?[['多人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%routes.length);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
+dialog(rank===1?'冠軍！':'第 '+rank+' 名',(items?'道具賽 · ':'競速賽 · ')+route.name+'　·　'+fmt(elapsed)+'　·　三圈完賽<br><small id="sync"></small>',[...(room?[['多人連線',()=>{home();lobby()}],['回選單',home]]:[['再跑一次',start],['下一站',()=>{select((idx+1)%routes.length);start()}],['選擇賽道',home]]),...(!q.has('returnUrl')?[]:[['回平台',()=>location.href='./index.html']])])
 let node=$('sync');node.textContent=(saved?'本機已儲存':'本機儲存失敗')+(demo?' · 未上傳':' · 傳送中')
 if(!demo)try{await fetch(gas,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...record,status:'已送出至 GAS'})});node.textContent='已送出，請回平台確認成績'}catch{node.textContent=saved?'上傳失敗，已保留本機成績':'上傳及本機儲存失敗'}
 }
@@ -2459,7 +2675,7 @@ $('count').textContent=elapsed<0?Math.ceil(-elapsed):elapsed<.8?'GO!':''
 let s=(me.s+L)%L,warn=$('warning'),ahead=lips.find(p=>p>s&&p-s<48)
 warn.hidden=elapsed<0||(!me.air&&!ahead&&!(portal>s&&portal-s<32))
 if(!warn.hidden)warn.textContent=me.air?(me.span>1?'⚡ 氮氣飛躍':'飛躍中'):ahead?'跳台 ↑ '+Math.ceil(ahead-s)+' m':(bank>0?'隱藏捷徑 ▶':'◀ 隱藏捷徑')
-let fill=Math.floor(100*(me.charge||0));$('slide').classList.toggle('hot',!!driftToggle);$('gas').textContent=fill>=100?'N　氮氣啟動':'N　'+fill+'%';$('gas').classList.toggle('hot',fill>=100);$('gas').style.background='linear-gradient(90deg,#008ca5 '+fill+'%,#071933dc '+fill+'%)'
+nitroView(me.charge);$('slide').classList.toggle('hot',!!driftToggle)
 $('slide').textContent=abs(me.slide||0)>.3?'甩尾中':driftToggle?'甩尾 ON':'Shift 甩尾'
 camera.fov+=((me.turbo?62:49)-camera.fov)*.12;camera.updateProjectionMatrix()
 $('boost').textContent=me.turbo?'⚡ BOOST':''
@@ -2477,7 +2693,7 @@ if(state==='run'&&innerHeight>=innerWidth)pause()
 let dt=min(.12,(t-last)/1000);last=t
 while(dt>0&&state==='run'&&(!room||room.host&&!room.final)){tick(min(dt,.016));dt-=.016}
 let menu=state==='menu';if(menu&&camera.fov!==49){camera.fov=49;camera.updateProjectionMatrix()}
-if(engine){engine.frequency.value=48+me.v*2||48;volume.gain.value=!muted&&state==='run'?.045:0}
+if(engine){engine.frequency.value=48+me.v*2||48;volume.gain.value=!me.animal&&!muted&&state==='run'?.045:0}
 for(let c of cars)if(c.root.visible){
 let a=at(menu?36:c.s,menu?0:c.x)
 c.root.position.copy(a.pos);c.root.rotation.set(Math.atan((summit(idx,(c.s+1)/L)-summit(idx,(c.s-1)/L))/2)||0,a.yaw,0,"YXZ");c.g.rotation.z=menu?0:-c.vx*.006;c.g.rotation.y=menu?0:-c.vx*.022-(c.slide||0)*.42;c.h.rotation.y=menu?-.44+sin(t*.001)*.08:-c.vx*.02;c.h.position.y=(c.baseHy??1.98)+.014*sin(t*.004);if(c.detail){if(menu)c.g.rotation.y=viewYaw+(c.petCar?.145:-.035)+.095*sin(t*.00064);Fleet.pose(c,menu,me,t,!!ceremony)}if(c.rig?.hairBack)c.rig.hairBack.rotation.x=menu?.03*sin(t*.002):.14+min(.24,c.v*.004)+.04*sin(t*.014)
@@ -2498,7 +2714,7 @@ camera.position.copy(a.pos).addScaledVector(a.dir,dist*.8).addScaledVector(a.sid
 camera.lookAt(a.pos.clone().setY(a.pos.y+(me.detail?(me.petCar?1.06:.91):1.22)));camera.setViewOffset(innerWidth,innerHeight,portrait?0:-innerWidth*.182,innerHeight*(portrait?-.042:.094),innerWidth,innerHeight)
 }else{
 let a=at(me.s,me.x);camera.position.copy(a.pos).addScaledVector(a.dir,-10.25);camera.position.y=6.25+lift(me)*.68+summit(idx,(me.s-10)/L);camera.lookAt(at(me.s+4.5,me.x*.76).pos.add(new V(0,.32+lift(me)*.68,0)));hud()}
-drawLoot(t);raceFX(t);tyreSound(t);
+drawLoot(t);raceFX(t);tyreSound(t);pawAudio.update(t);
 $('swivel').hidden=survey||!me.detail;fly.hidden=!menu;if(menu&&survey&&idx!==7){camera.clearViewOffset();let p=at(.16*L);camera.position.copy(p.pos).addScaledVector(p.dir,-42).addScaledVector(p.side,22);camera.position.y+=37;camera.lookAt(at(.16*L+23).pos)}else if(idx===7&&menu&&survey){camera.clearViewOffset();camera.position.set(16,68,108);camera.lookAt(0,9,0)}
 if(ceremony)showWinners(t);renderer.render(scene,camera);requestAnimationFrame(draw)}
 let room=null,originalGrid=cars.slice(),remotes=new Map()
@@ -2528,7 +2744,7 @@ function leave4(r){
  setTimeout(()=>r.peer?.destroy(),400)
 }
 function room4(r,h){
- let {host,code}=r,name='laps-'+h.game+'-four-v5-'+code
+ let {host,code}=r,name='laps-'+h.game+'-four-v6-'+code
  Object.assign(r,{id:0,links:new Map(),ids:[0],members:{0:h.info()},last:performance.now(),sent:0})
  const stopped=()=>r.closed||r.end||r.settled
  const fail=msg=>{if(!stopped())h.fail(msg)}
@@ -2618,14 +2834,14 @@ function connect(host,code=String(100000+crypto.getRandomValues(new Uint32Array(
  panel:dialog,desc:()=>(items?'道具賽 · ':'競速賽 · ')+route.name+'　·　3 圈　·　'+(6-r.ids.length)+' 台電腦車',
  fail:abortRoom,start:()=>launch(r),drop:id=>{delete r.players[grid4[id]]},
  data:(m,id,c)=>{
- if(host&&m.t==='input'&&Number.isInteger(m.b))r.controls[id]={ArrowUp:m.b&1,ArrowDown:m.b&2,ArrowLeft:m.b&4,ArrowRight:m.b&8,ShiftLeft:m.b&16,KeyN:m.b&32}
+ if(host&&m.t==='input'&&Number.isInteger(m.b))r.controls[id]={ArrowUp:m.b&1,ArrowDown:m.b&2,ArrowLeft:m.b&4,ArrowRight:m.b&8,ShiftLeft:m.b&16,serial:(m.b>>>5)&3}
  if(host&&m.t==='cast'&&r.began&&!r.final&&items)trigger(cars[grid4[id]])
  if(!host&&m.t==='frame'&&r.began)receive(r,m)
  },
  tick:now=>{
  if(!r.began||r.final)return
  if(!host){
- const b=(keys.ArrowUp?1:0)|(keys.ArrowDown?2:0)|(keys.ArrowLeft?4:0)|(keys.ArrowRight?8:0)|(keys.ShiftLeft||keys.ShiftRight||driftToggle?16:0)|(keys.KeyN||performance.now()<pulse?32:0)
+ const b=(keys.ArrowUp?1:0)|(keys.ArrowDown?2:0)|(keys.ArrowLeft?4:0)|(keys.ArrowRight?8:0)|(keys.ShiftLeft||keys.ShiftRight||driftToggle?16:0)|(gasSerial<<5)
  if(b!==r.bits||now-r.sent>220){send4(r,{t:'input',b});r.bits=b;r.sent=now}
  }else if(now-r.sent>43){frame(r);r.sent=now}
  }
@@ -2656,7 +2872,7 @@ function launch(r){
 }
 function frame(r){
  const a=cars.map(c=>[c.s,c.x,c.v,c.vx,c.turbo,c.done?.time||0,c.done?.rank||0])
- for(let id of r.ids)if(id)wire4(r.links.get(id),{t:'frame',e:elapsed,a,n2:cars.map(c=>[Math.round(c.charge*1000),Math.round(c.slide*100),c.air?Math.ceil(c.air*1000)*(c.span>1?1:-1):0]),loot:items?cars.map(c=>[c.held,c.shield,c.slow,c.notice,c.until,c.threat,c.due,c.cue,c.kind]):null,boxes:items?drops.map(d=>d.ready):null,end:!!r.final,hit:r.hits[id]||0,ids:r.ids})
+ for(let id of r.ids)if(id)wire4(r.links.get(id),{t:'frame',e:elapsed,a,n2:cars.map(c=>[Math.floor(c.charge*1000),Math.round(c.slide*100),c.air?Math.ceil(c.air*1000)*(c.span>1?1:-1):0]),loot:items?cars.map(c=>[c.held,c.shield,c.slow,c.notice,c.until,c.threat,c.due,c.cue,c.kind]):null,boxes:items?drops.map(d=>d.ready):null,end:!!r.final,hit:r.hits[id]||0,ids:r.ids})
 }
 
 function receive(r,m){
@@ -2665,7 +2881,7 @@ if(elapsed<0&&Math.floor(elapsed)!==Math.floor(m.e))beep(m.e>=0?900:440)
 elapsed=m.e;impact=m.hit>0?.5:0;if(Array.isArray(m.ids))r.ids=m.ids.filter(i=>[0,1,2,3].includes(i));if(items&&Array.isArray(m.boxes))drops.forEach((d,i)=>{if(Number.isFinite(m.boxes[i]))d.ready=m.boxes[i]})
 m.a.forEach(([s,x,v,vx,turbo,time,position],i)=>{
 let c=cars[kartSlot(r,i)]
-if(m.n2?.[i]){c.charge=min(1,max(0,(m.n2[i][0]|0)/1000));c.slide=max(-1,min(1,(m.n2[i][1]|0)/100))}
+if(m.n2?.[i]){c.charge=min(2,max(0,(m.n2[i][0]|0)/1000));c.slide=max(-1,min(1,(m.n2[i][1]|0)/100))}
 let flight=m.n2?.[i]?.[2]|0
 if(c.air&&!flight)land(c)
 c.span=flight>0?1.16:.78;c.air=min(c.span,abs(flight)/1000)
